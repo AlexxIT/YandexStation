@@ -60,7 +60,10 @@ def check_hvac_modes(item: dict) -> bool:
 
 class YandexClimate(ClimateEntity, YandexEntity):
     _attr_supported_features = ONOFF
-    _attr_temperature_unit = UnitOfTemperature.CELSIUS
+    if (MAJOR_VERSION, MINOR_VERSION) >= (2026, 11):
+        _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
+    else:
+        _attr_temperature_unit = UnitOfTemperature.CELSIUS
 
     hvac_instance: str = None  # thermostat or program
     preset_instance: str = None
@@ -213,7 +216,10 @@ class YandexClimate(ClimateEntity, YandexEntity):
 
 
 class YandexRemoteCarSeat(ClimateEntity, YandexEntity):
-    _attr_temperature_unit = UnitOfTemperature.CELSIUS
+    if (MAJOR_VERSION, MINOR_VERSION) >= (2026, 11):
+        _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
+    else:
+        _attr_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_supported_features = ONOFF | ClimateEntityFeature.PRESET_MODE
     _attr_hvac_modes = [HVACMode.OFF, HVACMode.HEAT]
 
