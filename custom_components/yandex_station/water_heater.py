@@ -48,9 +48,15 @@ class YandexKettle(WaterHeaterEntity, YandexEntity):
         if "on" in capabilities:
             self._attr_current_operation = "on" if capabilities["on"] else "off"
         if "temperature" in capabilities:
-            self._attr_target_temperature = capabilities["temperature"]
+            if (MAJOR_VERSION, MINOR_VERSION) >= (2026, 11):
+                self._attr_native_target_temperature = capabilities["temperature"]
+            else:
+                self._attr_target_temperature = capabilities["temperature"]
         if "temperature" in properties:
-            self._attr_current_temperature = properties["temperature"]
+            if (MAJOR_VERSION, MINOR_VERSION) >= (2026, 11):
+                self._attr_native_current_temperature = properties["temperature"]
+            else:
+                self._attr_current_temperature = properties["temperature"]
 
     async def async_set_operation_mode(self, operation_mode):
         if operation_mode == "on":

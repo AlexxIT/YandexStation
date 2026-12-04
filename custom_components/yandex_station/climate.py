@@ -148,10 +148,16 @@ class YandexClimate(ClimateEntity, YandexEntity):
         if "humidity" in capabilities:
             self._attr_target_humidity = capabilities["humidity"]
         if "temperature" in capabilities:
-            self._attr_target_temperature = capabilities["temperature"]
+            if (MAJOR_VERSION, MINOR_VERSION) >= (2026, 11):
+                self._attr_native_target_temperature = capabilities["temperature"]
+            else:
+                self._attr_target_temperature = capabilities["temperature"]
 
         if "temperature" in properties:
-            self._attr_current_temperature = properties["temperature"]
+            if (MAJOR_VERSION, MINOR_VERSION) >= (2026, 11):
+                self._attr_native_current_temperature = properties["temperature"]
+            else:
+                self._attr_current_temperature = properties["temperature"]
         if "humidity" in properties:
             self._attr_current_humidity = properties["humidity"]
 
@@ -165,9 +171,13 @@ class YandexClimate(ClimateEntity, YandexEntity):
 
     def on_track_temperature(self, value):
         try:
-            self._attr_current_temperature = float(value)
+            temperature = float(value)
         except:
-            self._attr_current_temperature = None
+            temperature = None
+        if (MAJOR_VERSION, MINOR_VERSION) >= (2026, 11):
+            self._attr_native_current_temperature = temperature
+        else:
+            self._attr_current_temperature = temperature
         self._async_write_ha_state()
 
     def on_track_humidity(self, value):
