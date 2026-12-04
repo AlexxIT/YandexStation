@@ -51,16 +51,18 @@ class YandexEntity(Entity):
 
         device_id = i["device_id"] if (i := device.get("quasar_info")) else device["id"]
 
+        extra_info = {}
+        if device_info := device.get("parameters", {}).get("device_info", {}):
+            for key in ("manufacturer", "model", "sw_version", "hw_version"):
+                if value := device_info.get(key):
+                    extra_info[key] = value
+
         self._attr_device_info: DeviceInfo = DeviceInfo(
             identifiers={(DOMAIN, device_id)},
             name=self.device["name"],
             suggested_area=self.device.get("room_name"),
+            **extra_info,
         )
-
-        if device_info := device.get("parameters", {}).get("device_info", {}):
-            for key in ("manufacturer", "model", "sw_version", "hw_version"):
-                if value := device_info.get(key):
-                    self._attr_device_info[key] = value
 
         try:
             self.internal_init(
