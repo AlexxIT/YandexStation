@@ -523,3 +523,37 @@ def test_movie():
     assert entity.media_content_type == MediaType.TVSHOW
     assert entity.media_series_title == "военный, боевик, история, биография, 18+, 2019"
     assert entity.shuffle is None
+
+
+def test_volume_int():
+    base_state = {
+        "aliceState": "IDLE",
+        "canStop": False,
+        "hdmi": {"capable": False, "present": False},
+        "playing": False,
+        "timeSinceLastVoiceActivity": 10,
+    }
+
+    entity = FakeYandexStation()
+
+    # Integer 0 from Glagol should mark entity as muted and keep previous volume_level
+    entity.async_set_state({"state": {**base_state, "volume": 0}})
+    assert entity.is_volume_muted is True
+    assert entity.volume_level == 0.5
+
+    # Integer 1 from Glagol should unmute and set volume_level as float 1.0
+    entity.async_set_state({"state": {**base_state, "volume": 1}})
+    assert entity.is_volume_muted is False
+    assert entity.volume_level == 1.0
+    assert isinstance(entity.volume_level, float)
+
+    # Transition from 0.4 to integer 0 should mute and preserve 0.4
+    entity.async_set_state({"state": {**base_state, "volume": 0.4}})
+    entity.async_set_state({"state": {**base_state, "volume": 0}})
+    assert entity.is_volume_muted is True
+    assert entity.volume_level == 0.4
+
+    # Bool values should be ignored
+    entity.async_set_state({"state": {**base_state, "volume": True}})
+    assert entity.is_volume_muted is True
+    assert entity.volume_level == 0.4
