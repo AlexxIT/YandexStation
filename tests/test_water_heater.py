@@ -4,6 +4,13 @@ from custom_components.yandex_station.water_heater import YandexKettle
 from . import false, null, true, update_ha_state
 
 
+def fix_hass_2026_11(state):
+    # fix hass before 2026.11
+    attrs = dict(state.attributes)
+    attrs.setdefault("temperature_unit", "°C")
+    state.attributes = attrs
+
+
 def test_polaris():
     device = {
         "id": "xxx",
@@ -102,6 +109,7 @@ def test_polaris():
     }
 
     state = update_ha_state(YandexKettle, device)
+    fix_hass_2026_11(state)
     assert state.state == "on"
     assert state.attributes == {
         "min_temp": 30,
@@ -128,6 +136,7 @@ def test_polaris():
             WaterHeaterEntityFeature.TARGET_TEMPERATURE
             | WaterHeaterEntityFeature.OPERATION_MODE
         ),
+        "temperature_unit": "°C",
     }
 
 
@@ -169,6 +178,7 @@ def test_tuya():
     }
 
     state = update_ha_state(YandexKettle, device)
+    fix_hass_2026_11(state)
     assert state.state == "off"
     assert state.attributes == {
         "current_temperature": None,
@@ -181,4 +191,5 @@ def test_tuya():
         "target_temp_high": None,
         "target_temp_low": None,
         "temperature": None,
+        "temperature_unit": "°C",
     }

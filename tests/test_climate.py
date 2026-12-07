@@ -10,6 +10,13 @@ except AttributeError:
     TURN_ON_OFF = 0
 
 
+def fix_hass_2026_11(state):
+    # fix hass before 2026.11
+    attrs = dict(state.attributes)
+    attrs.setdefault("temperature_unit", "°C")
+    state.attributes = attrs
+
+
 def test_thermostat_remote_rf():
     device = {
         "id": "xxx",
@@ -79,6 +86,7 @@ def test_thermostat_remote_rf():
     }
 
     state = update_ha_state(YandexClimate, device, config={})
+    fix_hass_2026_11(state)
     assert state.state == "cool"
     assert state.attributes == {
         "current_temperature": None,
@@ -101,6 +109,7 @@ def test_thermostat_remote_rf():
         ),
         "target_temp_step": 1,
         "temperature": 17,
+        "temperature_unit": "°C",
     }
 
 
@@ -198,6 +207,7 @@ def test_thermostat_haier():
     }
 
     state = update_ha_state(YandexClimate, device, config={})
+    fix_hass_2026_11(state)
     assert state.state == "cool"
     assert state.attributes == {
         "current_temperature": 23,
@@ -221,6 +231,7 @@ def test_thermostat_haier():
         ),
         "target_temp_step": 1,
         "temperature": 24,
+        "temperature_unit": "°C",
     }
 
 
@@ -273,6 +284,7 @@ def test_thermostat_tion():
     }
 
     state = update_ha_state(YandexClimate, device, config={})
+    fix_hass_2026_11(state)
     assert state.state == "auto"
     assert state.attributes == {
         "current_temperature": None,
@@ -289,6 +301,7 @@ def test_thermostat_tion():
         ),
         "target_temp_step": 1,
         "temperature": 25,
+        "temperature_unit": "°C",
     }
 
 
@@ -339,6 +352,7 @@ def test_thermostat_ecto():
     }
 
     state = update_ha_state(YandexClimate, device, config={})
+    fix_hass_2026_11(state)
     assert state.state == "auto"
     assert state.attributes == {
         "current_temperature": None,
@@ -355,6 +369,7 @@ def test_thermostat_ecto():
         ),
         "target_temp_step": 1,
         "temperature": 17,
+        "temperature_unit": "°C",
     }
 
 
@@ -404,6 +419,7 @@ def test_thermostat_heat():
     }
 
     state = update_ha_state(YandexClimate, device, config={})
+    fix_hass_2026_11(state)
     assert state.state == "heat"
     assert state.attributes == {
         "current_temperature": None,
@@ -420,6 +436,7 @@ def test_thermostat_heat():
         ),
         "target_temp_step": 1,
         "temperature": 40,
+        "temperature_unit": "°C",
     }
 
 
@@ -488,6 +505,7 @@ def test_thermostat_aqara():
     }
 
     state = update_ha_state(YandexClimate, device, config={})
+    fix_hass_2026_11(state)
     assert state.state == "auto"
     assert state.attributes == {
         "current_temperature": 20.7,
@@ -498,6 +516,7 @@ def test_thermostat_aqara():
         "supported_features": ClimateEntityFeature.TARGET_TEMPERATURE | TURN_ON_OFF,
         "target_temp_step": 0.5,
         "temperature": 25,
+        "temperature_unit": "°C",
     }
 
 
@@ -563,6 +582,7 @@ def test_thermostat_viaomi():
     }
 
     state = update_ha_state(YandexClimate, device, config={})
+    fix_hass_2026_11(state)
     assert state.state == "heat"
     assert state.attributes == {
         "current_temperature": 20,
@@ -579,6 +599,7 @@ def test_thermostat_viaomi():
         ),
         "target_temp_step": 1,
         "temperature": 35,
+        "temperature_unit": "°C",
     }
 
 
@@ -665,6 +686,7 @@ def test_purifier_ballu():
     }
 
     state = update_ha_state(YandexClimate, device, config={})
+    fix_hass_2026_11(state)
     assert state.state == "fan_only"
     assert state.attributes == {
         "current_temperature": 11,
@@ -684,6 +706,7 @@ def test_purifier_ballu():
         ),
         "target_temp_step": 1,
         "temperature": 10,
+        "temperature_unit": "°C",
     }
 
 
@@ -757,6 +780,7 @@ def test_purifier_xiaomi():
     }
 
     state = update_ha_state(YandexClimate, device, config={})
+    fix_hass_2026_11(state)
     assert state.state == "fan_only"
     assert state.attributes == {
         "current_humidity": 28,
@@ -766,6 +790,7 @@ def test_purifier_xiaomi():
         "max_temp": 35,
         "min_temp": 7,
         "supported_features": TURN_ON_OFF,
+        "temperature_unit": "°C",
     }
 
 
@@ -874,6 +899,7 @@ def test_thermostat_ballu():
     }
 
     state = update_ha_state(YandexClimate, device, config={})
+    fix_hass_2026_11(state)
     assert state.attributes == {
         "current_temperature": None,
         "friendly_name": "Кондиционер",
@@ -894,6 +920,7 @@ def test_thermostat_ballu():
         | TURN_ON_OFF,
         "target_temp_step": 1,
         "temperature": 16,
+        "temperature_unit": "°C",
     }
 
 
@@ -968,6 +995,7 @@ def test_elari():
     }
 
     state = update_ha_state(YandexClimate, device, config={})
+    fix_hass_2026_11(state)
     assert state.state == "unknown"
     assert state.attributes == {
         "current_temperature": None,
@@ -985,6 +1013,7 @@ def test_elari():
         "supported_features": ClimateEntityFeature.TARGET_TEMPERATURE | TURN_ON_OFF,
         "target_temp_step": 1,
         "temperature": 24,
+        "temperature_unit": "°C",
     }
 
 
@@ -1107,6 +1136,7 @@ def test_rusclimate():
     }
 
     state = update_ha_state(YandexClimate, device, config={})
+    fix_hass_2026_11(state)
     assert state.state == "unknown"
     assert state.attributes == {
         "current_temperature": 25,
@@ -1128,6 +1158,7 @@ def test_rusclimate():
         | TURN_ON_OFF,
         "target_temp_step": 1,
         "temperature": 25,
+        "temperature_unit": "°C",
     }
 
 
