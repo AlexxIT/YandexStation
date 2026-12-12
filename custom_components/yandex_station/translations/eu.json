@@ -1,0 +1,90 @@
+{
+  "config": {
+    "abort": {
+      "account_updated": "Datuak eguneratu dira; berrabiarazi Home Assistant"
+    },
+    "error": {
+      "account.not_found": "Ez dago horrelako konturik",
+      "password.not_matched": "Pasahitz okerra",
+      "unauthorised": "Saioa hasteko prozesua ez da oraindik amaitu",
+      "email.unsupported": "Kontu honetan ezin da saioa posta elektroniko bidez hasi",
+      "redirect.unsupported": "Ezin da saioa pasahitz bidez hasi"
+    },
+    "step": {
+      "user": {
+        "data": {
+          "method": "Saioa hasteko metodoa"
+        }
+      },
+      "qr": {
+        "description": "Ireki [esteka]({qr_url}) edo eskaneatu QR kodea {qr_data}"
+      },
+      "cookies": {
+        "description": "1. Instalatu [Copy Cookies]({ex_url}) luzapena Google Chrome edo Yandex Browser nabigatzailean\n2. Hasi saioa [Yandex ID]({ya_url}) zerbitzuan (ez erabili ezkutuko modua)\n3. Kopiatu hona cookieak luzapenaren bidez",
+        "data": {
+          "cookies": "Cookieak (JSON)"
+        }
+      },
+      "token": {
+        "description": "Tokena beste Home Assistant zerbitzari batetik ekar dezakezu. `/config/.storage/core.config_entries` fitxategian aurkituko duzu. Ez dago tokena lortzeko beste modurik",
+        "data": {
+          "token": "Tokena"
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "include": "Inportatu Yandex Smart Home gailuak"
+        }
+      }
+    }
+  },
+  "entity": {
+    "select": {
+      "equalizer": {
+        "state": {
+          "off": "Desaktibatuta",
+          "lessbass": "Soinu baxu gutxiago",
+          "movie": "Zinema",
+          "voice": "Ahotsa",
+          "custom": "Pertsonalizatua",
+          "pop": "Pop",
+          "hiphop": "Hip-hop",
+          "dance": "Dantza",
+          "rock": "Rock",
+          "electro": "Elektronika",
+          "metal": "Metal",
+          "rnb": "R’n’B",
+          "classic": "Klasikoa",
+          "acoustics": "Akustikoa",
+          "jazz": "Jazz",
+          "concert": "Kontzertua",
+          "party": "Festa",
+          "morebass": "Soinu baxu gehiago",
+          "morehigh": "Soinu altu gehiago",
+          "morebasshigh": "Soinu baxu eta altu gehiago",
+          "lesshigh": "Soinu altu gutxiago"
+        }
+      }
+    },
+    "water_heater": {
+      "kettle": {
+        "state": {
+          "off": "Itzalita",
+          "on": "Piztuta",
+          "white_tea": "Te zuria",
+          "green_tea": "Te berdea",
+          "red_tea": "Te gorria",
+          "herbal_tea": "Belar-infusioa",
+          "flower_tea": "Lore-tea",
+          "puerh_tea": "Pu-erh tea",
+          "oolong_tea": "Oolong tea",
+          "black_tea": "Te beltza"
+        }
+      }
+    }
+  }
+}
