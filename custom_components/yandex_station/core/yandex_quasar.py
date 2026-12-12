@@ -7,6 +7,7 @@ from aiohttp import WSMsgType
 
 from .quasar_info import has_quasar
 from .yandex_session import YandexSession
+from .yandex_shopping import YandexShopping
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -207,6 +208,7 @@ class YandexQuasar(Dispatcher):
     def __init__(self, session: YandexSession):
         super().__init__()
         self.session = session
+        self.shopping = YandexShopping(session)
         self.online_updated = asyncio.Event()
         self.online_updated.set()
 
