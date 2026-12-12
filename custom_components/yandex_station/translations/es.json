@@ -1,0 +1,90 @@
+{
+  "config": {
+    "abort": {
+      "account_updated": "Datos actualizados; reinicia Home Assistant"
+    },
+    "error": {
+      "account.not_found": "Esta cuenta no existe",
+      "password.not_matched": "Contraseña incorrecta",
+      "unauthorised": "Aún no se ha completado el inicio de sesión",
+      "email.unsupported": "Esta cuenta no admite el inicio de sesión por correo electrónico",
+      "redirect.unsupported": "No se puede iniciar sesión con contraseña"
+    },
+    "step": {
+      "user": {
+        "data": {
+          "method": "Método de inicio de sesión"
+        }
+      },
+      "qr": {
+        "description": "Abre el [enlace]({qr_url}) o escanea el código QR {qr_data}"
+      },
+      "cookies": {
+        "description": "1. Instala la extensión [Copy Cookies]({ex_url}) en Google Chrome o Yandex Browser\n2. Inicia sesión en [Yandex ID]({ya_url}) (no uses el modo incógnito)\n3. Copia aquí las cookies con la extensión",
+        "data": {
+          "cookies": "Cookies (JSON)"
+        }
+      },
+      "token": {
+        "description": "Puedes transferir el token desde otro servidor de Home Assistant. Lo encontrarás en el archivo `/config/.storage/core.config_entries`. No hay otra forma de obtener el token",
+        "data": {
+          "token": "Token"
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "include": "Importar dispositivos de Yandex Smart Home"
+        }
+      }
+    }
+  },
+  "entity": {
+    "select": {
+      "equalizer": {
+        "state": {
+          "off": "Desactivado",
+          "lessbass": "Menos graves",
+          "movie": "Cine",
+          "voice": "Voz",
+          "custom": "Personalizado",
+          "pop": "Pop",
+          "hiphop": "Hip-hop",
+          "dance": "Baile",
+          "rock": "Rock",
+          "electro": "Electrónica",
+          "metal": "Metal",
+          "rnb": "R’n’B",
+          "classic": "Clásica",
+          "acoustics": "Acústica",
+          "jazz": "Jazz",
+          "concert": "Concierto",
+          "party": "Fiesta",
+          "morebass": "Más graves",
+          "morehigh": "Más agudos",
+          "morebasshigh": "Más graves y agudos",
+          "lesshigh": "Menos agudos"
+        }
+      }
+    },
+    "water_heater": {
+      "kettle": {
+        "state": {
+          "off": "Apagado",
+          "on": "Encendido",
+          "white_tea": "Té blanco",
+          "green_tea": "Té verde",
+          "red_tea": "Té rojo",
+          "herbal_tea": "Infusión de hierbas",
+          "flower_tea": "Té de flores",
+          "puerh_tea": "Té pu-erh",
+          "oolong_tea": "Té oolong",
+          "black_tea": "Té negro"
+        }
+      }
+    }
+  }
+}
