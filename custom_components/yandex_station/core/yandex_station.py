@@ -895,6 +895,16 @@ class YandexStationBase(MediaBrowser, RestoreEntity):
         elif media_type == "update_scenario":
             await self.quasar.update_scenario(media_id)
             return
+        elif media_type == "shopping_list":
+            # media_id == "update" — легаси команда для интеграции Shopping List
+            coro = (
+                shopping_list.shopping_sync(self.hass, self.quasar)
+                if media_id == "update"
+                else todo_list.shopping_sync(self.hass, self.quasar, media_id)
+            )
+
+            await self.hass.async_create_background_task(coro, self.name)
+            return
 
         if self.local_state:
             if "://" in media_id:
@@ -976,17 +986,6 @@ class YandexStationBase(MediaBrowser, RestoreEntity):
 
             elif media_type == "json":
                 payload = json.loads(media_id)
-
-            elif media_type == "shopping_list":
-                # media_id == "update" — легаси команда для интеграции Shopping List
-                coro = (
-                    shopping_list.shopping_sync(self.hass, self.glagol)
-                    if media_id == "update"
-                    else todo_list.shopping_sync(self.hass, self.glagol, media_id)
-                )
-
-                await self.hass.async_create_background_task(coro, self.name)
-                return
 
             elif media_type.startswith("question"):
                 card = await self.glagol.send({"command": "sendText", "text": media_id})
