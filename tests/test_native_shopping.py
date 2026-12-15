@@ -127,7 +127,9 @@ def test_concurrent_local_edit_is_not_overwritten(monkeypatch):
             return result
         q.shopping.add = add
         await todo_list.shopping_sync(h,q,'todo.shopping_list')
-        assert items[0]['summary'] == 'Кефир' and not calls and not store
+        assert items[0]['summary'] == 'Кефир' and not calls
+        await todo_list.shopping_sync(h,q,'todo.shopping_list')
+        assert q.shopping.remote == {'кефир': 'Кефир'} and not calls
     asyncio.run(run())
 
 
@@ -287,3 +289,39 @@ def test_known_alice_replies():
     assert parse_items("В списке покупок 2 товара:\r\n1) сыр\r\n2) хлеб") == {
         "сыр": "сыр", "хлеб": "хлеб",
     }
+
+
+@pytest.mark.parametrize("adding", [False, True])
+def test_local_change_wins_on_next_run(monkeypatch, adding):
+    async def run():
+        entity = "todo.shopping_list"
+        milk = {"uid": "stable", "summary": "Молоко", "status": "needs_action"}
+        h, q, items, store, calls = setup(monkeypatch, [milk], {} if adding else {"молоко": "Молоко"})
+        if adding:
+            add = q.shopping.add
+
+            async def delete_during_add(name):
+                result = await add(name)
+                items.clear()
+                return result
+
+            q.shopping.add = delete_during_add
+        else:
+            await todo_list.shopping_sync(h, q, entity)
+            items[0]["status"] = "completed"
+            remove = q.shopping.remove
+
+            async def undo_during_remove(name):
+                result = await remove(name)
+                items[0]["status"] = "needs_action"
+                return result
+
+            q.shopping.remove = undo_during_remove
+
+        await todo_list.shopping_sync(h, q, entity)
+        await todo_list.shopping_sync(h, q, entity)
+        assert not calls
+        assert items == ([] if adding else [milk])
+        assert q.shopping.remote == ({} if adding else {"молоко": "Молоко"})
+
+    asyncio.run(run())

@@ -45,9 +45,27 @@ async def shopping_sync(hass, quasar, entity_id):
             baseline = store_data.get(entity_id, {})
             add, remove, remove_local = plan(items, remote, baseline)
 
+            async def checkpoint(key, present):
+                # Commit only this confirmed operation. Other keys may still have
+                # pending changes in either list, even if the next request fails.
+                for side in ("local", "remote"):
+                    keys = {item_key(k) for k in baseline.get(side, [])}
+                    if present:
+                        keys.add(key)
+                    else:
+                        keys.discard(key)
+                    baseline[side] = sorted(keys)
+                store_data[entity_id] = baseline
+                await store.async_save(store_data)
+
             for key in sorted(remove):
+                if await get_todo_items(hass, entity_id) != items:
+                    return
                 remote = await shopping.remove(remote[key])
+                await checkpoint(key, False)
             for key in sorted(add):
+                if await get_todo_items(hass, entity_id) != items:
+                    return
                 try:
                     remote = await shopping.add(originals[key]["summary"])
                 except ValueError as exc:
@@ -56,8 +74,9 @@ async def shopping_sync(hass, quasar, entity_id):
                         raise ValueError(shopping.failure) from exc
                     raise
 
-            # A user may edit the list while cloud calls are in flight. Retry next time
-            # with the previous baseline instead of overwriting those edits.
+                await checkpoint(key, True)
+
+            # Replan from confirmed writes if HA changed while we were waiting.
             if await get_todo_items(hass, entity_id) != items:
                 _LOGGER.info("Shopping list changed during sync; deferring HA reconciliation")
                 return
