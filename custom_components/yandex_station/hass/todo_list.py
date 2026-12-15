@@ -1,8 +1,11 @@
 """Three-way synchronization with Alice's native list using public HA To-do services."""
+import asyncio
 import logging
 
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.storage import Store
 
+from ..core.const import DOMAIN
 from ..core.yandex_shopping import item_key
 
 _LOGGER = logging.getLogger(__package__)
@@ -32,8 +35,9 @@ def plan(items, remote, baseline):
 
 
 async def shopping_sync(hass, quasar, entity_id):
-    # One lock per account also serializes calls originating from different speakers.
-    async with quasar.shopping as shopping:
+    # Serialize read/modify/write of the shared store across config entries.
+    lock = hass.data.setdefault(STORE_KEY, asyncio.Lock())
+    async with lock, quasar.shopping as shopping:
         try:
             items = await get_todo_items(hass, entity_id)
             originals = {item_key(i["summary"]): i for i in items}
@@ -42,7 +46,20 @@ async def shopping_sync(hass, quasar, entity_id):
             remote = await shopping.items()
             store = Store(hass, 1, STORE_KEY)
             store_data = await store.async_load() or {}
-            baseline = store_data.get(entity_id, {})
+            entity = er.async_get(hass).async_get(entity_id)
+            list_id = entity.id if entity else entity_id
+            accounts = {entry.entry_id for entry in hass.config_entries.async_entries(DOMAIN)}
+            baseline = store_data.get(list_id, {})
+            owner = baseline.get("entry_id")
+            if owner and owner != quasar.entry_id:
+                if owner in accounts:
+                    raise ValueError("To-do list is bound to another Yandex account")
+                # A replacement account must never inherit deletion history.
+                baseline = {}
+            elif not owner:
+                legacy = store_data.pop(entity_id, {})
+                baseline = legacy if accounts == {quasar.entry_id} else {}
+            baseline["entry_id"] = quasar.entry_id
             add, remove, remove_local = plan(items, remote, baseline)
 
             async def checkpoint(key, present):
@@ -55,7 +72,7 @@ async def shopping_sync(hass, quasar, entity_id):
                     else:
                         keys.discard(key)
                     baseline[side] = sorted(keys)
-                store_data[entity_id] = baseline
+                store_data[list_id] = baseline
                 await store.async_save(store_data)
 
             for key in sorted(remove):
@@ -109,7 +126,8 @@ async def shopping_sync(hass, quasar, entity_id):
             if final != expected:
                 return
             # Never persist sets: HA storage is JSON, and stable HA UIDs are retained.
-            store_data[entity_id] = {
+            store_data[list_id] = {
+                "entry_id": quasar.entry_id,
                 "local": sorted(item_key(i["summary"]) for i in final),
                 "remote": sorted(remote),
             }

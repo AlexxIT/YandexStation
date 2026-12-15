@@ -79,8 +79,13 @@ def setup(monkeypatch, local, remote):
             items[:] = [i for i in items if i['uid'] != data['item']]
         if service == 'add_item':
             items.append({'uid': 'new-' + data['item'], 'summary': data['item'], 'status': 'needs_action'})
-    hass = SimpleNamespace(services=SimpleNamespace(async_call=call))
-    quasar = SimpleNamespace(shopping=FakeShopping(remote))
+    registry = SimpleNamespace(async_get=lambda entity: SimpleNamespace(id="list-id"))
+    monkeypatch.setattr(todo_list.er, "async_get", lambda hass: registry)
+    hass = SimpleNamespace(
+        services=SimpleNamespace(async_call=call), data={},
+        config_entries=SimpleNamespace(async_entries=lambda domain: [SimpleNamespace(entry_id="A")]),
+    )
+    quasar = SimpleNamespace(shopping=FakeShopping(remote), entry_id="A")
     return hass, quasar, items, storage, calls
 
 
@@ -323,5 +328,36 @@ def test_local_change_wins_on_next_run(monkeypatch, adding):
         assert not calls
         assert items == ([] if adding else [milk])
         assert q.shopping.remote == ({} if adding else {"молоко": "Молоко"})
+
+    asyncio.run(run())
+
+
+def test_other_account_cannot_claim_bound_list(monkeypatch):
+    async def run():
+        h, q, items, store, calls = setup(monkeypatch, [{"uid": "1", "summary": "Сыр"}], {"сыр": "Сыр"})
+        other = SimpleNamespace(shopping=FakeShopping({}), entry_id="B")
+        h.config_entries.async_entries = lambda domain: [q, other]
+        await todo_list.shopping_sync(h, q, "todo.shopping_list")
+        saved = copy.deepcopy(store)
+        with pytest.raises(ValueError, match="another"):
+            await todo_list.shopping_sync(h, other, "todo.shopping_list")
+        assert store == saved and len(items) == 1
+        assert not calls and not other.shopping.calls
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("accounts", [1, 2])
+def test_migrate_only_unambiguous_history(monkeypatch, accounts):
+    async def run():
+        entity = "todo.shopping_list"
+        h, q, items, store, calls = setup(monkeypatch, [{"uid": "1", "summary": "Сыр"}], {})
+        store[entity] = {"local": ["сыр"], "remote": ["сыр"]}
+        if accounts == 2:
+            h.config_entries.async_entries = lambda domain: [q, SimpleNamespace(entry_id="B")]
+        await todo_list.shopping_sync(h, q, entity)
+        assert entity not in store and store["list-id"]["entry_id"] == "A"
+        assert len(items) == accounts - 1
+        assert len(q.shopping.remote) == accounts - 1
 
     asyncio.run(run())
