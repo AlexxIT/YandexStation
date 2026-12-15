@@ -234,11 +234,16 @@ def test_shopping_dispatch_without_speaker_commands(monkeypatch, local, media_id
     monkeypatch.setattr(todo_list, "shopping_sync", sync)
     from custom_components.yandex_station.hass import shopping_list
     monkeypatch.setattr(shopping_list, "todo_sync", sync)
+    registry = SimpleNamespace(entities={
+        "renamed": SimpleNamespace(entity_id="todo.renamed", platform="shopping_list", disabled_by=None),
+        "other": SimpleNamespace(entity_id="todo.shopping_list", platform="other", disabled_by=None),
+    })
+    monkeypatch.setattr(shopping_list.er, "async_get", lambda hass: registry)
     hass = SimpleNamespace(async_create_background_task=lambda coro, name: asyncio.create_task(coro))
     station = SimpleNamespace(local_state=local, hass=hass, quasar=object(),
                               name="Station", debug=lambda message: None)
     asyncio.run(YandexStationBase.async_play_media(station, "shopping_list", media_id))
-    entity_id = "todo.shopping_list" if media_id == "update" else media_id
+    entity_id = "todo.renamed" if media_id == "update" else media_id
     sync.assert_awaited_once_with(hass, station.quasar, entity_id)
 
 
@@ -361,3 +366,19 @@ def test_migrate_only_unambiguous_history(monkeypatch, accounts):
         assert len(q.shopping.remote) == accounts - 1
 
     asyncio.run(run())
+
+
+@pytest.mark.parametrize("count", [0, 2])
+def test_update_rejects_missing_or_ambiguous_list(monkeypatch, count):
+    from custom_components.yandex_station.hass import shopping_list
+
+    registry = SimpleNamespace(entities={
+        i: SimpleNamespace(entity_id=f"todo.list_{i}", platform="shopping_list", disabled_by=None)
+        for i in range(count)
+    })
+    monkeypatch.setattr(shopping_list.er, "async_get", lambda hass: registry)
+    sync = AsyncMock()
+    monkeypatch.setattr(shopping_list, "todo_sync", sync)
+    with pytest.raises(ValueError, match="Shopping List"):
+        asyncio.run(shopping_list.shopping_sync(None, None))
+    sync.assert_not_awaited()
