@@ -33,21 +33,31 @@ def item_key(name: str) -> str:
 
 def parse_items(text: str) -> dict[str, str]:
     """Reject partial/unrelated replies instead of interpreting them as empty."""
-    lines = re.findall(r"^(\d+)\)\s+(.+)$", text, re.MULTILINE)
-    lower = text.lower()
-    count = re.search(r"в (?:вашем )?списке покупок.*?(\d+) товар", lower)
-    if lines and count:
-        if [int(n) for n, _ in lines] != list(range(1, int(count[1]) + 1)):
-            raise ValueError("Incomplete Alice shopping-list response")
-        items = {item_key(name): name.strip() for _, name in lines}
-        if len(items) != len(lines):
-            raise ValueError("Ambiguous duplicate Alice shopping items")
-        return items
-    if not lines and re.search(
-        r"(?:список покупок (?:пока )?пуст|в (?:вашем )?списке покупок (?:пока )?ничего нет)", lower
+    text = text.strip()
+    if re.fullmatch(
+        r"(?:(?:ваш )?список покупок (?:пока )?пуст|"
+        r"в (?:вашем )?списке покупок (?:пока )?ничего нет)[.!]?",
+        text, re.IGNORECASE,
     ):
         return {}
-    raise ValueError("Unrecognized Alice shopping-list response; list preserved")
+
+    lines = text.splitlines()
+    header = re.fullmatch(
+        r"в (?:вашем )?списке покупок (?:сейчас )?(?:лежит |лежат )?"
+        r"([1-9][0-9]*) товар(?:а|ов)?:?", lines[0] if lines else "", re.IGNORECASE,
+    )
+    if not header or int(header[1]) != len(lines) - 1:
+        raise ValueError("Incomplete or unrecognized Alice shopping-list response")
+
+    items = {}
+    for number, line in enumerate(lines[1:], 1):
+        match = re.fullmatch(r"([0-9]+)\)[ \t]+(.+)", line.strip())
+        if not match or int(match[1]) != number or not (key := item_key(match[2])):
+            raise ValueError("Invalid Alice shopping item")
+        if key in items:
+            raise ValueError("Ambiguous duplicate Alice shopping items")
+        items[key] = match[2].strip()
+    return items
 
 
 class YandexShopping:

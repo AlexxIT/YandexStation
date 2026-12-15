@@ -266,3 +266,24 @@ def test_confirm_inflected_addition_and_preserve_local_name(monkeypatch):
         assert items == [original] and not calls and not client.blocked
         assert client.ask.await_count == 3
     asyncio.run(run())
+
+
+@pytest.mark.parametrize("text", [
+    "Я не знаю, почему ваш список покупок пуст.",
+    "Ваш список покупок пуст? Повторите запрос.",
+    "Список покупок пуст.\n1. молоко",
+    "В списке покупок 1 товар:\n1) \n2) хлеб",
+    "В списке покупок 1 товар:\n1) \u200b",
+    "В списке покупок 1 товар:\n1) сыр\n2. хлеб",
+    "В списке покупок 1 товар:\n1) сыр\nи ещё несколько товаров",
+])
+def test_reject_ambiguous_replies(text):
+    with pytest.raises(ValueError):
+        parse_items(text)
+
+
+def test_known_alice_replies():
+    assert parse_items("В вашем списке покупок пока ничего нет!") == {}
+    assert parse_items("В списке покупок 2 товара:\r\n1) сыр\r\n2) хлеб") == {
+        "сыр": "сыр", "хлеб": "хлеб",
+    }
