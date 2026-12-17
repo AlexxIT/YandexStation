@@ -20,6 +20,7 @@ from homeassistant.const import (
     UnitOfVolume,
 )
 
+from .core.cooking import cooking_sensors
 from .core.entity import YandexCustomEntity
 from .hass import hass_utils
 
@@ -164,6 +165,8 @@ async def async_setup_entry(hass, entry, async_add_entities):
     entities = []
 
     for quasar, device, config in hass_utils.incluce_devices(hass, entry):
+        entities.extend(cooking_sensors(quasar, device))
+
         if "properties" in config:
             instances = config["properties"]
         elif device["type"] in INCLUDE_TYPES:

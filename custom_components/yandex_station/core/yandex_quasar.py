@@ -404,6 +404,33 @@ class YandexQuasar(Dispatcher):
         device = await self.get_device(device)
         self.dispatch_update(device["id"], device)
 
+    async def device_operation(
+        self, device: dict, operation_type: str, payload: dict | None = None
+    ):
+        """Cooking programs use /operations, not /actions."""
+        _LOGGER.debug(f"Device operation: {operation_type} {payload}")
+
+        operation = {
+            "capability_type": "devices.capabilities.cooking",
+            "capability_instance": "cooking",
+            "operation_type": operation_type,
+        }
+        if payload is not None:
+            operation["payload"] = payload
+
+        item_type = device.get("item_type") or "device"
+        r = await self.session.post(
+            f"https://iot.quasar.yandex.ru/m/user/{item_type}s/{device['id']}/operations",
+            json={"operations": [operation]},
+        )
+        resp = await r.json()
+        assert resp["status"] == "ok", resp
+
+        await asyncio.sleep(1)
+
+        device = await self.get_device(device)
+        self.dispatch_update(device["id"], device)
+
     async def get_device_action(self, device: dict, instance: str, value) -> list[dict]:
         _LOGGER.debug(f"Device action: {instance}={value}")
 

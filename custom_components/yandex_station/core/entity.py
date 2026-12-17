@@ -111,6 +111,12 @@ class YandexEntity(Entity):
         except Exception as e:
             raise HomeAssistantError(f"Device action failed: {repr(e)}")
 
+    async def device_operation(self, operation_type: str, payload: dict | None = None):
+        try:
+            await self.quasar.device_operation(self.device, operation_type, payload)
+        except Exception as e:
+            raise HomeAssistantError(f"Device operation failed: {repr(e)}")
+
     async def device_actions(self, **kwargs):
         try:
             await self.quasar.device_actions(self.device, **kwargs)
