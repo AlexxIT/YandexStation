@@ -59,6 +59,30 @@ MASK_EN = "0123456789abcdef-"
 MASK_RU = "оеаинтсрвлкмдпуяы"
 
 
+def operation_ok(resp) -> bool:
+    """Cooking /operations succeeds without a top-level status field.
+
+    A completed start_program reply looks like:
+    {"operations": [{"result": {"status": "DONE"}, ...}]}
+    """
+    if not isinstance(resp, dict):
+        return False
+    if resp.get("status") not in (None, "ok"):
+        return False
+
+    operations = resp.get("operations")
+    if not isinstance(operations, list) or not operations:
+        return resp.get("status") == "ok"
+
+    for item in operations:
+        if not isinstance(item, dict):
+            return False
+        result = item.get("result")
+        if not isinstance(result, dict) or result.get("status") != "DONE":
+            return False
+    return True
+
+
 def encode(uid: str) -> str:
     """Кодируем UID в рус. буквы. Яндекс привередливый."""
     return "".join([MASK_RU[MASK_EN.index(s)] for s in uid])
@@ -424,7 +448,8 @@ class YandexQuasar(Dispatcher):
             json={"operations": [operation]},
         )
         resp = await r.json()
-        assert resp["status"] == "ok", resp
+        _LOGGER.debug(f"Device operation response: {resp}")
+        assert operation_ok(resp), resp
 
         await asyncio.sleep(1)
 
