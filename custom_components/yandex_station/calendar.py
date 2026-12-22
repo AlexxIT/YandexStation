@@ -100,10 +100,13 @@ def alarm_to_event(alarm: dict) -> CalendarEvent:
     if r := alarm.get("recurring"):
         days = [DAYS_EVENT[DAYS_ALARM.index(i)] for i in r["days_of_week"]]
         r = "FREQ=WEEKLY;BYDAY=" + ",".join(days)
-        dt = datetime.strptime(alarm["time"], "%H:%M")
+        now = datetime.now()
+        dt = datetime.combine(
+            now.date() - timedelta(days=7),
+            datetime.strptime(alarm["time"], "%H:%M").time(),
+        )
         rule = rrulestr(r).replace(dtstart=dt)
-        dt = datetime.now()
-        dt = rule.after(dt) if alarm["enabled"] else rule.before(dt)
+        dt = rule.after(now) if alarm["enabled"] else rule.before(now)
     else:
         dt = datetime.strptime(f'{alarm["date"]}T{alarm["time"]}', "%Y-%m-%dT%H:%M")
 
