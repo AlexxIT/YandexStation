@@ -172,8 +172,8 @@ class YandexLight(LightEntity, YandexEntity):
 
         payload = {}
 
-        # turn on together with the scene/color, else backlight stays off
-        if effect is not None and self.on_instance and not self.is_on:
+        # turn on together with brightness/effect, else off lights may stay off
+        if self.on_instance and not self.is_on:
             payload[self.on_instance] = True
 
         if brightness is not None:
