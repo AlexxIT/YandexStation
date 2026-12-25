@@ -1,7 +1,9 @@
+import asyncio
+
 from homeassistant.components.light import ColorMode, LightEntityFeature
 
 from custom_components.yandex_station.light import YandexLight
-from . import false, null, true, update_ha_state
+from . import FakeQuasar, false, null, true, update_ha_state
 
 
 def fix_hass_2024_12(state):
@@ -1038,22 +1040,19 @@ def test_station3_backlight():
     assert state.attributes["max_color_temp_kelvin"] == 9000
 
 
+class ActionsQuasar(FakeQuasar):
+    def __init__(self, data: dict):
+        super().__init__(data)
+        self.actions = []
+
+    async def device_actions(self, device: dict, **kwargs):
+        self.actions.append(kwargs)
+
+    async def device_action(self, device: dict, instance: str, value, relative=False):
+        self.actions.append({instance: value})
+
+
 def test_station3_actions():
-    import asyncio
-
-    from . import FakeQuasar
-
-    class ActionsQuasar(FakeQuasar):
-        def __init__(self, data: dict):
-            super().__init__(data)
-            self.actions = []
-
-        async def device_actions(self, device: dict, **kwargs):
-            self.actions.append(kwargs)
-
-        async def device_action(self, device: dict, instance: str, value, relative=False):
-            self.actions.append({instance: value})
-
     device = station3_device()
     quasar = ActionsQuasar(device)
     entity = YandexLight(quasar, device)
@@ -1111,6 +1110,12 @@ def test_station3_actions():
         }
     ]
 
+    # backlight is off: turn it on together with brightness
+    quasar.actions.clear()
+    asyncio.run(entity.async_turn_on(brightness=83))
+    assert quasar.actions == [{"backlight": true, "brightness": 33}]
+    assert list(quasar.actions[0]) == ["backlight", "brightness"]
+
     quasar.actions.clear()
     asyncio.run(entity.async_turn_off())
     assert quasar.actions == [{"backlight": false}]
@@ -1142,3 +1147,62 @@ def test_station3_actions():
             }
         }
     ]
+
+
+def test_turn_on_brightness():
+    brightness_cap = {
+        "retrievable": true,
+        "type": "devices.capabilities.range",
+        "state": {"instance": "brightness", "value": 50},
+        "parameters": {
+            "instance": "brightness",
+            "range": {"min": 1, "max": 100},
+        },
+    }
+    device = {
+        "id": "xxx",
+        "name": "Лампа",
+        "capabilities": [
+            {
+                "retrievable": true,
+                "type": "devices.capabilities.on_off",
+                "state": {"instance": "on", "value": false},
+                "parameters": {},
+            },
+            brightness_cap,
+        ],
+        "properties": [],
+    }
+
+    quasar = ActionsQuasar(device)
+    entity = YandexLight(quasar, device)
+
+    # off light: include on=True before brightness
+    asyncio.run(entity.async_turn_on(brightness=13))
+    assert quasar.actions == [{"on": true, "brightness": 6}]
+    assert list(quasar.actions[0]) == ["on", "brightness"]
+
+    # on light: brightness only, no redundant on=True
+    quasar.actions.clear()
+    entity.internal_update({"on": true}, {})
+    asyncio.run(entity.async_turn_on(brightness=128))
+    assert quasar.actions == [{"brightness": 50}]
+
+    # on light with no args: still sends on=True
+    quasar.actions.clear()
+    asyncio.run(entity.async_turn_on())
+    assert quasar.actions == [{"on": true}]
+
+    # device without on_instance: brightness only
+    dimmer = {
+        "id": "xxx",
+        "name": "Диммер",
+        "capabilities": [
+            {**brightness_cap, "state": {"instance": "brightness", "value": 0}}
+        ],
+        "properties": [],
+    }
+    dimmer_quasar = ActionsQuasar(dimmer)
+    dimmer_entity = YandexLight(dimmer_quasar, dimmer)
+    asyncio.run(dimmer_entity.async_turn_on(brightness=128))
+    assert dimmer_quasar.actions == [{"brightness": 50}]
