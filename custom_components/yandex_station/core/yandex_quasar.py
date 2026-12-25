@@ -204,11 +204,21 @@ class YandexQuasar(Dispatcher):
     online_updated: asyncio.Event = None
     updates_task: asyncio.Task = None
 
-    def __init__(self, session: YandexSession):
+    def __init__(self, session: YandexSession, household: str | None = None):
         super().__init__()
         self.session = session
+        self.household = household
         self.online_updated = asyncio.Event()
         self.online_updated.set()
+
+    def _households(self, houses: list[dict]) -> list[dict]:
+        """Select a single home before discovery and speaker scenario setup."""
+        if self.household is None:
+            return houses
+        selected = [h for h in houses if h.get("name") == self.household]
+        if len(selected) != 1:
+            raise ValueError("Expected exactly one matching Yandex household")
+        return selected
 
     async def init(self):
         """Основная функция. Возвращает список колонок."""
@@ -222,7 +232,7 @@ class YandexQuasar(Dispatcher):
 
         self.devices = []
 
-        for house in resp["households"]:
+        for house in self._households(resp["households"]):
             self.devices.extend(
                 {**device, "house_name": house["name"]} for device in house["all"]
             )
@@ -492,7 +502,7 @@ class YandexQuasar(Dispatcher):
         resp = await r.json()
         assert resp["status"] == "ok", resp
 
-        for house in resp["households"]:
+        for house in self._households(resp["households"]):
             if "sharing_info" in house:
                 continue
             for device in house["all"]:
@@ -509,6 +519,10 @@ class YandexQuasar(Dispatcher):
                 try:
                     resp = json.loads(resp["message"])
                     for device in resp["updated_devices"]:
+                        if self.household is not None and not any(
+                            d["id"] == device["id"] for d in self.devices
+                        ):
+                            continue
                         self.dispatch_update(device["id"], device)
                 except Exception as e:
                     _LOGGER.debug(f"Parse quasar update error: {msg.data}", exc_info=e)
@@ -525,7 +539,7 @@ class YandexQuasar(Dispatcher):
             resp = await r.json()
             assert resp["status"] == "ok", resp
 
-            for house in resp["households"]:
+            for house in self._households(resp["households"]):
                 if "sharing_info" in house:
                     continue
                 for device in house["all"]:
