@@ -629,25 +629,25 @@ class YandexQuasar(Dispatcher):
         return resp["alarms"]
 
     async def create_alarm(self, device: dict, alarm: dict) -> bool:
-        alarm["device_id"] = device["quasar_info"]["device_id"]
-        resp = await self.session.post(
+        alarm = {**alarm, "device_id": device["quasar_info"]["device_id"]}
+        async with await self.session.post(
             "https://rpc.alice.yandex.ru/gproxy/create_alarm",
             json={"alarm": alarm, "device_type": device["type"]},
             headers=ALARM_HEADERS,
-        )
-        return resp.ok
+        ) as resp:
+            return resp.ok
 
     async def change_alarm(self, device: dict, alarm: dict) -> bool:
-        alarm["device_id"] = device["quasar_info"]["device_id"]
-        resp = await self.session.post(
+        alarm = {**alarm, "device_id": device["quasar_info"]["device_id"]}
+        async with await self.session.post(
             "https://rpc.alice.yandex.ru/gproxy/change_alarm",
             json={"alarm": alarm, "device_type": device["type"]},
             headers=ALARM_HEADERS,
-        )
-        return resp.ok
+        ) as resp:
+            return resp.ok
 
     async def cancel_alarms(self, device: dict, alarm_id: str) -> bool:
-        resp = await self.session.post(
+        async with await self.session.post(
             "https://rpc.alice.yandex.ru/gproxy/cancel_alarms",
             json={
                 "device_alarm_ids": [
@@ -658,8 +658,8 @@ class YandexQuasar(Dispatcher):
                 ],
             },
             headers=ALARM_HEADERS,
-        )
-        return resp.ok
+        ) as resp:
+            return resp.ok
 
 
 ALARM_HEADERS = {

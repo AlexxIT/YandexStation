@@ -194,3 +194,27 @@ def test_speaker_scenario_payloads():
                 }]},
             }],
         }
+
+
+def test_alarm_requests():
+    async def test():
+        response = AsyncMock()
+        response.__aenter__.return_value = SimpleNamespace(ok=True)
+        post = AsyncMock(return_value=response)
+        quasar = YandexQuasar(SimpleNamespace(post=post))
+        device = {"type": "speaker", "quasar_info": {"device_id": "id"}}
+        alarm = {"alarm_id": "test"}
+
+        for action in (quasar.create_alarm, quasar.change_alarm):
+            assert await action(device, alarm)
+            assert alarm == {"alarm_id": "test"}
+            assert post.call_args.kwargs["json"] == {
+                "alarm": {"alarm_id": "test", "device_id": "id"},
+                "device_type": "speaker",
+            }
+
+        assert await quasar.cancel_alarms(device, "test")
+        assert response.__aenter__.await_count == 3
+        assert response.__aexit__.await_count == 3
+
+    asyncio.run(test())
