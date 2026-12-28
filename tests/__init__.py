@@ -32,12 +32,14 @@ class FakeYandexStation(YandexStationBase):
 
 
 def update_ha_state(cls, device: dict, **kwargs) -> State:
+    return asyncio.run(_async_update_ha_state(cls, device, **kwargs))
+
+
+async def _async_update_ha_state(cls, device: dict, **kwargs) -> State:
     device.setdefault("id", "ID")
     device.setdefault("name", "NAME")
     device.setdefault("capabilities", [])
     device.setdefault("properties", [])
-
-    asyncio.get_running_loop = lambda: asyncio.new_event_loop()
 
     entity: YandexEntity = cls(FakeQuasar(device), device, **kwargs)
     try:
@@ -46,8 +48,7 @@ def update_ha_state(cls, device: dict, **kwargs) -> State:
         entity.hass = HomeAssistant()
     entity.entity_id = "domain.object_id"
 
-    coro = entity.async_update_ha_state(True)
-    entity.hass.loop.run_until_complete(coro)
+    await entity.async_update_ha_state(True)
 
     return entity.hass.states.get(entity.entity_id)
 

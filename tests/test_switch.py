@@ -1,3 +1,5 @@
+import asyncio
+
 from custom_components.yandex_station.switch import YandexSwitch
 from . import false, null, true, update_ha_state
 
@@ -27,7 +29,9 @@ def test_switch():
         },
     }
 
+    get_running_loop = asyncio.get_running_loop
     state = update_ha_state(YandexSwitch, device)
+    assert asyncio.get_running_loop is get_running_loop
     assert state.state == "on"
     assert state.attributes == {"friendly_name": "Выключатель"}
 
