@@ -196,15 +196,18 @@ class YandexStationBase(MediaBrowser, RestoreEntity):
         self._attr_volume_level = 0.5
         self._attr_unique_id = device["quasar_info"]["device_id"]
 
-        self._attr_device_info = info = DeviceInfo(
+        extra_info = {}
+        if custom := QUASAR_INFO.get(self.device_platform):
+            extra_info["manufacturer"] = custom[1]
+            extra_info["model"] = custom[2]
+        if mac := device.get("mac"):
+            extra_info["connections"] = {(CONNECTION_NETWORK_MAC, mac)}
+
+        self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, self.unique_id)},
             name=self.device["name"],
+            **extra_info,
         )
-        if custom := QUASAR_INFO.get(self.device_platform):
-            info["manufacturer"] = custom[1]
-            info["model"] = custom[2]
-        if mac := device.get("mac"):
-            info["connections"] = {(CONNECTION_NETWORK_MAC, mac)}
 
         # backward compatibility
         self.entity_id = "media_player."
