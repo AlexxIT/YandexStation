@@ -34,7 +34,7 @@ from .core.yandex_glagol import YandexIOListener
 from .core.yandex_quasar import YandexQuasar
 from .core.yandex_session import YandexSession
 from .core.yandex_station import YandexStationBase
-from .hass import frontend, hass_utils, migrations, network
+from .hass import hass_utils, migrations, network
 from .hass import media as hass_media
 from .media import commands
 
@@ -70,7 +70,6 @@ PLATFORMS = [
 ]
 
 CONF_TTS_NAME = "tts_service_name"
-CONF_RECOGNITION_LANG = "recognition_lang"
 CONF_PROXY = "proxy"
 CONF_SSL = "ssl"
 
@@ -97,7 +96,6 @@ CONFIG_SCHEMA = vol.Schema(
                     ),
                 },
                 vol.Optional(CONF_MEDIA_PLAYERS): vol.Any(dict, list),
-                vol.Optional(CONF_RECOGNITION_LANG): cv.string,
                 vol.Optional(CONF_DOMAIN): cv.string,
                 vol.Optional(CONF_PROXY): cv.string,
                 vol.Optional(CONF_SSL): cv.boolean,
@@ -114,11 +112,6 @@ CONFIG_SCHEMA = vol.Schema(
 async def async_setup(hass: HomeAssistant, hass_config: dict):
     config: dict = hass_config.get(DOMAIN) or {}
     hass.data[DOMAIN] = {DATA_CONFIG: config, DATA_SPEAKERS: {}}
-
-    # if CONF_RECOGNITION_LANG in config:
-    #     frontend.fix_recognition_lang(
-    #         hass, "frontend_latest", config[CONF_RECOGNITION_LANG]
-    #     )
 
     YandexSession.domain = config.get(CONF_DOMAIN)
     YandexSession.proxy = config.get(CONF_PROXY)
