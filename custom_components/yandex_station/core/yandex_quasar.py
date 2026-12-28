@@ -401,17 +401,10 @@ class YandexQuasar(Dispatcher):
         if relative:
             action["state"]["relative"] = True
 
-        r = await self.session.post(
-            f"https://iot.quasar.yandex.ru/m/user/{device['item_type']}s/{device['id']}/actions",
-            json={"actions": [action]},
-        )
-        resp = await r.json()
-        assert resp["status"] == "ok", resp
+        await self._device_actions(device, [action])
 
         await asyncio.sleep(1)
-
-        device = await self.get_device(device)
-        self.dispatch_update(device["id"], device)
+        await self._refresh_device(device)
 
     async def get_device_action(self, device: dict, instance: str, value) -> list[dict]:
         _LOGGER.debug(f"Device action: {instance}={value}")
@@ -421,10 +414,7 @@ class YandexQuasar(Dispatcher):
             "type": IOT_TYPES[instance],
         }
 
-        url = f"https://iot.quasar.yandex.ru/m/user/{device['item_type']}s/{device['id']}/actions"
-        r = await self.session.post(url, json={"actions": [action]})
-        resp = await r.json()
-        assert resp["status"] == "ok", resp
+        resp = await self._device_actions(device, [action])
 
         return resp["devices"]
 
@@ -443,16 +433,15 @@ class YandexQuasar(Dispatcher):
             )
             actions.append({"type": type_, "state": state})
 
-        r = await self.session.post(
-            f"https://iot.quasar.yandex.ru/m/user/{device['item_type']}s/{device['id']}/actions",
-            json={"actions": actions},
-        )
+        await self._device_actions(device, actions)
+        await self._refresh_device(device)
+
+    async def _device_actions(self, device: dict, actions: list[dict]) -> dict:
+        url = f"https://iot.quasar.yandex.ru/m/user/{device['item_type']}s/{device['id']}/actions"
+        r = await self.session.post(url, json={"actions": actions})
         resp = await r.json()
         assert resp["status"] == "ok", resp
-
-        # update device state
-        device = await self.get_device(device)
-        self.dispatch_update(device["id"], device)
+        return resp
 
     async def device_color(self, device: dict, **kwargs):
         _LOGGER.debug(f"Device color: {kwargs}")
@@ -464,7 +453,9 @@ class YandexQuasar(Dispatcher):
         resp = await r.json()
         assert resp["status"] == "ok", resp
 
-        # update device state
+        await self._refresh_device(device)
+
+    async def _refresh_device(self, device: dict):
         device = await self.get_device(device)
         self.dispatch_update(device["id"], device)
 

@@ -1,5 +1,6 @@
 import asyncio
 from types import SimpleNamespace
+from unittest.mock import AsyncMock, patch
 
 from aiohttp import WSMsgType
 
@@ -103,5 +104,56 @@ def test_quasar_stop():
         assert voice_task.done()
         assert quasar.updates_task is None
         assert not quasar.voice_tasks
+
+    asyncio.run(test())
+
+
+def test_device_actions_payload():
+    async def test():
+        device = {"id": "id", "item_type": "device"}
+        response = {"status": "ok", "devices": [device]}
+        post = AsyncMock(
+            return_value=SimpleNamespace(json=AsyncMock(return_value=response))
+        )
+        quasar = YandexQuasar(SimpleNamespace(post=post))
+        updated = []
+        quasar.subscribe_update("id", updated.append)
+        quasar.get_device = AsyncMock(return_value=device)
+        url = "https://iot.quasar.yandex.ru/m/user/devices/id/actions"
+
+        with patch("asyncio.sleep", new=AsyncMock()) as sleep:
+            await quasar.device_action(device, "custom", 1, relative=True)
+            sleep.assert_awaited_once_with(1)
+        post.assert_awaited_with(
+            url,
+            json={"actions": [
+                {
+                    "type": "devices.capabilities.custom.button",
+                    "state": {"instance": "custom", "value": 1, "relative": True},
+                }
+            ]},
+        )
+        assert updated == [device]
+
+        assert await quasar.get_device_action(device, "on", True) == [device]
+        post.assert_awaited_with(
+            url,
+            json={"actions": [
+                {
+                    "type": "devices.capabilities.on_off",
+                    "state": {"instance": "on", "value": True},
+                }
+            ]},
+        )
+        assert updated == [device]
+
+        await quasar.device_actions(device, volume=1, on=False)
+        post.assert_awaited_with(url, json={"actions": [
+            {"type": "devices.capabilities.range",
+             "state": {"instance": "volume", "value": 1, "relative": True}},
+            {"type": "devices.capabilities.on_off",
+             "state": {"instance": "on", "value": False}}
+        ]})
+        assert updated == [device, device]
 
     asyncio.run(test())
