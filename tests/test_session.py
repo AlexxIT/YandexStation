@@ -95,3 +95,44 @@ def test_glagol_preserves_headers():
         assert received[0].getall("Authorization") == ["OAuth token"]
 
     asyncio.run(test())
+
+
+def test_request_retry_limit():
+    async def test():
+        from unittest.mock import AsyncMock
+
+        for status, attempts in ((400, 1), (500, 3)):
+            response = SimpleNamespace(status=status, release=Mock())
+            get = AsyncMock(return_value=response)
+            session = YandexSession(SimpleNamespace(cookie_jar=SimpleNamespace(), get=get))
+            try:
+                await session.get("https://example.test", retry=2)
+            except Exception as e:
+                assert str(e).endswith(f"return {status} status")
+            else:
+                raise AssertionError("Expected failed request")
+            assert get.await_count == attempts
+            assert response.release.call_count == attempts
+
+    asyncio.run(test())
+
+
+def test_glagol_retry_limit():
+    async def test():
+        from unittest.mock import AsyncMock
+
+        response = SimpleNamespace(status=500, release=Mock())
+        get = AsyncMock(return_value=response)
+        session = YandexSession(
+            SimpleNamespace(cookie_jar=SimpleNamespace(), get=get), music_token="token"
+        )
+        try:
+            await session.request_glagol("https://example.test", retry=2)
+        except Exception as e:
+            assert str(e).endswith("return 500 status")
+        else:
+            raise AssertionError("Expected failed request")
+        assert get.await_count == 3
+        assert response.release.call_count == 3
+
+    asyncio.run(test())

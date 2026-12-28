@@ -298,76 +298,78 @@ class YandexSession(BasicSession):
 
     async def request(self, method: str, url: str, retry: int = 2, **kwargs):
         """Public request function"""
-        # DDoS protection for Yandex servers
-        while (delay := self.last_ts + 0.2 - time.time()) > 0:
-            await asyncio.sleep(delay)
-        self.last_ts = time.time()
+        while True:
+            # DDoS protection for Yandex servers
+            while (delay := self.last_ts + 0.2 - time.monotonic()) > 0:
+                await asyncio.sleep(delay)
+            self.last_ts = time.monotonic()
 
-        # all except GET should contain CSRF token
-        if method != "get" and not url.startswith("https://rpc.alice.yandex.ru"):
-            if self.csrf_token is None:
-                _LOGGER.debug(f"Обновление CSRF-токена, proxy: {self.proxy}")
-                r = await self._get(
-                    "https://yandex.ru/iot", proxy=self.proxy, ssl=self.ssl
-                )
-                raw = await r.text()
-                m = re.search('"csrfToken2":"(.+?)"', raw)
-                assert m, raw
-                self.csrf_token = m[1]
+            # all except GET should contain CSRF token
+            if method != "get" and not url.startswith("https://rpc.alice.yandex.ru"):
+                if self.csrf_token is None:
+                    _LOGGER.debug(f"Обновление CSRF-токена, proxy: {self.proxy}")
+                    r = await self._get(
+                        "https://yandex.ru/iot", proxy=self.proxy, ssl=self.ssl
+                    )
+                    raw = await r.text()
+                    m = re.search('"csrfToken2":"(.+?)"', raw)
+                    assert m, raw
+                    self.csrf_token = m[1]
 
-            headers = CIMultiDict(kwargs.get("headers") or {})
-            headers["x-csrf-token"] = self.csrf_token
-            kwargs["headers"] = headers
+                headers = CIMultiDict(kwargs.get("headers") or {})
+                headers["x-csrf-token"] = self.csrf_token
+                kwargs["headers"] = headers
 
-        r = await self._request(method, url, **kwargs)
-        status = r.status
-        if status == 200:
-            return r
+            r = await self._request(method, url, **kwargs)
+            status = r.status
+            if status == 200:
+                return r
 
-        r.release()
-        if status == 400:
-            retry = 0
-        elif status == 401:
-            # 401 - no cookies
-            await self.refresh_cookies()
-        elif status == 403:
-            # 403 - no x-csrf-token
-            self.csrf_token = None
-        elif not url.endswith("/get_alarms"):
-            _LOGGER.warning(f"{url} return {status} status")
+            r.release()
+            if status == 400:
+                retry = 0
+            elif status == 401:
+                # 401 - no cookies
+                await self.refresh_cookies()
+            elif status == 403:
+                # 403 - no x-csrf-token
+                self.csrf_token = None
+            elif not url.endswith("/get_alarms"):
+                _LOGGER.warning(f"{url} return {status} status")
 
-        if retry:
+            if retry <= 0:
+                raise Exception(f"{url} return {status} status")
+
+            retry -= 1
             _LOGGER.debug(f"Retry {method} {url}")
-            return await self.request(method, url, retry - 1, **kwargs)
-
-        raise Exception(f"{url} return {status} status")
 
     async def request_glagol(self, url: str, retry: int = 2, **kwargs):
-        # update music token if needed
-        if not self.music_token:
-            assert self.x_token, "x-token required"
-            self.music_token = await self.get_music_token(self.x_token)
-            await self._handle_update()
+        while True:
+            # update music token if needed
+            if not self.music_token:
+                assert self.x_token, "x-token required"
+                self.music_token = await self.get_music_token(self.x_token)
+                await self._handle_update()
 
-        # OAuth should be capitalize, or music will be 128 bitrate quality
-        headers = CIMultiDict(kwargs.get("headers") or {})
-        headers["Authorization"] = f"OAuth {self.music_token}"
-        kwargs["headers"] = headers
-        r = await self._get(url, **kwargs)
-        status = r.status
-        if status == 200:
-            return r
+            # OAuth should be capitalize, or music will be 128 bitrate quality
+            headers = CIMultiDict(kwargs.get("headers") or {})
+            headers["Authorization"] = f"OAuth {self.music_token}"
+            kwargs["headers"] = headers
+            r = await self._get(url, **kwargs)
+            status = r.status
+            if status == 200:
+                return r
 
-        r.release()
-        if status == 403:
-            # clear music token if problem
-            self.music_token = None
+            r.release()
+            if status == 403:
+                # clear music token if problem
+                self.music_token = None
 
-        if retry:
+            if retry <= 0:
+                raise Exception(f"{url} return {status} status")
+
+            retry -= 1
             _LOGGER.debug(f"Retry {url}")
-            return await self.request_glagol(url, retry - 1, **kwargs)
-
-        raise Exception(f"{url} return {status} status")
 
     @property
     def cookie(self):
