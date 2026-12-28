@@ -1,0 +1,20 @@
+from types import SimpleNamespace
+from unittest.mock import patch
+
+from custom_components.yandex_station import config_flow
+
+
+def test_yandex_session_per_flow():
+    first = config_flow.YandexStationFlowHandler()
+    second = config_flow.YandexStationFlowHandler()
+    first.hass = second.hass = SimpleNamespace()
+
+    with (
+        patch.object(config_flow.utils, "async_create_clientsession") as create,
+        patch.object(config_flow, "YandexSession", side_effect=lambda session: object()),
+    ):
+        assert first.yandex is first.yandex
+        assert second.yandex is not first.yandex
+        assert create.call_count == 2
+
+    assert "yandex" in first.__dict__

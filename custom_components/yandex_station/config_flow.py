@@ -9,7 +9,7 @@
 """
 
 import logging
-from functools import lru_cache
+from functools import cached_property
 
 import homeassistant.helpers.config_validation as cv
 import voluptuous as vol
@@ -37,8 +37,7 @@ def generate_qr_code(data: str) -> str:
 
 # noinspection PyUnusedLocal
 class YandexStationFlowHandler(ConfigFlow, domain=DOMAIN):
-    @property
-    @lru_cache()
+    @cached_property
     def yandex(self):
         session = utils.async_create_clientsession(self.hass)
         return YandexSession(session)
