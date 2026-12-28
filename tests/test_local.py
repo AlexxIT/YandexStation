@@ -701,3 +701,27 @@ def test_speaker_events_preserve_state():
     assert event.args[0] == "yandex_scenario"
     assert event.args[1]["scenario_name"] == "scenario"
     assert state == {"instance": "text_action", "value": "test"}
+
+
+def test_clear_media_state_on_idle():
+    entity = FakeYandexStation()
+    entity._attr_media_artist = "artist"
+    entity._attr_media_title = "title"
+    entity._attr_media_content_id = "id"
+    entity._attr_media_image_url = "cover"
+    entity._attr_media_duration = 100
+    entity._attr_media_position = 10
+    entity._attr_repeat = RepeatMode.ALL
+    entity._attr_shuffle = True
+
+    entity._update_player_state({"playing": False})
+
+    assert entity.media_artist is None
+    assert entity.media_title is None
+    assert entity.media_content_id is None
+    assert entity.media_image_url is None
+    assert entity.media_duration is None
+    assert entity.media_position is None
+    assert entity.repeat is None
+    assert entity.shuffle is None
+    assert entity.state == MediaPlayerState.IDLE

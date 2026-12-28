@@ -577,6 +577,13 @@ class YandexStationBase(MediaBrowser, RestoreEntity):
         self.local_state = None
 
         self._attr_assumed_state = True
+        self._clear_media_state()
+        self._attr_should_poll = True
+        self._attr_supported_features = CLOUD_FEATURES
+
+        self.async_write_ha_state()
+
+    def _clear_media_state(self):
         self._attr_media_artist = None
         self._attr_media_channel = None
         self._attr_media_content_id = None
@@ -589,22 +596,10 @@ class YandexStationBase(MediaBrowser, RestoreEntity):
         self._attr_media_series_title = None
         self._attr_media_title = None
         self._attr_repeat = None
-        self._attr_should_poll = True
         self._attr_shuffle = None
-        self._attr_supported_features = CLOUD_FEATURES
-
-        self.async_write_ha_state()
 
     def _update_player_state(self, state: dict):
-        # optional attributes for local mode
-        self._attr_media_artist = None
-        self._attr_media_channel = None
-        self._attr_media_content_type = None
-        self._attr_media_image_url = None
-        self._attr_media_playlist = None
-        self._attr_media_series_title = None
-        self._attr_repeat = None
-        self._attr_shuffle = None
+        self._clear_media_state()
 
         if player_state := state.get("playerState"):
             if player_state["hasPrev"]:
@@ -669,11 +664,6 @@ class YandexStationBase(MediaBrowser, RestoreEntity):
                 else MediaPlayerState.PAUSED
             )
         else:
-            self._attr_media_content_id = None
-            self._attr_media_duration = None
-            self._attr_media_position = None
-            self._attr_media_position_updated_at = None
-            self._attr_media_title = None
             self._attr_state = MediaPlayerState.IDLE
 
     # BASE MEDIA PLAYER FUNCTIONS
