@@ -17,10 +17,10 @@ from homeassistant.config_entries import ConfigEntry, ConfigFlow, OptionsFlow
 from homeassistant.core import callback
 from homeassistant.data_entry_flow import AbortFlow
 
-from .core import utils
 from .core.const import DOMAIN
 from .core.yandex_quasar import YandexQuasar
 from .core.yandex_session import LoginResponse, YandexSession
+from .hass import network
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -39,7 +39,7 @@ def generate_qr_code(data: str) -> str:
 class YandexStationFlowHandler(ConfigFlow, domain=DOMAIN):
     @cached_property
     def yandex(self):
-        session = utils.async_create_clientsession(self.hass)
+        session = network.async_create_clientsession(self.hass)
         return YandexSession(session)
 
     async def async_step_import(self, data: dict):

@@ -33,14 +33,14 @@ from homeassistant.helpers.restore_state import (
 from homeassistant.helpers.template import Template
 from homeassistant.util import slugify
 
-from . import stream, utils
+from . import stream
 from .const import DATA_CONFIG, DOMAIN
 from .quasar_info import QUASAR_INFO, is_tv
 from .yandex_glagol import YandexGlagol
 from .yandex_music import get_file_info
 from .yandex_quasar import YandexQuasar
-from ..hass import frontend
-from ..hass import shopping_list, todo_list
+from ..hass import frontend, shopping_list, todo_list
+from ..hass import media as hass_media
 from ..media import source as station_source
 from ..media import commands, resolver
 
@@ -1071,7 +1071,7 @@ class YandexStation(YandexStationBase):
 
         self.sync_sources = {
             src["name"]: src.copy()
-            for src in utils.get_media_players(self.hass, self.entity_id)
+            for src in hass_media.get_media_players(self.hass, self.entity_id)
         }
 
         if not self.sync_sources:
@@ -1100,7 +1100,7 @@ class YandexStation(YandexStationBase):
         if self.sync_sources and (source := self.sync_sources.get(source)):
             self.sync_enabled = True
             if "platform" not in source:
-                if entity := utils.get_entity(self.hass, source["entity_id"]):
+                if entity := hass_media.get_entity(self.hass, source["entity_id"]):
                     source["platform"] = entity.platform.platform_name
         else:
             self.sync_enabled = False
@@ -1110,7 +1110,7 @@ class YandexStation(YandexStationBase):
 
         if self.sync_enabled:
             entity_id = self.sync_sources[self._attr_source]["entity_id"]
-            if entity := utils.get_entity(self.hass, entity_id):
+            if entity := hass_media.get_entity(self.hass, entity_id):
                 if entity.supported_features & MediaPlayerEntityFeature.SEEK:
                     await self.hass.services.async_call(
                         "media_player",

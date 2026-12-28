@@ -9,8 +9,8 @@ from homeassistant.components.media_player import (
     RepeatMode,
 )
 
-from custom_components.yandex_station.core import utils
 from custom_components.yandex_station.core.yandex_station import YandexModule
+from custom_components.yandex_station.hass import media as hass_media
 from custom_components.yandex_station.media import commands, resolver
 
 from . import FakeQuasar, FakeYandexStation
@@ -745,7 +745,7 @@ def test_sync_sources_preserve_config(monkeypatch):
     }
     entity = YandexStation(FakeQuasar(), device)
     monkeypatch.setattr(YandexStationBase, "init_local_mode", AsyncMock())
-    monkeypatch.setattr(utils, "get_media_players", lambda *args: [config])
+    monkeypatch.setattr(hass_media, "get_media_players", lambda *args: [config])
     asyncio.run(entity.init_local_mode())
     assert entity.sync_sources["External"] == config
     assert entity.sync_sources["External"] is not config

@@ -28,13 +28,14 @@ from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers import config_validation as cv, device_registry as dr
 from homeassistant.helpers.event import async_track_time_interval
 
-from .core import stream, utils
+from .core import stream
 from .core.const import CONF_MEDIA_PLAYERS, DATA_CONFIG, DATA_SPEAKERS, DOMAIN
 from .core.yandex_glagol import YandexIOListener
 from .core.yandex_quasar import YandexQuasar
 from .core.yandex_session import YandexSession
 from .core.yandex_station import YandexStationBase
-from .hass import frontend, hass_utils, migrations
+from .hass import frontend, hass_utils, migrations, network
+from .hass import media as hass_media
 from .media import commands
 
 _LOGGER = logging.getLogger(__name__)
@@ -150,7 +151,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
     async def update_cookie_and_token(**kwargs):
         hass.config_entries.async_update_entry(entry, data=kwargs)
 
-    session = utils.async_create_clientsession(hass)
+    session = network.async_create_clientsession(hass)
     yandex = YandexSession(session, **entry.data)
     yandex.add_update_listener(update_cookie_and_token)
 
@@ -265,7 +266,7 @@ async def _init_local_discovery(hass: HomeAssistant):
             await entity.init_local_mode()
             entity.async_write_ha_state()
 
-    zeroconf = await utils.get_zeroconf_singleton(hass)
+    zeroconf = await network.get_zeroconf_singleton(hass)
 
     listener = YandexIOListener(
         lambda info: hass.create_task(found_local_speaker(info))
@@ -316,7 +317,7 @@ async def _init_services(hass: HomeAssistant):
         _LOGGER.warning(repr(e))
 
     async def yandex_station_say(call: ServiceCall):
-        entity_ids = call.data.get(ATTR_ENTITY_ID) or utils.find_station(
+        entity_ids = call.data.get(ATTR_ENTITY_ID) or hass_media.find_station(
             speakers.values()
         )
 

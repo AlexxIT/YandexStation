@@ -10,7 +10,7 @@ def test_yandex_session_per_flow():
     first.hass = second.hass = SimpleNamespace()
 
     with (
-        patch.object(config_flow.utils, "async_create_clientsession") as create,
+        patch.object(config_flow.network, "async_create_clientsession") as create,
         patch.object(config_flow, "YandexSession", side_effect=lambda session: object()),
     ):
         assert first.yandex is first.yandex
