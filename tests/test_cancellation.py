@@ -2,9 +2,9 @@ import asyncio
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
-from custom_components.yandex_station.core import utils
 from custom_components.yandex_station.core import yandex_music
 from custom_components.yandex_station.core.yandex_quasar import YandexQuasar
+from custom_components.yandex_station.media import resolver
 
 from . import FakeYandexStation
 
@@ -18,8 +18,8 @@ def test_cancel_cloud_requests():
             lambda: quasar.load_local_speakers(),
             lambda: yandex_music.get_playlist_uid(session, "user", "1"),
             lambda: yandex_music.get_playlist_by_uuid(session, "uuid"),
-            lambda: utils.get_media_payload(session, "https://www.kinopoisk.ru/film/1/"),
-            lambda: utils.get_media_payload(session, "https://books.yandex.ru/audiobooks/id"),
+            lambda: resolver.get_media_payload(session, "https://www.kinopoisk.ru/film/1/"),
+            lambda: resolver.get_media_payload(session, "https://books.yandex.ru/audiobooks/id"),
         ):
             try:
                 await coro()

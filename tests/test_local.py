@@ -11,7 +11,7 @@ from homeassistant.components.media_player import (
 
 from custom_components.yandex_station.core import utils
 from custom_components.yandex_station.core.yandex_station import YandexModule
-from custom_components.yandex_station.media import commands
+from custom_components.yandex_station.media import commands, resolver
 
 from . import FakeQuasar, FakeYandexStation
 
@@ -179,7 +179,7 @@ def test_play_media_shuffle(monkeypatch):
     async def get_media_payload(session, media_id):
         return {"command": "playMusic", "type": "playlist", "id": "1:2"}
 
-    monkeypatch.setattr(utils, "get_media_payload", get_media_payload)
+    monkeypatch.setattr(resolver, "get_media_payload", get_media_payload)
 
     asyncio.run(
         entity.async_play_media(
@@ -577,7 +577,7 @@ def test_play_media_without_extra(monkeypatch):
     async def get_media_payload(session, media_id):
         return {"command": "playMusic", "type": "playlist", "id": "1:2"}
 
-    monkeypatch.setattr(utils, "get_media_payload", get_media_payload)
+    monkeypatch.setattr(resolver, "get_media_payload", get_media_payload)
 
     asyncio.run(
         entity.async_play_media(

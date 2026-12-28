@@ -41,7 +41,7 @@ from .yandex_music import get_file_info
 from .yandex_quasar import YandexQuasar
 from ..hass import shopping_list, todo_list
 from ..media import source as station_source
-from ..media import commands
+from ..media import commands, resolver
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -1015,7 +1015,7 @@ class YandexStationBase(MediaBrowser, RestoreEntity):
         # Yandex Music, Kinopoisk, YouTube, etc.
         else:
             # Return None if none of this
-            payload = await utils.get_media_payload(self.quasar.session, media_id)
+            payload = await resolver.get_media_payload(self.quasar.session, media_id)
 
         # Any url, direct (http) or relative (from media source)
         if not payload:
