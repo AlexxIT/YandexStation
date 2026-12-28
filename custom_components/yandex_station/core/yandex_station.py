@@ -857,8 +857,7 @@ class YandexStationBase(MediaBrowser, RestoreEntity):
         self, media_type: str, media_id: str, extra: dict = None, **kwargs
     ):
         self.debug(f"play_media: {media_type} {media_id} {extra}")
-        if extra is None:
-            extra = {}
+        extra = dict(extra or {})
 
         # Format:  media-source://{domain}/{identifier}?message={user_input}
         # Example: media-source://tts/yandex_station/747970653d74657874?message=123
@@ -991,7 +990,7 @@ class YandexStationBase(MediaBrowser, RestoreEntity):
     async def _get_url_payload(
         self, media_type: str, media_id: str, extra: dict
     ) -> dict | None:
-        metadata = extra.get("metadata") or {}
+        metadata = dict(extra.get("metadata") or {})
         # We use metadata to pass current media_id to speaker's state
         # This will allow Music Assistant to sync it's state with the speaker
         # Thanks to https://github.com/AlexxIT/YandexStation/pull/809

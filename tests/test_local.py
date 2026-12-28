@@ -645,8 +645,10 @@ def test_play_media_source(monkeypatch):
     monkeypatch.setattr(utils, "get_stream_url", get_stream_url)
 
     media_id = "media-source://media_source/local/test.mp3"
-    asyncio.run(entity.async_play_media("music", media_id))
+    extra = {"metadata": {"artist": "Test"}}
+    asyncio.run(entity.async_play_media("music", media_id, extra=extra))
 
+    assert extra == {"metadata": {"artist": "Test"}}
     assert sent == [
         {
             "url": "/media/local/test.mp3",
@@ -654,6 +656,7 @@ def test_play_media_source(monkeypatch):
             "metadata": {
                 "id": media_id,
                 "title": "/media/local/test.mp3",
+                "artist": "Test",
             },
         }
     ]
