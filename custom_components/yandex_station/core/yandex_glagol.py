@@ -112,7 +112,8 @@ class YandexGlagol:
                 # debug(msg.data)
 
                 request_id = data.get("requestId")
-                if request_id in self.waiters:
+                future = self.waiters.get(request_id)
+                if future is not None and not future.done():
                     result = {"status": data["status"]}
 
                     if vinsResponse := data.get("vinsResponse"):
@@ -135,7 +136,7 @@ class YandexGlagol:
                         except Exception as e:
                             _LOGGER.debug(f"Response error: {e}")
 
-                    self.waiters[request_id].set_result(result)
+                    future.set_result(result)
 
                 self.update_handler(data)
 
@@ -198,6 +199,8 @@ class YandexGlagol:
         _LOGGER.debug(f"{self.name} => local | {payload}")
 
         request_id = str(uuid.uuid4())
+        future = self.loop.create_future()
+        self.waiters[request_id] = future
 
         try:
             await self.ws.send_json(
@@ -209,22 +212,24 @@ class YandexGlagol:
                 }
             )
 
-            self.waiters[request_id] = self.loop.create_future()
-
             # limit future wait time
-            await asyncio.wait_for(self.waiters[request_id], 5)
+            result = await asyncio.wait_for(future, 5)
 
             self.next_ping_ts = time.time() + 0.5
 
-            return self.waiters.pop(request_id).result()
+            return result
 
         except asyncio.TimeoutError as e:
-            _ = self.waiters.pop(request_id, None)
             return {"error": repr(e)}
 
         except Exception as e:
             _LOGGER.error(f"{self.name} => local | {repr(e)}")
             return {"error": repr(e)}
+
+        finally:
+            self.waiters.pop(request_id, None)
+            if not future.done():
+                future.cancel()
 
     async def reset_session(self):
         payload = {
