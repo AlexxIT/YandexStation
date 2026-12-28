@@ -35,6 +35,7 @@ from .core.yandex_quasar import YandexQuasar
 from .core.yandex_session import YandexSession
 from .core.yandex_station import YandexStationBase
 from .hass import hass_utils
+from .media import commands
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -303,7 +304,7 @@ async def _init_services(hass: HomeAssistant):
                 data = service.remove_entity_service_fields(call)
                 data.setdefault("command", "sendText")
                 if external := data.get("external"):
-                    data = utils.external_command(**external)
+                    data = commands.external_command(**external)
                 return await entity.glagol.send(data)
             return {"error": "Entity not found"}
 

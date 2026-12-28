@@ -40,6 +40,7 @@ from .yandex_glagol import YandexGlagol
 from .yandex_music import get_file_info
 from .yandex_quasar import YandexQuasar
 from ..hass import shopping_list, todo_list
+from ..media import commands
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -746,13 +747,13 @@ class YandexStationBase(MediaBrowser, RestoreEntity):
 
     async def async_volume_up(self):
         if self.local_state:
-            await self.glagol.send(utils.external_command("sound_louder"))
+            await self.glagol.send(commands.external_command("sound_louder"))
         else:
             await super().async_volume_up()
 
     async def async_volume_down(self):
         if self.local_state:
-            await self.glagol.send(utils.external_command("sound_quiter"))
+            await self.glagol.send(commands.external_command("sound_quiter"))
         else:
             await super().async_volume_down()
 
@@ -813,7 +814,7 @@ class YandexStationBase(MediaBrowser, RestoreEntity):
             await self.quasar.device_actions(self.device, on=True)
         elif self.local_state:
             await self.glagol.send(
-                utils.update_form("personal_assistant.scenarios.player_continue")
+                commands.update_form("personal_assistant.scenarios.player_continue")
             )
         else:
             await self.async_media_play()
@@ -823,7 +824,7 @@ class YandexStationBase(MediaBrowser, RestoreEntity):
             await self.quasar.device_actions(self.device, on=False)
         elif self.local_state:
             await self.glagol.send(
-                utils.update_form("personal_assistant.scenarios.quasar.go_home")
+                commands.update_form("personal_assistant.scenarios.quasar.go_home")
             )
         else:
             await self.async_media_pause()
@@ -912,7 +913,7 @@ class YandexStationBase(MediaBrowser, RestoreEntity):
         elif media_type == "text":
             if extra and extra.get("volume_level") is not None:
                 self._check_set_alice_volume(extra["volume_level"])
-            payload = utils.update_form(
+            payload = commands.update_form(
                 "personal_assistant.scenarios.quasar.iot.repeat_phrase",
                 phrase_to_repeat=media_id,
             )
@@ -923,13 +924,13 @@ class YandexStationBase(MediaBrowser, RestoreEntity):
         elif media_type == "dialog":
             if extra and extra.get("volume_level") is not None:
                 self._check_set_alice_volume(extra["volume_level"])
-            payload = utils.update_form(
+            payload = commands.update_form(
                 "personal_assistant.scenarios.repeat_after_me",
-                request=utils.fix_dialog_text(media_id),
+                request=commands.fix_dialog_text(media_id),
             )
 
         elif media_type == "draw_animation":
-            payload = utils.draw_animation_command(media_id)
+            payload = commands.draw_animation_command(media_id)
 
         elif media_type == "json":
             payload = json.loads(media_id)
@@ -1006,7 +1007,7 @@ class YandexStationBase(MediaBrowser, RestoreEntity):
             metadata["duration"] = None
 
             # We wan't using stream proxy for MA source
-            payload = utils.audio_play_command(media_id, "mp3", metadata)
+            payload = commands.audio_play_command(media_id, "mp3", metadata)
 
         # Yandex Music, Kinopoisk, YouTube, etc.
         else:
@@ -1024,7 +1025,7 @@ class YandexStationBase(MediaBrowser, RestoreEntity):
                 # Get ext via HEAD or GET requests
                 ext = await stream.get_content_type(self.hass, media_id)
 
-            payload = utils.get_stream_url(media_id, ext, metadata)
+            payload = commands.get_stream_url(media_id, ext, metadata)
 
         return payload
 
@@ -1034,11 +1035,11 @@ class YandexStationBase(MediaBrowser, RestoreEntity):
             await self.quasar.send(self.device, media_id)
 
         elif media_type == "text":
-            media_id = utils.fix_cloud_text(media_id)
+            media_id = commands.fix_cloud_text(media_id)
             await self.quasar.send(self.device, media_id, is_tts=True)
 
         elif media_type == "command":
-            media_id = utils.fix_cloud_text(media_id)
+            media_id = commands.fix_cloud_text(media_id)
             await self.quasar.send(self.device, media_id)
 
         else:
@@ -1180,7 +1181,7 @@ class YandexStation(YandexStationBase):
             player_state = data["state"]["playerState"]
 
             if player_state["type"] == "FmRadio":
-                info = utils.get_radio_info(data)
+                info = commands.get_radio_info(data)
             else:
                 info = await get_file_info(
                     self.quasar.session,

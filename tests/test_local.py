@@ -11,6 +11,7 @@ from homeassistant.components.media_player import (
 
 from custom_components.yandex_station.core import utils
 from custom_components.yandex_station.core.yandex_station import YandexModule
+from custom_components.yandex_station.media import commands
 
 from . import FakeQuasar, FakeYandexStation
 
@@ -642,7 +643,7 @@ def test_play_media_source(monkeypatch):
 
     entity.glagol = SimpleNamespace(send=send)
     monkeypatch.setattr(media_source, "async_resolve_media", resolve)
-    monkeypatch.setattr(utils, "get_stream_url", get_stream_url)
+    monkeypatch.setattr(commands, "get_stream_url", get_stream_url)
 
     media_id = "media-source://media_source/local/test.mp3"
     extra = {"metadata": {"artist": "Test"}}
