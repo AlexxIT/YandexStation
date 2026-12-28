@@ -116,7 +116,7 @@ class YandexGlagol:
                 request_id = data.get("requestId")
                 waiter = self.waiters.get(request_id)
                 if waiter is not None and not waiter.done():
-                    result = {"status": data["status"]}
+                    result = {}
 
                     if vinsResponse := data.get("vinsResponse"):
                         try:
@@ -138,9 +138,14 @@ class YandexGlagol:
                         except Exception as e:
                             _LOGGER.debug(f"Response error: {e}")
 
+                    # A nested card can have its own status.
+                    result["status"] = data.get("status")
+                    if "error" in data:
+                        result["error"] = data["error"]
                     waiter.set_result(result)
 
-                self.update_handler(data)
+                if data.get("state"):
+                    self.update_handler(data)
 
             # TODO: find better place
             self.device_token = None

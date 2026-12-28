@@ -751,11 +751,17 @@ class YandexStationBase(MediaBrowser, RestoreEntity):
             self.async_write_ha_state()
 
     async def _send_local_volume(self, payload: dict, *, raise_on_error: bool = True):
-        result = await self.glagol.send(payload)
-        if result and "error" in result:
-            if raise_on_error:
-                raise HomeAssistantError("Яндекс.Станция не подтвердила изменение громкости")
-            self.debug(f"Ошибка изменения громкости: {result['error']}")
+        result = await self.glagol.send(payload) or {}
+        status = result.get("status")
+        if status == "SUCCESS" and "error" not in result:
+            return
+
+        message = "Яндекс.Станция не подтвердила изменение громкости"
+        if status in ("FAILURE", "UNSUPPORTED"):
+            message += f" ({status})"
+        if raise_on_error:
+            raise HomeAssistantError(message)
+        self.debug(message)
 
     async def async_volume_up(self):
         if self.local_state:
