@@ -532,30 +532,7 @@ class YandexStationBase(MediaBrowser, RestoreEntity):
     @callback
     def async_set_state(self, data: dict):
         if data is None:
-            if self._attr_assumed_state:
-                return
-
-            self.debug("Возврат в облачный режим")
-            self.local_state = None
-
-            self._attr_assumed_state = True
-            self._attr_media_artist = None
-            self._attr_media_channel = None
-            self._attr_media_content_id = None
-            self._attr_media_content_type = None
-            self._attr_media_duration = None
-            self._attr_media_image_url = None
-            self._attr_media_playlist = None
-            self._attr_media_position = None
-            self._attr_media_position_updated_at = None
-            self._attr_media_series_title = None
-            self._attr_media_title = None
-            self._attr_repeat = None
-            self._attr_should_poll = True
-            self._attr_shuffle = None
-            self._attr_supported_features = CLOUD_FEATURES
-
-            self.async_write_ha_state()
+            self._set_cloud_state()
             return
 
         state = data["state"]
@@ -570,10 +547,6 @@ class YandexStationBase(MediaBrowser, RestoreEntity):
         if sw_version := data.get("softwareVersion"):
             self.update_device_info(sw_version)
 
-        # возвращаем из состояния mute, если нужно
-        # if self.prev_volume and state['volume']:
-        #     self.prev_volume = None
-
         if self.alice_volume:
             self._process_alice_volume(state["aliceState"])
 
@@ -583,6 +556,46 @@ class YandexStationBase(MediaBrowser, RestoreEntity):
         self._attr_should_poll = False
         self._attr_supported_features = LOCAL_FEATURES
 
+        self._update_player_state(state)
+
+        volume = state.get("volume")
+        if isinstance(volume, (int, float)) and not isinstance(volume, bool):
+            if volume > 0:
+                self._attr_is_volume_muted = False
+                self._attr_volume_level = float(volume)
+            else:
+                self._attr_is_volume_muted = True
+
+        if self.hass:
+            self.async_write_ha_state()
+
+    def _set_cloud_state(self):
+        if self._attr_assumed_state:
+            return
+
+        self.debug("Возврат в облачный режим")
+        self.local_state = None
+
+        self._attr_assumed_state = True
+        self._attr_media_artist = None
+        self._attr_media_channel = None
+        self._attr_media_content_id = None
+        self._attr_media_content_type = None
+        self._attr_media_duration = None
+        self._attr_media_image_url = None
+        self._attr_media_playlist = None
+        self._attr_media_position = None
+        self._attr_media_position_updated_at = None
+        self._attr_media_series_title = None
+        self._attr_media_title = None
+        self._attr_repeat = None
+        self._attr_should_poll = True
+        self._attr_shuffle = None
+        self._attr_supported_features = CLOUD_FEATURES
+
+        self.async_write_ha_state()
+
+    def _update_player_state(self, state: dict):
         # optional attributes for local mode
         self._attr_media_artist = None
         self._attr_media_channel = None
@@ -662,17 +675,6 @@ class YandexStationBase(MediaBrowser, RestoreEntity):
             self._attr_media_position_updated_at = None
             self._attr_media_title = None
             self._attr_state = MediaPlayerState.IDLE
-
-        volume = state.get("volume")
-        if isinstance(volume, (int, float)) and not isinstance(volume, bool):
-            if volume > 0:
-                self._attr_is_volume_muted = False
-                self._attr_volume_level = float(volume)
-            else:
-                self._attr_is_volume_muted = True
-
-        if self.hass:
-            self.async_write_ha_state()
 
     # BASE MEDIA PLAYER FUNCTIONS
 
