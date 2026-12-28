@@ -317,24 +317,27 @@ class YandexSession(BasicSession):
             kwargs["headers"] = {"x-csrf-token": self.csrf_token}
 
         r = await self._request(method, url, **kwargs)
-        if r.status == 200:
+        status = r.status
+        if status == 200:
             return r
-        elif r.status == 400:
+
+        r.release()
+        if status == 400:
             retry = 0
-        elif r.status == 401:
+        elif status == 401:
             # 401 - no cookies
             await self.refresh_cookies()
-        elif r.status == 403:
+        elif status == 403:
             # 403 - no x-csrf-token
             self.csrf_token = None
         elif not url.endswith("/get_alarms"):
-            _LOGGER.warning(f"{url} return {r.status} status")
+            _LOGGER.warning(f"{url} return {status} status")
 
         if retry:
             _LOGGER.debug(f"Retry {method} {url}")
             return await self.request(method, url, retry - 1, **kwargs)
 
-        raise Exception(f"{url} return {r.status} status")
+        raise Exception(f"{url} return {status} status")
 
     async def request_glagol(self, url: str, retry: int = 2, **kwargs):
         # update music token if needed
@@ -347,9 +350,12 @@ class YandexSession(BasicSession):
         headers = kwargs.setdefault("headers", {})
         headers["Authorization"] = f"OAuth {self.music_token}"
         r = await self._get(url, **kwargs)
-        if r.status == 200:
+        status = r.status
+        if status == 200:
             return r
-        elif r.status == 403:
+
+        r.release()
+        if status == 403:
             # clear music token if problem
             self.music_token = None
 
@@ -357,7 +363,7 @@ class YandexSession(BasicSession):
             _LOGGER.debug(f"Retry {url}")
             return await self.request_glagol(url, retry - 1, **kwargs)
 
-        raise Exception(f"{url} return {r.status} status")
+        raise Exception(f"{url} return {status} status")
 
     @property
     def cookie(self):
