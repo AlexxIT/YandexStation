@@ -188,13 +188,21 @@ class Dispatcher:
         targets = self.dispatcher.setdefault(signal, [])
         if target not in targets:
             targets.append(target)
-        return lambda: targets.remove(target)
+
+        def unsubscribe():
+            if target in targets:
+                targets.remove(target)
+            if not targets and self.dispatcher.get(signal) is targets:
+                self.dispatcher.pop(signal)
+
+        return unsubscribe
 
     def dispatch_update(self, signal: str, message: dict):
-        if signal not in self.dispatcher:
-            return
-        for target in self.dispatcher[signal]:
-            target(message)
+        for target in tuple(self.dispatcher.get(signal, ())):
+            try:
+                target(message)
+            except Exception:
+                _LOGGER.exception("Device update callback failed: %s", signal)
 
 
 class YandexQuasar(Dispatcher):
