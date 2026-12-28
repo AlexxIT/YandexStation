@@ -69,7 +69,6 @@ PLATFORMS = [
 ]
 
 CONF_TTS_NAME = "tts_service_name"
-CONF_DEBUG = "debug"
 CONF_RECOGNITION_LANG = "recognition_lang"
 CONF_PROXY = "proxy"
 CONF_SSL = "ssl"
@@ -103,7 +102,6 @@ CONFIG_SCHEMA = vol.Schema(
                 vol.Optional(CONF_SSL): cv.boolean,
                 vol.Optional(CONF_CLOUD_UPDATES): cv.boolean,
                 vol.Optional(CONF_LOCAL_UPDATES): cv.boolean,
-                vol.Optional(CONF_DEBUG, default=False): cv.boolean,
             },
             extra=vol.ALLOW_EXTRA,
         ),

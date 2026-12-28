@@ -1,15 +1,10 @@
 import json
 import logging
 import os
-import re
-import uuid
-from datetime import datetime
-from logging import Logger
 from typing import Callable, List
 
 from aiohttp import web
 from homeassistant.components import frontend
-from homeassistant.components.http import HomeAssistantView
 from homeassistant.components.media_player import MediaPlayerEntityFeature
 from homeassistant.const import MAJOR_VERSION, MINOR_VERSION
 from homeassistant.core import HomeAssistant, callback
@@ -27,64 +22,6 @@ from .const import CONF_MEDIA_PLAYERS, DATA_CONFIG, DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 
-# remove uiid, IP
-RE_PRIVATE = re.compile(
-    r"\b([a-z0-9]{20}|[A-Z0-9]{24}|\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})\b"
-)
-
-NOTIFY_TEXT = (
-    '<a href="%s" target="_blank">Открыть лог<a> | '
-    "[README](https://github.com/AlexxIT/YandexStation)"
-)
-
-HTML = (
-    "<!DOCTYPE html><html><head><title>YandexStation</title>"
-    '<meta http-equiv="refresh" content="%s"></head>'
-    "<body><pre>%s</pre></body></html>"
-)
-
-
-class YandexDebug(logging.Handler, HomeAssistantView):
-    name = "yandex_station_debug"
-    requires_auth = False
-
-    text = ""
-
-    def __init__(self, hass: HomeAssistant, logger: Logger):
-        super().__init__()
-
-        logger.addHandler(self)
-        logger.setLevel(logging.DEBUG)
-
-        hass.loop.create_task(self.system_info(hass))
-
-        # random url because without authorization!!!
-        self.url = f"/{uuid.uuid4()}"
-
-        hass.http.register_view(self)
-        hass.components.persistent_notification.async_create(
-            NOTIFY_TEXT % self.url, title="YandexStation DEBUG"
-        )
-
-    @staticmethod
-    async def system_info(hass):
-        info = await hass.helpers.system_info.async_get_system_info()
-        info.pop("installation_type", None)  # fix HA v0.109.6
-        info.pop("timezone")
-        _LOGGER.debug(f"SysInfo: {info}")
-
-    def handle(self, rec: logging.LogRecord) -> None:
-        dt = datetime.fromtimestamp(rec.created).strftime("%Y-%m-%d %H:%M:%S")
-        module = "main" if rec.module == "__init__" else rec.module
-        # remove private data
-        msg = RE_PRIVATE.sub("...", str(rec.msg))
-        self.text += f"{dt}  {rec.levelname:7}  {module:13}  {msg}\n"
-
-    async def get(self, request: web.Request):
-        reload = request.query.get("r", "")
-        return web.Response(text=HTML % (reload, self.text), content_type="text/html")
-
-
 def find_station(devices, name: str = None):
     """Найти станцию по ID, имени или просто первую попавшуюся."""
     for device in devices:
@@ -95,13 +32,6 @@ def find_station(devices, name: str = None):
         ):
             return device["entity"].entity_id
     return None
-
-
-async def error(hass: HomeAssistant, text: str):
-    _LOGGER.error(text)
-    hass.components.persistent_notification.async_create(
-        text, title="YandexStation ERROR"
-    )
 
 
 def clean_v1(hass_dir):
@@ -173,13 +103,6 @@ def fix_recognition_lang(hass: HomeAssistant, folder: str, lng: str):
         _LOGGER.debug(f"Fix recognition lang in {folder} to {lng}")
 
         return
-
-
-def dump_capabilities(data: dict) -> dict:
-    for k in ("id", "request_id", "updates_url", "external_id"):
-        if k in data:
-            data.pop(k)
-    return data
 
 
 def load_token_from_json(hass: HomeAssistant):
