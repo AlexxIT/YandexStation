@@ -39,6 +39,7 @@ from .quasar_info import QUASAR_INFO, is_tv
 from .yandex_glagol import YandexGlagol
 from .yandex_music import get_file_info
 from .yandex_quasar import YandexQuasar
+from ..hass import frontend
 from ..hass import shopping_list, todo_list
 from ..media import source as station_source
 from ..media import commands, resolver
@@ -681,7 +682,7 @@ class YandexStationBase(MediaBrowser, RestoreEntity):
             data = extra_data.as_dict()
             self._attr_sound_mode = data["sound_mode"]
 
-        if await utils.has_custom_icons(self.hass) and (
+        if await frontend.has_custom_icons(self.hass) and (
             info := QUASAR_INFO.get(self.device_platform)
         ):
             self._attr_icon = info[0]

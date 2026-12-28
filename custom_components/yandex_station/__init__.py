@@ -34,7 +34,7 @@ from .core.yandex_glagol import YandexIOListener
 from .core.yandex_quasar import YandexQuasar
 from .core.yandex_session import YandexSession
 from .core.yandex_station import YandexStationBase
-from .hass import hass_utils
+from .hass import frontend, hass_utils, migrations
 from .media import commands
 
 _LOGGER = logging.getLogger(__name__)
@@ -115,7 +115,7 @@ async def async_setup(hass: HomeAssistant, hass_config: dict):
     hass.data[DOMAIN] = {DATA_CONFIG: config, DATA_SPEAKERS: {}}
 
     # if CONF_RECOGNITION_LANG in config:
-    #     utils.fix_recognition_lang(
+    #     frontend.fix_recognition_lang(
     #         hass, "frontend_latest", config[CONF_RECOGNITION_LANG]
     #     )
 
@@ -357,7 +357,7 @@ async def _setup_entry_from_config(hass: HomeAssistant):
         if entry.unique_id == config[CONF_USERNAME]:
             return
 
-    if x_token := utils.load_token_from_json(hass):
+    if x_token := migrations.load_token_from_json(hass):
         config["x_token"] = x_token
 
     # need username and token or password
