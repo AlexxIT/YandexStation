@@ -8,10 +8,9 @@ from homeassistant.components.climate import (
 )
 from homeassistant.const import MAJOR_VERSION, MINOR_VERSION, UnitOfTemperature
 
-from .core import utils
 from .core.device_types import CLIMATE as INCLUDE_TYPES
 from .core.entity import YandexEntity
-from .hass import hass_utils
+from .hass import hass_utils, templates
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -157,10 +156,10 @@ class YandexClimate(ClimateEntity, YandexEntity):
 
     async def async_added_to_hass(self):
         if item := self.config.get("current_temperature"):
-            on_remove = utils.track_template(self.hass, item, self.on_track_temperature)
+            on_remove = templates.track_template(self.hass, item, self.on_track_temperature)
             self.async_on_remove(on_remove)
         if item := self.config.get("current_humidity"):
-            on_remove = utils.track_template(self.hass, item, self.on_track_humidity)
+            on_remove = templates.track_template(self.hass, item, self.on_track_humidity)
             self.async_on_remove(on_remove)
 
     def on_track_temperature(self, value):

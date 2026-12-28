@@ -1,7 +1,7 @@
 import json
 import logging
 import os
-from typing import Callable, List
+from typing import List
 
 from aiohttp import web
 from homeassistant.components import frontend
@@ -11,12 +11,6 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import aiohttp_client as ac
 from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.entity_component import EntityComponent
-from homeassistant.helpers.event import (
-    TrackTemplate,
-    TrackTemplateResult,
-    async_track_template_result,
-)
-from homeassistant.helpers.template import Template
 
 from .const import CONF_MEDIA_PLAYERS, DATA_CONFIG, DOMAIN
 
@@ -156,20 +150,6 @@ def get_media_players(hass: HomeAssistant, speaker_id: str) -> List[dict]:
     except Exception as e:
         _LOGGER.warning("Can't get media_players", exc_info=e)
         return []
-
-
-def track_template(hass: HomeAssistant, template: str, update: Callable) -> Callable:
-    template = Template(template, hass)
-    update(template.async_render())
-
-    # important to use async because from sync action will be problems with update state
-    async def action(event, updates: list[TrackTemplateResult]):
-        update(next(i.result for i in updates))
-
-    track = async_track_template_result(
-        hass, [TrackTemplate(template=template, variables=None)], action
-    )
-    return track.async_remove
 
 
 def get_entity(hass: HomeAssistant, entity_id: str) -> Entity | None:
