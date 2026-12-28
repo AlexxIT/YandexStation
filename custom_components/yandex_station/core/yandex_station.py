@@ -1065,7 +1065,7 @@ class YandexStation(YandexStationBase):
             return
 
         self.sync_sources = {
-            src["name"]: src
+            src["name"]: src.copy()
             for src in utils.get_media_players(self.hass, self.entity_id)
         }
 

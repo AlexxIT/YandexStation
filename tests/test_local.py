@@ -725,3 +725,26 @@ def test_clear_media_state_on_idle():
     assert entity.repeat is None
     assert entity.shuffle is None
     assert entity.state == MediaPlayerState.IDLE
+
+
+def test_sync_sources_preserve_config(monkeypatch):
+    from unittest.mock import AsyncMock
+
+    from custom_components.yandex_station.core.yandex_station import (
+        YandexStation,
+        YandexStationBase,
+    )
+
+    config = {"name": "External", "entity_id": "media_player.external"}
+    device = {
+        "id": "id",
+        "name": "Station",
+        "quasar_info": {"device_id": "id", "platform": "yandexstation"},
+        "capabilities": [],
+    }
+    entity = YandexStation(FakeQuasar(), device)
+    monkeypatch.setattr(YandexStationBase, "init_local_mode", AsyncMock())
+    monkeypatch.setattr(utils, "get_media_players", lambda *args: [config])
+    asyncio.run(entity.init_local_mode())
+    assert entity.sync_sources["External"] == config
+    assert entity.sync_sources["External"] is not config
