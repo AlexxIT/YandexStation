@@ -1,6 +1,6 @@
 from homeassistant.components.button import ButtonEntity
 
-from .core.entity import YandexCustomEntity, YandexEntity, extract_instance
+from .core.entity import YandexCustomEntity, YandexEntity
 from .core.yandex_quasar import YandexQuasar
 from .hass import hass_utils
 
@@ -23,12 +23,10 @@ async def async_setup_entry(hass, entry, async_add_entities):
             entities.append(YandexCameraButton(quasar, device, "left"))
             entities.append(YandexCameraButton(quasar, device, "right"))
 
-        if instances := config.get("capabilities"):
-            for instance in device["capabilities"]:
-                if instance["type"] not in INCLUDE_CAPABILITIES:
-                    continue
-                if extract_instance(instance) in instances:
-                    entities.append(YandexCustomButton(quasar, device, instance))
+        for instance in hass_utils.include_capabilities(
+            device, config, INCLUDE_CAPABILITIES
+        ):
+            entities.append(YandexCustomButton(quasar, device, instance))
 
     async_add_entities(entities)
 

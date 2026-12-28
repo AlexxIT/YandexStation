@@ -5,7 +5,7 @@ from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.util import slugify
 
 from .core.const import DOMAIN
-from .core.entity import YandexCustomEntity, extract_instance
+from .core.entity import YandexCustomEntity
 from .core.yandex_quasar import YandexQuasar
 from .hass import hass_utils
 
@@ -65,12 +65,10 @@ async def async_setup_entry(hass, entry, async_add_entities):
     entities = []
 
     for quasar, device, config in hass_utils.incluce_devices(hass, entry):
-        if instances := config.get("capabilities"):
-            for instance in device["capabilities"]:
-                if instance["type"] not in INCLUDE_CAPABILITIES:
-                    continue
-                if extract_instance(instance) in instances:
-                    entities.append(YandexCustomSelect(quasar, device, instance))
+        for instance in hass_utils.include_capabilities(
+            device, config, INCLUDE_CAPABILITIES
+        ):
+            entities.append(YandexCustomSelect(quasar, device, instance))
 
     async_add_entities(entities)
 

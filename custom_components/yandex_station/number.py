@@ -3,7 +3,7 @@ import logging
 from homeassistant.components.number import NumberEntity
 from homeassistant.const import UnitOfTemperature
 
-from .core.entity import YandexCustomEntity, extract_instance
+from .core.entity import YandexCustomEntity
 from .hass import hass_utils
 
 _LOGGER = logging.getLogger(__name__)
@@ -17,12 +17,10 @@ async def async_setup_entry(hass, entry, async_add_entities):
     entities = []
 
     for quasar, device, config in hass_utils.incluce_devices(hass, entry):
-        if instances := config.get("capabilities"):
-            for instance in device["capabilities"]:
-                if instance["type"] not in INCLUDE_CAPABILITIES:
-                    continue
-                if extract_instance(instance) in instances:
-                    entities.append(YandexCustomNumber(quasar, device, instance))
+        for instance in hass_utils.include_capabilities(
+            device, config, INCLUDE_CAPABILITIES
+        ):
+            entities.append(YandexCustomNumber(quasar, device, instance))
 
     async_add_entities(entities)
 

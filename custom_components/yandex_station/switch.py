@@ -2,7 +2,7 @@ import logging
 
 from homeassistant.components.switch import SwitchEntity
 
-from .core.entity import YandexCustomEntity, YandexEntity, extract_instance
+from .core.entity import YandexCustomEntity, YandexEntity
 from .core.yandex_quasar import YandexQuasar
 from .hass import hass_utils
 
@@ -26,12 +26,10 @@ async def async_setup_entry(hass, entry, async_add_entities):
         if device["type"] in INCLUDE_TYPES:
             entities.append(YandexSwitch(quasar, device))
 
-        if instances := config.get("capabilities"):
-            for instance in device["capabilities"]:
-                if instance["type"] not in INCLUDE_CAPABILITIES:
-                    continue
-                if extract_instance(instance) in instances:
-                    entities.append(YandexCustomSwitch(quasar, device, instance))
+        for instance in hass_utils.include_capabilities(
+            device, config, INCLUDE_CAPABILITIES
+        ):
+            entities.append(YandexCustomSwitch(quasar, device, instance))
 
     async_add_entities(entities)
 

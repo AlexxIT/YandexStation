@@ -81,6 +81,13 @@ def incluce_devices(
     return devices
 
 
+def include_capabilities(device: dict, config: dict, types: tuple[str, ...]):
+    if instances := config.get("capabilities"):
+        for item in device["capabilities"]:
+            if item["type"] in types and extract_instance(item) in instances:
+                yield item
+
+
 def build_include_config(device: dict) -> dict:
     for include_types, include_skip in INCLUDE_SKIP_INSTANCES.items():
         if device["type"] in include_types:
