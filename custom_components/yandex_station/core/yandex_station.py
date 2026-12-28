@@ -903,149 +903,150 @@ class YandexStationBase(MediaBrowser, RestoreEntity):
             return
 
         if self.local_state:
-            if "://" in media_id:
-                metadata = extra.get("metadata") or {}
-                # We use metadata to pass current media_id to speaker's state
-                # This will allow Music Assistant to sync it's state with the speaker
-                # Thanks to https://github.com/AlexxIT/YandexStation/pull/809
-                metadata["id"] = media_id
+            await self._play_media_local(media_type, media_id, extra)
+        else:
+            await self._play_media_cloud(media_type, media_id)
 
-                # Media Source to aac/flac/m3u8/mp3/mp4/wav/gif
-                # audio/mpeg media-source://media_source/local/esh.mp3 {}
-                if media_source.is_media_source_id(media_id):
-                    sourced_media = await media_source.async_resolve_media(
-                        self.hass, media_id, self.entity_id
-                    )
-                    # We use the sourced_media.url (relative) to reduce the link size
-                    media_id = sourced_media.url
-                    # Pass resolved media_id as title to speaker state
-                    metadata.setdefault("title", media_id)
-                    # We will resolve this later.
-                    payload = None
+    async def _play_media_local(self, media_type: str, media_id: str, extra: dict):
+        if "://" in media_id:
+            metadata = extra.get("metadata") or {}
+            # We use metadata to pass current media_id to speaker's state
+            # This will allow Music Assistant to sync it's state with the speaker
+            # Thanks to https://github.com/AlexxIT/YandexStation/pull/809
+            metadata["id"] = media_id
 
-                # Music Assistant streaming mp3 url
-                # http://192.168.1.123:8097/single/***/media_player.yandex_station/***/media_player.yandex_station.mp3
-                elif media_id.endswith(f"/{self.entity_id}.mp3"):
-                    # Disabling SEEK becase MA source uses single streaming link
-                    metadata["duration"] = None
-
-                    # We wan't using stream proxy for MA source
-                    payload = utils.audio_play_command(media_id, "mp3", metadata)
-
-                # Yandex Music, Kinopoisk, YouTube, etc.
-                else:
-                    # Return None if none of this
-                    payload = await utils.get_media_payload(
-                        self.quasar.session, media_id
-                    )
-
-                # Any url, direct (http) or relative (from media source)
-                if not payload:
-                    if media_type.startswith("stream."):
-                        ext = media_type[7:]  # manual file extension
-                    else:
-                        ext = stream.get_ext(media_id)  # auto detect extension
-
-                    if not ext and media_id.startswith("http"):
-                        # Get ext via HEAD or GET requests
-                        ext = await stream.get_content_type(self.hass, media_id)
-
-                    payload = utils.get_stream_url(media_id, ext, metadata)
-
-            elif media_type.startswith(("text:", "dialog:")):
-                payload = {
-                    "command": "sendText",
-                    "text": self.yandex_dialog(media_type, media_id),
-                }
-
-            elif media_type == "text":
-                if extra and extra.get("volume_level") is not None:
-                    self._check_set_alice_volume(extra["volume_level"])
-                payload = utils.update_form(
-                    "personal_assistant.scenarios.quasar.iot.repeat_phrase",
-                    phrase_to_repeat=media_id,
+            # Media Source to aac/flac/m3u8/mp3/mp4/wav/gif
+            # audio/mpeg media-source://media_source/local/esh.mp3 {}
+            if media_source.is_media_source_id(media_id):
+                sourced_media = await media_source.async_resolve_media(
+                    self.hass, media_id, self.entity_id
                 )
-
-            elif media_type == "command":
-                payload = {"command": "sendText", "text": media_id}
-
-            elif media_type == "dialog":
-                if extra and extra.get("volume_level") is not None:
-                    self._check_set_alice_volume(extra["volume_level"])
-                payload = utils.update_form(
-                    "personal_assistant.scenarios.repeat_after_me",
-                    request=utils.fix_dialog_text(media_id),
-                )
-
-            elif media_type == "draw_animation":
-                payload = utils.draw_animation_command(media_id)
-
-            elif media_type == "json":
-                payload = json.loads(media_id)
-
-            elif media_type == "shopping_list":
-                # media_id == "update" — легаси команда для интеграции Shopping List
-                coro = (
-                    shopping_list.shopping_sync(self.hass, self.glagol)
-                    if media_id == "update"
-                    else todo_list.shopping_sync(self.hass, self.glagol, media_id)
-                )
-
-                await self.hass.async_create_background_task(coro, self.name)
-                return
-
-            elif media_type.startswith("question"):
-                card = await self.glagol.send({"command": "sendText", "text": media_id})
-                request_id = media_type.split(":", 1)[1] if ":" in media_type else None
-                await self.response(card, request_id)
-                return
-
-            elif media_type == "restart":
-                await self.glagol.stop()
-                await asyncio.sleep(float(media_id))
-                await self.glagol.start_or_restart()
-                return
-
-            elif RE_MUSIC_ID.match(media_id):
-                payload = {"command": "playMusic", "id": media_id, "type": media_type}
-
-            else:
+                # We use the sourced_media.url (relative) to reduce the link size
+                media_id = sourced_media.url
+                # Pass resolved media_id as title to speaker state
+                metadata.setdefault("title", media_id)
+                # We will resolve this later.
                 payload = None
 
+            # Music Assistant streaming mp3 url
+            # http://192.168.1.123:8097/single/***/media_player.yandex_station/***/media_player.yandex_station.mp3
+            elif media_id.endswith(f"/{self.entity_id}.mp3"):
+                # Disabling SEEK becase MA source uses single streaming link
+                metadata["duration"] = None
+
+                # We wan't using stream proxy for MA source
+                payload = utils.audio_play_command(media_id, "mp3", metadata)
+
+            # Yandex Music, Kinopoisk, YouTube, etc.
+            else:
+                # Return None if none of this
+                payload = await utils.get_media_payload(
+                    self.quasar.session, media_id
+                )
+
+            # Any url, direct (http) or relative (from media source)
             if not payload:
-                _LOGGER.warning(f"Unsupported local media: {media_id} {media_type}")
-                return
+                if media_type.startswith("stream."):
+                    ext = media_type[7:]  # manual file extension
+                else:
+                    ext = stream.get_ext(media_id)  # auto detect extension
 
-            # The station accepts an optional `shuffle` flag inside the
-            # `playMusic` payload, which starts the queue shuffled in the same
-            # directive. Home Assistant's `play_media` service passes it via
-            # the `extra` dict: `extra: {shuffle: true}`.
-            if payload.get("command") == "playMusic" and extra:
-                if (shuffle := extra.get("shuffle")) is not None:
-                    payload["shuffle"] = bool(shuffle)
+                if not ext and media_id.startswith("http"):
+                    # Get ext via HEAD or GET requests
+                    ext = await stream.get_content_type(self.hass, media_id)
 
-            await self.glagol.send(payload)
+                payload = utils.get_stream_url(media_id, ext, metadata)
+
+        elif media_type.startswith(("text:", "dialog:")):
+            payload = {
+                "command": "sendText",
+                "text": self.yandex_dialog(media_type, media_id),
+            }
+
+        elif media_type == "text":
+            if extra and extra.get("volume_level") is not None:
+                self._check_set_alice_volume(extra["volume_level"])
+            payload = utils.update_form(
+                "personal_assistant.scenarios.quasar.iot.repeat_phrase",
+                phrase_to_repeat=media_id,
+            )
+
+        elif media_type == "command":
+            payload = {"command": "sendText", "text": media_id}
+
+        elif media_type == "dialog":
+            if extra and extra.get("volume_level") is not None:
+                self._check_set_alice_volume(extra["volume_level"])
+            payload = utils.update_form(
+                "personal_assistant.scenarios.repeat_after_me",
+                request=utils.fix_dialog_text(media_id),
+            )
+
+        elif media_type == "draw_animation":
+            payload = utils.draw_animation_command(media_id)
+
+        elif media_type == "json":
+            payload = json.loads(media_id)
+
+        elif media_type == "shopping_list":
+            # media_id == "update" — легаси команда для интеграции Shopping List
+            coro = (
+                shopping_list.shopping_sync(self.hass, self.glagol)
+                if media_id == "update"
+                else todo_list.shopping_sync(self.hass, self.glagol, media_id)
+            )
+
+            await self.hass.async_create_background_task(coro, self.name)
+            return
+
+        elif media_type.startswith("question"):
+            card = await self.glagol.send({"command": "sendText", "text": media_id})
+            request_id = media_type.split(":", 1)[1] if ":" in media_type else None
+            await self.response(card, request_id)
+            return
+
+        elif media_type == "restart":
+            await self.glagol.stop()
+            await asyncio.sleep(float(media_id))
+            await self.glagol.start_or_restart()
+            return
+
+        elif RE_MUSIC_ID.match(media_id):
+            payload = {"command": "playMusic", "id": media_id, "type": media_type}
 
         else:
-            if media_type.startswith(("text:", "dialog:")):
-                media_id = self.yandex_dialog(media_type, media_id)
-                await self.quasar.send(self.device, media_id)
+            payload = None
 
-            elif media_type == "text":
-                media_id = utils.fix_cloud_text(media_id)
-                await self.quasar.send(self.device, media_id, is_tts=True)
+        if not payload:
+            _LOGGER.warning(f"Unsupported local media: {media_id} {media_type}")
+            return
 
-            elif media_type == "command":
-                media_id = utils.fix_cloud_text(media_id)
-                await self.quasar.send(self.device, media_id)
+        # The station accepts an optional `shuffle` flag inside the
+        # `playMusic` payload, which starts the queue shuffled in the same
+        # directive. Home Assistant's `play_media` service passes it via
+        # the `extra` dict: `extra: {shuffle: true}`.
+        if payload.get("command") == "playMusic" and extra:
+            if (shuffle := extra.get("shuffle")) is not None:
+                payload["shuffle"] = bool(shuffle)
 
-            elif media_type == "brightness":
-                await self._set_brightness(media_id)
-                return
+        await self.glagol.send(payload)
 
-            else:
-                _LOGGER.warning(f"Unsupported cloud media: {media_type}")
-                return
+    async def _play_media_cloud(self, media_type: str, media_id: str):
+        if media_type.startswith(("text:", "dialog:")):
+            media_id = self.yandex_dialog(media_type, media_id)
+            await self.quasar.send(self.device, media_id)
+
+        elif media_type == "text":
+            media_id = utils.fix_cloud_text(media_id)
+            await self.quasar.send(self.device, media_id, is_tts=True)
+
+        elif media_type == "command":
+            media_id = utils.fix_cloud_text(media_id)
+            await self.quasar.send(self.device, media_id)
+
+        else:
+            _LOGGER.warning(f"Unsupported cloud media: {media_type}")
+            return
 
 
 class YandexStation(YandexStationBase):

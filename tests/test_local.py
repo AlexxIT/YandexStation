@@ -604,3 +604,21 @@ def test_module_play_media_without_extra():
     asyncio.run(entity.async_play_media("command", "test"))
 
     assert sent == [{"command": "sendText", "text": "test"}]
+
+
+def test_play_media_cloud(monkeypatch):
+    entity = FakeYandexStation()
+    sent = []
+
+    async def send(device, text, is_tts=False):
+        sent.append((device, text, is_tts))
+
+    monkeypatch.setattr(entity.quasar, "send", send)
+
+    asyncio.run(entity.async_play_media("text", "Hello"))
+    asyncio.run(entity.async_play_media("command", "Test"))
+
+    assert sent == [
+        (entity.device, "Hello", True),
+        (entity.device, "Test", False),
+    ]
