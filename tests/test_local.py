@@ -677,3 +677,27 @@ def test_state_does_not_modify_message():
 
     assert data["state"]["timeSinceLastVoiceActivity"] == 123
     assert "timeSinceLastVoiceActivity" not in entity.local_state
+
+
+def test_speaker_events_preserve_state():
+    from unittest.mock import Mock
+
+    entity = FakeYandexStation()
+    entity.hass = SimpleNamespace(bus=SimpleNamespace(async_fire=Mock()))
+    entity.entity_id = "media_player.test"
+    state = {"instance": "text_action", "value": "test"}
+    device = {"capabilities": [
+        {"type": "devices.capabilities.quasar.server_action", "state": state}
+    ]}
+
+    entity.on_update(device)
+    event = entity.hass.bus.async_fire.call_args
+    assert event.args[0] == "yandex_speaker"
+    assert event.args[1]["entity_id"] == entity.entity_id
+    assert state == {"instance": "text_action", "value": "test"}
+
+    entity.on_update({**device, "scenario_name": "scenario"})
+    event = entity.hass.bus.async_fire.call_args
+    assert event.args[0] == "yandex_scenario"
+    assert event.args[1]["scenario_name"] == "scenario"
+    assert state == {"instance": "text_action", "value": "test"}

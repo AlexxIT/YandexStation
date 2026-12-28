@@ -251,7 +251,7 @@ class YandexStationBase(MediaBrowser, RestoreEntity):
 
         if "scenario_name" in device:
             for item in device["capabilities"]:
-                event_data = item["state"]
+                event_data = item["state"].copy()
                 event_data["entity_id"] = self.entity_id
                 event_data["name"] = self.name
                 event_data["scenario_name"] = device["scenario_name"]
@@ -265,7 +265,7 @@ class YandexStationBase(MediaBrowser, RestoreEntity):
                 ):
                     continue
 
-                event_data = item["state"]
+                event_data = item["state"].copy()
                 event_data["entity_id"] = self.entity_id
                 event_data["name"] = self.name
                 self.debug(f"yandex_speaker: {event_data}")
