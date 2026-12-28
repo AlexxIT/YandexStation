@@ -657,3 +657,20 @@ def test_play_media_source(monkeypatch):
             },
         }
     ]
+
+
+def test_state_does_not_modify_message():
+    entity = FakeYandexStation()
+    data = {
+        "state": {
+            "aliceState": "IDLE",
+            "playing": False,
+            "timeSinceLastVoiceActivity": 123,
+            "volume": 0.5,
+        },
+    }
+
+    entity.async_set_state(data)
+
+    assert data["state"]["timeSinceLastVoiceActivity"] == 123
+    assert "timeSinceLastVoiceActivity" not in entity.local_state

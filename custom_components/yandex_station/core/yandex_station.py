@@ -535,7 +535,7 @@ class YandexStationBase(MediaBrowser, RestoreEntity):
             self._set_cloud_state()
             return
 
-        state = data["state"]
+        state = data["state"].copy()
         state.pop("timeSinceLastVoiceActivity", None)
 
         # skip same state
