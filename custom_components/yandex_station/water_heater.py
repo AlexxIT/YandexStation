@@ -4,7 +4,7 @@ from homeassistant.components.water_heater import (
     WaterHeaterEntity,
     WaterHeaterEntityFeature,
 )
-from homeassistant.const import UnitOfTemperature
+from homeassistant.const import MAJOR_VERSION, MINOR_VERSION, UnitOfTemperature
 
 from .core.entity import YandexEntity
 from .hass import hass_utils
@@ -24,7 +24,10 @@ async def async_setup_entry(hass, entry, async_add_entities):
 
 # noinspection PyAbstractClass
 class YandexKettle(WaterHeaterEntity, YandexEntity):
-    _attr_temperature_unit = UnitOfTemperature.CELSIUS
+    if (MAJOR_VERSION, MINOR_VERSION) >= (2026, 11):
+        _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
+    else:
+        _attr_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_translation_key = "kettle"
 
     def internal_init(self, capabilities: dict, properties: dict):
@@ -45,9 +48,15 @@ class YandexKettle(WaterHeaterEntity, YandexEntity):
         if "on" in capabilities:
             self._attr_current_operation = "on" if capabilities["on"] else "off"
         if "temperature" in capabilities:
-            self._attr_target_temperature = capabilities["temperature"]
+            if (MAJOR_VERSION, MINOR_VERSION) >= (2026, 11):
+                self._attr_native_target_temperature = capabilities["temperature"]
+            else:
+                self._attr_target_temperature = capabilities["temperature"]
         if "temperature" in properties:
-            self._attr_current_temperature = properties["temperature"]
+            if (MAJOR_VERSION, MINOR_VERSION) >= (2026, 11):
+                self._attr_native_current_temperature = properties["temperature"]
+            else:
+                self._attr_current_temperature = properties["temperature"]
 
     async def async_set_operation_mode(self, operation_mode):
         if operation_mode == "on":
