@@ -83,8 +83,9 @@ def dumps(data: dict) -> bytes:
         assert isinstance(tag, int)
         if isinstance(value, str):
             b.append(tag << 3 | 2)
-            append_varint(b, len(value))
-            b.extend(value.encode())
+            raw = value.encode()
+            append_varint(b, len(raw))
+            b.extend(raw)
         else:
             raise NotImplementedError
     return bytes(b)
