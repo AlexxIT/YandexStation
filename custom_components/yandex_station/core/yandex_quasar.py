@@ -100,46 +100,8 @@ def parse_device(data: dict) -> dict:
     }
 
 
-def scenario_speaker_tts(name: str, trigger: str, device_id: str, text: str) -> dict:
-    return {
-        "name": name,
-        "icon": "home",
-        "triggers": [
-            {
-                "trigger": {"type": "scenario.trigger.voice", "value": trigger},
-            }
-        ],
-        "steps": [
-            {
-                "type": "scenarios.steps.actions.v2",
-                "parameters": {
-                    "items": [
-                        {
-                            "id": device_id,
-                            "type": "step.action.item.device",
-                            "value": {
-                                "id": device_id,
-                                "item_type": "device",
-                                "capabilities": [
-                                    {
-                                        "type": "devices.capabilities.quasar",
-                                        "state": {
-                                            "instance": "tts",
-                                            "value": {"text": text},
-                                        },
-                                    }
-                                ],
-                            },
-                        }
-                    ]
-                },
-            }
-        ],
-    }
-
-
-def scenario_speaker_action(
-    name: str, trigger: str, device_id: str, action: str
+def _scenario_speaker(
+    name: str, trigger: str, device_id: str, capability: dict
 ) -> dict:
     return {
         "name": name,
@@ -160,15 +122,7 @@ def scenario_speaker_action(
                             "value": {
                                 "id": device_id,
                                 "item_type": "device",
-                                "capabilities": [
-                                    {
-                                        "type": "devices.capabilities.quasar.server_action",
-                                        "state": {
-                                            "instance": "text_action",
-                                            "value": action,
-                                        },
-                                    }
-                                ],
+                                "capabilities": [capability],
                             },
                         }
                     ]
@@ -176,6 +130,32 @@ def scenario_speaker_action(
             }
         ],
     }
+
+
+def scenario_speaker_tts(name: str, trigger: str, device_id: str, text: str) -> dict:
+    return _scenario_speaker(
+        name,
+        trigger,
+        device_id,
+        {
+            "type": "devices.capabilities.quasar",
+            "state": {"instance": "tts", "value": {"text": text}},
+        },
+    )
+
+
+def scenario_speaker_action(
+    name: str, trigger: str, device_id: str, action: str
+) -> dict:
+    return _scenario_speaker(
+        name,
+        trigger,
+        device_id,
+        {
+            "type": "devices.capabilities.quasar.server_action",
+            "state": {"instance": "text_action", "value": action},
+        },
+    )
 
 
 class Dispatcher:

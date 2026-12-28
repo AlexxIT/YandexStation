@@ -157,3 +157,40 @@ def test_device_actions_payload():
         assert updated == [device, device]
 
     asyncio.run(test())
+
+
+def test_speaker_scenario_payloads():
+    from custom_components.yandex_station.core.yandex_quasar import (
+        scenario_speaker_action,
+        scenario_speaker_tts,
+    )
+
+    for scenario, capability in (
+        (
+            scenario_speaker_tts("name", "trigger", "id", "text"),
+            {"type": "devices.capabilities.quasar",
+             "state": {"instance": "tts", "value": {"text": "text"}}},
+        ),
+        (
+            scenario_speaker_action("name", "trigger", "id", "command"),
+            {"type": "devices.capabilities.quasar.server_action",
+             "state": {"instance": "text_action", "value": "command"}},
+        ),
+    ):
+        assert scenario == {
+            "name": "name",
+            "icon": "home",
+            "triggers": [{"trigger": {"type": "scenario.trigger.voice", "value": "trigger"}}],
+            "steps": [{
+                "type": "scenarios.steps.actions.v2",
+                "parameters": {"items": [{
+                    "id": "id",
+                    "type": "step.action.item.device",
+                    "value": {
+                        "id": "id",
+                        "item_type": "device",
+                        "capabilities": [capability],
+                    },
+                }]},
+            }],
+        }
