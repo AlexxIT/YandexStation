@@ -1,6 +1,5 @@
-import os
-import time
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 import pytest
 from dateutil.rrule import rrule
@@ -10,26 +9,19 @@ from custom_components.yandex_station import calendar
 
 @pytest.fixture
 def freeze_time(monkeypatch):
-    original_timezone = os.environ.get("TZ")
-
     def freeze(value, timezone="UTC"):
-        monkeypatch.setenv("TZ", timezone)
-        time.tzset()
+        zone = UTC if timezone == "UTC" else ZoneInfo(timezone)
         now = datetime.fromisoformat(value)
 
         class FrozenDatetime(datetime):
             @classmethod
             def now(cls, tz=None):
-                return now.astimezone(tz) if tz else now
+                return now.replace(tzinfo=zone).astimezone(tz) if tz else now
 
         monkeypatch.setattr(calendar, "datetime", FrozenDatetime)
+        monkeypatch.setattr(calendar, "_as_local", lambda dt: dt.replace(tzinfo=zone))
 
-    yield freeze
-    if original_timezone is None:
-        os.environ.pop("TZ", None)
-    else:
-        os.environ["TZ"] = original_timezone
-    time.tzset()
+    return freeze
 
 
 @pytest.mark.parametrize(
@@ -60,7 +52,7 @@ def test_weekly_alarm(freeze_time, now, day, enabled, expected):
 
     event = calendar.alarm_to_event(alarm)
 
-    assert event.start == datetime.fromisoformat(expected).astimezone()
+    assert event.start == datetime.fromisoformat(expected).replace(tzinfo=UTC)
     assert event.end == event.start + timedelta(minutes=1)
     assert event.summary == ("Будильник" if enabled else "Выключен")
     assert event.uid == "weekly"
@@ -84,7 +76,7 @@ def test_multiple_weekdays(freeze_time, enabled, expected):
             "recurring": {"days_of_week": ["Wednesday", "Monday", "Friday"]},
         }
     )
-    assert event.start == datetime.fromisoformat(expected).astimezone()
+    assert event.start == datetime.fromisoformat(expected).replace(tzinfo=UTC)
     assert event.rrule == "FREQ=WEEKLY;BYDAY=WE,MO,FR"
 
 
@@ -121,7 +113,7 @@ def test_one_off_alarm(freeze_time, enabled):
             "enabled": enabled,
         }
     )
-    assert event.start == datetime(2026, 11, 1, 8, 30).astimezone()
+    assert event.start == datetime(2026, 11, 1, 8, 30, tzinfo=UTC)
     assert event.end == event.start + timedelta(minutes=1)
     assert event.summary == ("Будильник" if enabled else "Выключен")
     assert event.uid == "one-off"

@@ -96,6 +96,10 @@ DAYS_EVENT = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"]
 DURATION = timedelta(minutes=1)
 
 
+def _as_local(dt: datetime) -> datetime:
+    return dt.astimezone()
+
+
 def alarm_to_event(alarm: dict) -> CalendarEvent:
     if r := alarm.get("recurring"):
         days = [DAYS_EVENT[DAYS_ALARM.index(i)] for i in r["days_of_week"]]
@@ -110,7 +114,7 @@ def alarm_to_event(alarm: dict) -> CalendarEvent:
     else:
         dt = datetime.strptime(f'{alarm["date"]}T{alarm["time"]}', "%Y-%m-%dT%H:%M")
 
-    dt = dt.astimezone()  # add current timezone
+    dt = _as_local(dt)
     summary = "Будильник" if alarm["enabled"] else "Выключен"
     return CalendarEvent(dt, dt + DURATION, summary, "", uid=alarm["alarm_id"], rrule=r)
 
