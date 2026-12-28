@@ -1,5 +1,7 @@
 import asyncio
+from types import SimpleNamespace
 
+from homeassistant.components import media_source
 from homeassistant.components.media_player import (
     MediaPlayerEntityFeature,
     MediaPlayerState,
@@ -621,4 +623,37 @@ def test_play_media_cloud(monkeypatch):
     assert sent == [
         (entity.device, "Hello", True),
         (entity.device, "Test", False),
+    ]
+
+
+def test_play_media_source(monkeypatch):
+    entity = FakeYandexStation()
+    entity.local_state = {"playing": True}
+    sent = []
+
+    async def send(payload):
+        sent.append(payload)
+
+    async def resolve(hass, media_id, entity_id):
+        return SimpleNamespace(url="/media/local/test.mp3")
+
+    def get_stream_url(media_id, ext, metadata):
+        return {"url": media_id, "ext": ext, "metadata": metadata}
+
+    entity.glagol = SimpleNamespace(send=send)
+    monkeypatch.setattr(media_source, "async_resolve_media", resolve)
+    monkeypatch.setattr(utils, "get_stream_url", get_stream_url)
+
+    media_id = "media-source://media_source/local/test.mp3"
+    asyncio.run(entity.async_play_media("music", media_id))
+
+    assert sent == [
+        {
+            "url": "/media/local/test.mp3",
+            "ext": "mp3",
+            "metadata": {
+                "id": media_id,
+                "title": "/media/local/test.mp3",
+            },
+        }
     ]
