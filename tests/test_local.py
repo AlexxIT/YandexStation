@@ -8,8 +8,9 @@ from homeassistant.components.media_player import (
 )
 
 from custom_components.yandex_station.core import utils
+from custom_components.yandex_station.core.yandex_station import YandexModule
 
-from . import FakeYandexStation
+from . import FakeQuasar, FakeYandexStation
 
 
 def test_idle():
@@ -557,3 +558,49 @@ def test_volume_int():
     entity.async_set_state({"state": {**base_state, "volume": True}})
     assert entity.is_volume_muted is True
     assert entity.volume_level == 0.4
+
+
+def test_play_media_without_extra(monkeypatch):
+    entity = FakeYandexStation()
+    entity.local_state = {"playing": True}
+    sent = []
+
+    class FakeGlagol:
+        async def send(self, payload):
+            sent.append(payload)
+
+    entity.glagol = FakeGlagol()
+
+    async def get_media_payload(session, media_id):
+        return {"command": "playMusic", "type": "playlist", "id": "1:2"}
+
+    monkeypatch.setattr(utils, "get_media_payload", get_media_payload)
+
+    asyncio.run(
+        entity.async_play_media(
+            "music", "https://music.yandex.ru/users/user/playlists/2"
+        )
+    )
+
+    assert sent == [{"command": "playMusic", "type": "playlist", "id": "1:2"}]
+
+
+def test_module_play_media_without_extra():
+    device = {
+        "id": "",
+        "name": "",
+        "quasar_info": {"device_id": "", "platform": "yandexmodule"},
+        "capabilities": [],
+    }
+    entity = YandexModule(FakeQuasar(), device)
+    entity.local_state = {"playing": True}
+    sent = []
+
+    class FakeGlagol:
+        async def send(self, payload):
+            sent.append(payload)
+
+    entity.glagol = FakeGlagol()
+    asyncio.run(entity.async_play_media("command", "test"))
+
+    assert sent == [{"command": "sendText", "text": "test"}]
