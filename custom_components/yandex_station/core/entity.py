@@ -10,13 +10,14 @@ _LOGGER = logging.getLogger(__name__)
 
 
 def extract_instance(item: dict) -> str | None:
-    if item["type"] == "devices.capabilities.on_off":
+    type_ = item.get("type")
+    if type_ == "devices.capabilities.on_off":
         return "on"
-    if item["type"] == "devices.capabilities.lock":
+    if type_ == "devices.capabilities.lock":
         return "lock"
-    if item["type"] == "devices.capabilities.zigbee_node":
+    if type_ == "devices.capabilities.zigbee_node":
         return "zigbee"
-    return item["parameters"].get("instance")
+    return (item.get("parameters") or {}).get("instance")
 
 
 def extract_parameters(items: list[dict]) -> dict:
@@ -24,16 +25,19 @@ def extract_parameters(items: list[dict]) -> dict:
     for item in items:
         # skip none (unknown) instances
         if instance := extract_instance(item):
-            result[instance] = {"retrievable": item["retrievable"], **item["parameters"]}
+            result[instance] = {
+                "retrievable": item.get("retrievable"),
+                **(item.get("parameters") or {}),
+            }
     return result
 
 
 def extract_state(items: list[dict]) -> dict:
     result = {}
     for item in items:
-        if instance := extract_instance(item):
-            value = state.get("value") if (state := item["state"]) else None
-            result[instance] = value
+        if "state" in item and (instance := extract_instance(item)):
+            state = item["state"]
+            result[instance] = state.get("value") if state else None
     return result
 
 
@@ -66,12 +70,12 @@ class YandexEntity(Entity):
 
         try:
             self.internal_init(
-                extract_parameters(device["capabilities"]),
-                extract_parameters(device["properties"]),
+                extract_parameters(device.get("capabilities", [])),
+                extract_parameters(device.get("properties", [])),
             )
             self.internal_update(
-                extract_state(device["capabilities"]),
-                extract_state(device["properties"]),
+                extract_state(device.get("capabilities", [])),
+                extract_state(device.get("properties", [])),
             )
         except Exception as e:
             _LOGGER.error("Device init failed", exc_info=e)
@@ -80,11 +84,12 @@ class YandexEntity(Entity):
         self.async_on_remove(on_remove)
 
     def on_update(self, device: dict):
-        self._attr_available = device["state"] in ("online", "unknown")
+        if "state" in device:
+            self._attr_available = device["state"] in ("online", "unknown")
 
         self.internal_update(
-            extract_state(device["capabilities"]) if "capabilities" in device else {},
-            extract_state(device["properties"]) if "properties" in device else {},
+            extract_state(device.get("capabilities", [])),
+            extract_state(device.get("properties", [])),
         )
 
         if self.hass and self.entity_id:
