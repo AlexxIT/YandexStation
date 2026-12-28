@@ -175,25 +175,30 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
     # entry.unique_id - user login
     hass.data[DOMAIN][entry.unique_id] = quasar
 
-    _register_speakers(hass, quasar)
+    try:
+        _register_speakers(hass, quasar)
+        await _setup_devices(hass, quasar)
 
-    await _setup_devices(hass, quasar)
+        include_devices = bool(hass_utils.incluce_devices(hass, entry))
+        quasar.platforms = list(PLATFORMS if include_devices else SPEAKER_PLATFORMS)
+        await hass.config_entries.async_forward_entry_setups(entry, quasar.platforms)
+    except BaseException:
+        # Don't retain a failed entry in the local discovery cache.
+        _unregister_speakers(hass, quasar)
+        hass.data[DOMAIN].pop(entry.unique_id, None)
+        raise
 
-    config = hass.data[DOMAIN][DATA_CONFIG]
-    if config.get(CONF_CLOUD_UPDATES, True):
-        quasar.start()
-
-    if hass_utils.incluce_devices(hass, entry):
-        quasar.platforms = platforms = PLATFORMS
+    if include_devices:
         entry.async_on_unload(
             async_track_time_interval(
                 hass, quasar.devices_passive_update, timedelta(minutes=5)
             )
         )
-    else:
-        quasar.platforms = platforms = SPEAKER_PLATFORMS
 
-    await hass.config_entries.async_forward_entry_setups(entry, platforms)
+    config = hass.data[DOMAIN][DATA_CONFIG]
+    if config.get(CONF_CLOUD_UPDATES, True):
+        quasar.start()
+
     entry.async_on_unload(entry.add_update_listener(async_reload_entry))
 
     return True
@@ -233,8 +238,8 @@ def _unregister_speakers(hass: HomeAssistant, quasar: YandexQuasar):
     speakers = hass.data[DOMAIN][DATA_SPEAKERS]
     for device in quasar.speakers + quasar.modules:
         device.pop("entity", None)
-        did = device["quasar_info"]["device_id"]
-        if speakers.get(did) is not device:
+        did = (device.get("quasar_info") or {}).get("device_id")
+        if did is None or speakers.get(did) is not device:
             continue
         if discovery := {key: device[key] for key in DISCOVERY_KEYS if key in device}:
             speakers[did] = discovery

@@ -90,3 +90,47 @@ def test_entity_subscription():
         # HA also invokes on-remove callbacks when an entity is not added.
         entity.add_to_platform_abort()
         assert quasar.dispatcher == {}
+
+
+def test_setup_failure_does_not_start_updates():
+    from unittest.mock import AsyncMock, Mock, patch
+
+    import custom_components.yandex_station as integration
+    from custom_components.yandex_station.core.const import DATA_CONFIG
+
+    async def test():
+        device = {"quasar_info": {"device_id": "id"}, "host": "192.0.2.1"}
+        quasar = SimpleNamespace(
+            speakers=[device], modules=[], init=AsyncMock(), start=Mock()
+        )
+        yandex = SimpleNamespace(
+            refresh_cookies=AsyncMock(return_value=True), add_update_listener=Mock()
+        )
+        entry = SimpleNamespace(unique_id="account", data={}, async_on_unload=Mock())
+        forward = AsyncMock(side_effect=RuntimeError("Platform failed"))
+        data = {DATA_CONFIG: {}, DATA_SPEAKERS: {}}
+        hass = SimpleNamespace(
+            data={DOMAIN: data},
+            config_entries=SimpleNamespace(async_forward_entry_setups=forward),
+        )
+
+        with (
+            patch.object(integration.utils, "async_create_clientsession"),
+            patch.object(integration, "YandexSession", return_value=yandex),
+            patch.object(integration, "YandexQuasar", return_value=quasar),
+            patch.object(integration.hass_utils, "load_fake_devies", new=AsyncMock()),
+            patch.object(integration.hass_utils, "incluce_devices", return_value=[]),
+        ):
+            try:
+                await integration.async_setup_entry(hass, entry)
+            except RuntimeError as e:
+                assert str(e) == "Platform failed"
+            else:
+                raise AssertionError("Expected failed setup")
+
+        quasar.start.assert_not_called()
+        entry.async_on_unload.assert_not_called()
+        assert "account" not in data
+        assert data[DATA_SPEAKERS] == {"id": {"host": "192.0.2.1"}}
+
+    asyncio.run(test())
