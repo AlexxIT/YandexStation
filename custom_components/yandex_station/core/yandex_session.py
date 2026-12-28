@@ -8,6 +8,7 @@ import time
 from typing import Awaitable
 
 from aiohttp import ClientResponse, ClientSession
+from multidict import CIMultiDict
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -314,7 +315,9 @@ class YandexSession(BasicSession):
                 assert m, raw
                 self.csrf_token = m[1]
 
-            kwargs["headers"] = {"x-csrf-token": self.csrf_token}
+            headers = CIMultiDict(kwargs.get("headers") or {})
+            headers["x-csrf-token"] = self.csrf_token
+            kwargs["headers"] = headers
 
         r = await self._request(method, url, **kwargs)
         status = r.status
@@ -347,8 +350,9 @@ class YandexSession(BasicSession):
             await self._handle_update()
 
         # OAuth should be capitalize, or music will be 128 bitrate quality
-        headers = kwargs.setdefault("headers", {})
+        headers = CIMultiDict(kwargs.get("headers") or {})
         headers["Authorization"] = f"OAuth {self.music_token}"
+        kwargs["headers"] = headers
         r = await self._get(url, **kwargs)
         status = r.status
         if status == 200:

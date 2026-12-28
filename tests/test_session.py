@@ -55,3 +55,43 @@ def test_glagol_releases_failed_response():
         success.release.assert_not_called()
 
     asyncio.run(test())
+
+
+def test_request_preserves_headers():
+    async def test():
+        received = []
+        response = SimpleNamespace(status=200)
+
+        async def post(url, **kwargs):
+            received.append(kwargs["headers"])
+            return response
+
+        session = YandexSession(SimpleNamespace(cookie_jar=SimpleNamespace(), post=post))
+        session.csrf_token = "csrf"
+        headers = {"Accept": "application/json", "X-CSRF-Token": "old"}
+        await session.post("https://example.test", headers=headers)
+        assert headers == {"Accept": "application/json", "X-CSRF-Token": "old"}
+        assert received[0]["accept"] == "application/json"
+        assert received[0].getall("x-csrf-token") == ["csrf"]
+
+    asyncio.run(test())
+
+
+def test_glagol_preserves_headers():
+    async def test():
+        received = []
+
+        async def get(url, **kwargs):
+            received.append(kwargs["headers"])
+            return SimpleNamespace(status=200)
+
+        session = YandexSession(
+            SimpleNamespace(cookie_jar=SimpleNamespace(), get=get), music_token="token"
+        )
+        headers = {"Accept": "application/json", "authorization": "old"}
+        await session.request_glagol("https://example.test", headers=headers)
+        assert headers == {"Accept": "application/json", "authorization": "old"}
+        assert received[0]["accept"] == "application/json"
+        assert received[0].getall("Authorization") == ["OAuth token"]
+
+    asyncio.run(test())
