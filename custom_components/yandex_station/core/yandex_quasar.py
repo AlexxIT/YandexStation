@@ -217,6 +217,7 @@ class YandexQuasar(Dispatcher):
         self.session = session
         self.online_updated = asyncio.Event()
         self.online_updated.set()
+        self.voice_tasks: set[asyncio.Task] = set()
 
     async def init(self):
         """Основная функция. Возвращает список колонок."""
@@ -480,7 +481,7 @@ class YandexQuasar(Dispatcher):
             r = await self.session.get("https://quasar.yandex.ru/devices_online_stats")
             resp = await r.json()
             assert resp["status"] == "ok", resp
-        except:
+        except Exception:
             return
         finally:
             self.online_updated.set()
@@ -507,23 +508,30 @@ class YandexQuasar(Dispatcher):
                 self.dispatch_update(device["id"], device)
 
         ws = await self.session.ws_connect(resp["updates_url"], heartbeat=60)
-        async for msg in ws:
-            if msg.type != WSMsgType.TEXT:
-                break
-            resp = msg.json()
-            # "ping", "update_scenario_list"
-            operation = resp.get("operation")
-            if operation == "update_states":
-                try:
-                    resp = json.loads(resp["message"])
-                    for device in resp["updated_devices"]:
-                        self.dispatch_update(device["id"], device)
-                except Exception as e:
-                    _LOGGER.debug(f"Parse quasar update error: {msg.data}", exc_info=e)
+        try:
+            async for msg in ws:
+                if msg.type != WSMsgType.TEXT:
+                    break
+                resp = msg.json()
+                # "ping", "update_scenario_list"
+                operation = resp.get("operation")
+                if operation == "update_states":
+                    try:
+                        resp = json.loads(resp["message"])
+                        for device in resp["updated_devices"]:
+                            self.dispatch_update(device["id"], device)
+                    except Exception as e:
+                        _LOGGER.debug(
+                            f"Parse quasar update error: {msg.data}", exc_info=e
+                        )
 
-            elif operation == "update_scenario_list":
-                if '"source":"create_scenario_launch"' in resp["message"]:
-                    _ = asyncio.create_task(self.get_voice_trigger(3))
+                elif operation == "update_scenario_list":
+                    if '"source":"create_scenario_launch"' in resp["message"]:
+                        task = asyncio.create_task(self.get_voice_trigger(3))
+                        self.voice_tasks.add(task)
+                        task.add_done_callback(self.voice_tasks.discard)
+        finally:
+            await ws.close()
 
     async def devices_passive_update(self, *args):
         try:
@@ -597,11 +605,21 @@ class YandexQuasar(Dispatcher):
             await asyncio.sleep(30)
 
     def start(self):
-        self.updates_task = asyncio.create_task(self.run_forever())
+        if not self.updates_task or self.updates_task.done():
+            self.updates_task = asyncio.create_task(self.run_forever())
 
-    def stop(self):
+    async def stop(self):
         if self.updates_task:
             self.updates_task.cancel()
+            await asyncio.gather(self.updates_task, return_exceptions=True)
+            self.updates_task = None
+
+        tasks = list(self.voice_tasks)
+        for task in tasks:
+            task.cancel()
+        if tasks:
+            await asyncio.gather(*tasks, return_exceptions=True)
+        self.voice_tasks.clear()
         self.dispatcher.clear()
 
     async def set_account_config(self, key: str, value):

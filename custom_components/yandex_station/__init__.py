@@ -211,7 +211,7 @@ async def async_reload_entry(hass: HomeAssistant, config_entry: ConfigEntry):
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry):
     quasar: YandexQuasar = hass.data[DOMAIN][entry.unique_id]
-    quasar.stop()
+    await quasar.stop()
 
     platforms = getattr(quasar, "platforms")
     return await hass.config_entries.async_unload_platforms(entry, platforms)
