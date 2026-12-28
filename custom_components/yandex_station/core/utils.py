@@ -22,7 +22,6 @@ from homeassistant.helpers.event import (
     async_track_template_result,
 )
 from homeassistant.helpers.template import Template
-from yarl import URL
 
 from .const import CONF_MEDIA_PLAYERS, DATA_CONFIG, DOMAIN
 from .yandex_session import YandexSession
@@ -345,25 +344,6 @@ def get_media_players(hass: HomeAssistant, speaker_id: str) -> List[dict]:
     except Exception as e:
         _LOGGER.warning("Can't get media_players", exc_info=e)
         return []
-
-
-def encode_media_source(query: dict) -> str:
-    """Convert message param as URL query and all other params as hex path."""
-    if "message" in query:
-        message = query.pop("message")
-        return f"{encode_media_source(query)}?message={message}"
-    return URL.build(query=query).query_string.encode().hex()
-
-
-def decode_media_source(media_id: str) -> dict:
-    url = URL(media_id)
-    try:
-        url = URL(f"?{bytes.fromhex(url.name).decode()}&{url.query_string}")
-    except Exception:
-        pass
-    query = dict(url.query)
-    query.pop("", None)  # remove empty key in new python versions
-    return query
 
 
 def track_template(hass: HomeAssistant, template: str, update: Callable) -> Callable:

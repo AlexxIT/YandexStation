@@ -40,6 +40,7 @@ from .yandex_glagol import YandexGlagol
 from .yandex_music import get_file_info
 from .yandex_quasar import YandexQuasar
 from ..hass import shopping_list, todo_list
+from ..media import source as station_source
 from ..media import commands
 
 _LOGGER = logging.getLogger(__name__)
@@ -116,7 +117,9 @@ class YandexSource(BrowseMediaSource):
             extra = kwargs.pop("extra")
             query["volume_level"] = extra["volume_level"]
         if query:
-            kwargs["identifier"] = DOMAIN + "/" + utils.encode_media_source(query)
+            kwargs["identifier"] = (
+                DOMAIN + "/" + station_source.encode_media_source(query)
+            )
 
         kwargs = {
             "domain": "tts",  # will show message/say dialog
@@ -854,7 +857,7 @@ class YandexStationBase(MediaBrowser, RestoreEntity):
         # Example: media-source://tts/yandex_station/747970653d74657874?message=123
         if media_id.startswith(f"media-source://tts/{DOMAIN}/"):
             # starting from HA v2025.5, "media_type" will always be "audio/mp3"
-            query = utils.decode_media_source(media_id)
+            query = station_source.decode_media_source(media_id)
             if template := query.pop("template", ""):
                 media_id = Template(template, self.hass).async_render(query)
             else:
