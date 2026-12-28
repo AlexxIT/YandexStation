@@ -2,12 +2,11 @@ import logging
 
 from homeassistant.components.cover import CoverEntity, CoverEntityFeature
 
+from .core.device_types import COVER as INCLUDE_TYPES
 from .core.entity import YandexEntity
 from .hass import hass_utils
 
 _LOGGER = logging.getLogger(__name__)
-
-INCLUDE_TYPES = ("devices.types.openable.curtain",)
 
 
 async def async_setup_entry(hass, entry, async_add_entities):

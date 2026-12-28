@@ -2,12 +2,12 @@ import logging
 
 from homeassistant.components.vacuum import StateVacuumEntity, VacuumEntityFeature
 
+from .core.device_types import VACUUM as INCLUDE_TYPES
 from .core.entity import YandexEntity
 from .hass import hass_utils
 
 _LOGGER = logging.getLogger(__name__)
 
-INCLUDE_TYPES = ("devices.types.vacuum_cleaner",)
 
 
 try:

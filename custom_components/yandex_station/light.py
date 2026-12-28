@@ -1,19 +1,8 @@
 from homeassistant.components.light import ColorMode, LightEntity, LightEntityFeature
 
+from .core.device_types import LIGHT as INCLUDE_TYPES
 from .core.entity import YandexEntity
 from .hass import hass_utils
-
-INCLUDE_TYPES = (
-    "devices.types.light",
-    "devices.types.light.ceiling",
-    "devices.types.light.dimmable",
-    "devices.types.light.garland",
-    "devices.types.light.lamp",
-    "devices.types.light.sconce",
-    "devices.types.light.strip",
-    "devices.types.light.torchere",
-    "devices.types.smart_speaker.yandex.station.orion",
-)
 
 
 async def async_setup_entry(hass, entry, async_add_entities):

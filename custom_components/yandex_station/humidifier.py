@@ -6,12 +6,11 @@ from homeassistant.components.humidifier import (
 )
 
 from .core import utils
+from .core.device_types import HUMIDIFIER as INCLUDE_TYPES
 from .core.entity import YandexEntity
 from .hass import hass_utils
 
 _LOGGER = logging.getLogger(__name__)
-
-INCLUDE_TYPES = ("devices.types.humidifier",)
 
 
 async def async_setup_entry(hass, entry, async_add_entities):

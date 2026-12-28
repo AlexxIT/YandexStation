@@ -6,12 +6,11 @@ from homeassistant.components.water_heater import (
 )
 from homeassistant.const import MAJOR_VERSION, MINOR_VERSION, UnitOfTemperature
 
+from .core.device_types import WATER_HEATER as INCLUDE_TYPES
 from .core.entity import YandexEntity
 from .hass import hass_utils
 
 _LOGGER = logging.getLogger(__name__)
-
-INCLUDE_TYPES = ("devices.types.cooking.kettle",)
 
 
 async def async_setup_entry(hass, entry, async_add_entities):

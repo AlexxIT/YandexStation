@@ -9,6 +9,7 @@ from homeassistant.components.climate import (
 from homeassistant.const import MAJOR_VERSION, MINOR_VERSION, UnitOfTemperature
 
 from .core import utils
+from .core.device_types import CLIMATE as INCLUDE_TYPES
 from .core.entity import YandexEntity
 from .hass import hass_utils
 
@@ -19,13 +20,6 @@ ONOFF = (
     (ClimateEntityFeature.TURN_ON | ClimateEntityFeature.TURN_OFF)
     if (MAJOR_VERSION, MINOR_VERSION) >= (2024, 2)
     else 0
-)
-
-INCLUDE_TYPES = (
-    "devices.types.purifier",
-    "devices.types.thermostat",
-    "devices.types.thermostat.ac",
-    "devices.types.thermostat.heater",
 )
 
 
