@@ -175,13 +175,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
     # entry.unique_id - user login
     hass.data[DOMAIN][entry.unique_id] = quasar
 
-    # add stations to global list
-    speakers = hass.data[DOMAIN][DATA_SPEAKERS]
-    for device in quasar.speakers + quasar.modules:
-        did = device["quasar_info"]["device_id"]
-        if did in speakers:
-            device.update(speakers[did])
-        speakers[did] = device
+    _register_speakers(hass, quasar)
 
     await _setup_devices(hass, quasar)
 
@@ -210,11 +204,42 @@ async def async_reload_entry(hass: HomeAssistant, config_entry: ConfigEntry):
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry):
-    quasar: YandexQuasar = hass.data[DOMAIN][entry.unique_id]
-    await quasar.stop()
+    data = hass.data[DOMAIN]
+    quasar: YandexQuasar = data[entry.unique_id]
 
-    platforms = getattr(quasar, "platforms")
-    return await hass.config_entries.async_unload_platforms(entry, platforms)
+    if not await hass.config_entries.async_unload_platforms(entry, quasar.platforms):
+        return False
+
+    await quasar.stop()
+    _unregister_speakers(hass, quasar)
+    data.pop(entry.unique_id)
+    return True
+
+
+# Only local discovery data should survive a reload, not API state or entities.
+DISCOVERY_KEYS = ("device_id", "platform", "host", "port")
+
+
+def _register_speakers(hass: HomeAssistant, quasar: YandexQuasar):
+    speakers = hass.data[DOMAIN][DATA_SPEAKERS]
+    for device in quasar.speakers + quasar.modules:
+        did = device["quasar_info"]["device_id"]
+        old = speakers.get(did, {})
+        device.update({key: old[key] for key in DISCOVERY_KEYS if key in old})
+        speakers[did] = device
+
+
+def _unregister_speakers(hass: HomeAssistant, quasar: YandexQuasar):
+    speakers = hass.data[DOMAIN][DATA_SPEAKERS]
+    for device in quasar.speakers + quasar.modules:
+        device.pop("entity", None)
+        did = device["quasar_info"]["device_id"]
+        if speakers.get(did) is not device:
+            continue
+        if discovery := {key: device[key] for key in DISCOVERY_KEYS if key in device}:
+            speakers[did] = discovery
+        else:
+            speakers.pop(did)
 
 
 async def _init_local_discovery(hass: HomeAssistant):
