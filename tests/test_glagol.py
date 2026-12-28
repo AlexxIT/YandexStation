@@ -88,3 +88,28 @@ def test_send_timeout():
         assert glagol.waiters == {}
 
     asyncio.run(test())
+
+
+def test_handle_response():
+    async def test():
+        glagol = YandexGlagol(None, {"name": "Station"})
+        future = asyncio.get_running_loop().create_future()
+        glagol.waiters["request"] = future
+
+        data = {
+            "requestId": "request",
+            "status": "ok",
+            "vinsResponse": {
+                "payload": {"response": {"card": {"text": "Test"}}}
+            },
+        }
+        glagol._handle_response(data)
+        assert future.result() == {"status": "ok", "text": "Test"}
+
+        # Duplicate replies must not raise InvalidStateError.
+        glagol._handle_response(data)
+
+        glagol.waiters.clear()
+        glagol._handle_response(data)
+
+    asyncio.run(test())
