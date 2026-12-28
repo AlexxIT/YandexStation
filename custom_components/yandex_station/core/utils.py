@@ -25,6 +25,7 @@ from homeassistant.helpers.template import Template
 
 from .const import CONF_MEDIA_PLAYERS, DATA_CONFIG, DOMAIN
 from .yandex_session import YandexSession
+from .yandex_music import get_playlist_by_uuid, get_playlist_uid
 from ..media.commands import play_video_by_descriptor
 
 _LOGGER = logging.getLogger(__name__)
@@ -262,28 +263,6 @@ def fix_recognition_lang(hass: HomeAssistant, folder: str, lng: str):
         _LOGGER.debug(f"Fix recognition lang in {folder} to {lng}")
 
         return
-
-
-async def get_playlist_uid(
-    session: YandexSession, username: str, playlist_id: str
-) -> int | None:
-    try:
-        r = await session.get(
-            f"https://api.music.yandex.net/users/{username}/playlists/{playlist_id}",
-        )
-        resp = await r.json()
-        return resp["result"]["owner"]["uid"]
-    except Exception:
-        return None
-
-
-async def get_playlist_by_uuid(session: YandexSession, playlist_uuid: str) -> dict | None:
-    try:
-        r = await session.get(f"https://api.music.yandex.net/playlist/{playlist_uuid}")
-        resp = await r.json()
-        return resp["result"]
-    except Exception:
-        return None
 
 
 def dump_capabilities(data: dict) -> dict:

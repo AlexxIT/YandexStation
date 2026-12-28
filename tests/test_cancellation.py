@@ -3,6 +3,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 from custom_components.yandex_station.core import utils
+from custom_components.yandex_station.core import yandex_music
 from custom_components.yandex_station.core.yandex_quasar import YandexQuasar
 
 from . import FakeYandexStation
@@ -15,8 +16,8 @@ def test_cancel_cloud_requests():
         quasar = YandexQuasar(session)
         for coro in (
             lambda: quasar.load_local_speakers(),
-            lambda: utils.get_playlist_uid(session, "user", "1"),
-            lambda: utils.get_playlist_by_uuid(session, "uuid"),
+            lambda: yandex_music.get_playlist_uid(session, "user", "1"),
+            lambda: yandex_music.get_playlist_by_uuid(session, "uuid"),
             lambda: utils.get_media_payload(session, "https://www.kinopoisk.ru/film/1/"),
             lambda: utils.get_media_payload(session, "https://books.yandex.ru/audiobooks/id"),
         ):

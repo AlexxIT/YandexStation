@@ -65,3 +65,25 @@ def sign(*args) -> str:
     msg = "".join(str(i) for i in args).replace(",", "").encode()
     hmac_hash = hmac.new(b"p93jhgh689SBReK6ghtw62", msg, hashlib.sha256).digest()
     return base64.b64encode(hmac_hash).decode()
+
+
+async def get_playlist_uid(
+    session: YandexSession, username: str, playlist_id: str
+) -> int | None:
+    try:
+        r = await session.get(
+            f"https://api.music.yandex.net/users/{username}/playlists/{playlist_id}",
+        )
+        resp = await r.json()
+        return resp["result"]["owner"]["uid"]
+    except Exception:
+        return None
+
+
+async def get_playlist_by_uuid(session: YandexSession, playlist_uuid: str) -> dict | None:
+    try:
+        r = await session.get(f"https://api.music.yandex.net/playlist/{playlist_uuid}")
+        resp = await r.json()
+        return resp["result"]
+    except Exception:
+        return None
