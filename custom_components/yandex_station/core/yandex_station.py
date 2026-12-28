@@ -659,10 +659,11 @@ class YandexStationBase(MediaBrowser, RestoreEntity):
             self._attr_media_title = None
             self._attr_state = MediaPlayerState.IDLE
 
-        if isinstance(state["volume"], float):
-            if state["volume"] > 0:
+        volume = state.get("volume")
+        if isinstance(volume, (int, float)) and not isinstance(volume, bool):
+            if volume > 0:
                 self._attr_is_volume_muted = False
-                self._attr_volume_level = state["volume"]
+                self._attr_volume_level = float(volume)
             else:
                 self._attr_is_volume_muted = True
 
