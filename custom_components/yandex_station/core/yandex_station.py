@@ -221,7 +221,8 @@ class YandexStationBase(MediaBrowser, RestoreEntity):
 
         self.internal_update_is_on(device)
 
-        quasar.subscribe_update(device["id"], self.on_update)
+        on_remove = quasar.subscribe_update(device["id"], self.on_update)
+        self.async_on_remove(on_remove)
 
     @property
     def extra_state_attributes(self):

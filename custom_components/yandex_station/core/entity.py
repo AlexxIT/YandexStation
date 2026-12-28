@@ -76,7 +76,8 @@ class YandexEntity(Entity):
         except Exception as e:
             _LOGGER.error("Device init failed", exc_info=e)
 
-        self.quasar.subscribe_update(device["id"], self.on_update)
+        on_remove = self.quasar.subscribe_update(device["id"], self.on_update)
+        self.async_on_remove(on_remove)
 
     def on_update(self, device: dict):
         self._attr_available = device["state"] in ("online", "unknown")

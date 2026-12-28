@@ -16,7 +16,7 @@ class FakeQuasar(YandexQuasar):
         return self.data
 
     def subscribe_update(self, *args):
-        pass
+        return lambda: None
 
 
 class FakeYandexStation(YandexStationBase):

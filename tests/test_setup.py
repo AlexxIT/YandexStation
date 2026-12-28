@@ -67,3 +67,26 @@ def test_unload_entry():
         assert speakers["other"] is other
 
     asyncio.run(test())
+
+
+def test_entity_subscription():
+    from custom_components.yandex_station.core.entity import YandexEntity
+    from custom_components.yandex_station.core.yandex_quasar import YandexQuasar
+    from custom_components.yandex_station.core.yandex_station import YandexStationBase
+
+    quasar = YandexQuasar(None)
+    device = {
+        "id": "id",
+        "name": "Station",
+        "quasar_info": {"device_id": "id", "platform": "yandexstation"},
+        "capabilities": [],
+        "properties": [],
+    }
+
+    for cls in (YandexEntity, YandexStationBase):
+        entity = cls(quasar, device)
+        assert quasar.dispatcher["id"] == [entity.on_update]
+
+        # HA also invokes on-remove callbacks when an entity is not added.
+        entity.add_to_platform_abort()
+        assert quasar.dispatcher == {}
