@@ -18,3 +18,12 @@ def test_yandex_session_per_flow():
         assert create.call_count == 2
 
     assert "yandex" in first.__dict__
+
+
+def test_empty_options():
+    import asyncio
+
+    flow = config_flow.OptionsFlowHandler()
+    with patch.object(flow, "async_create_entry") as create:
+        assert asyncio.run(flow.async_step_init({})) is create.return_value
+        create.assert_called_once_with(title="", data={})

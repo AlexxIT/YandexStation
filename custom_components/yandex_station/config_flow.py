@@ -156,7 +156,7 @@ class OptionsFlowHandler(OptionsFlow):
         return self.hass.config_entries.async_get_entry(self.handler)
 
     async def async_step_init(self, user_input: dict = None):
-        if user_input:
+        if user_input is not None:
             return self.async_create_entry(title="", data=user_input)
 
         quasar: YandexQuasar = self.hass.data[DOMAIN][self.config_entry.unique_id]
