@@ -26,12 +26,11 @@ class YandexGlagol:
     keep_task: Task | None = None
     update_handler: Callable = None
 
-    waiters: Dict[str, Future] = {}
-
     def __init__(self, session: YandexSession, device: dict):
         self.session = session
         self.device = device
         self.loop = asyncio.get_event_loop()
+        self.waiters: Dict[str, Future] = {}
 
     def debug(self, text: str):
         _LOGGER.debug(f"{self.device['name']} | {text}")
