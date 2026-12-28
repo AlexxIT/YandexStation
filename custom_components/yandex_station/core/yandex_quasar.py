@@ -340,7 +340,7 @@ class YandexQuasar(Dispatcher):
                 for d in resp["devices"]
             ]
 
-        except:
+        except Exception:
             _LOGGER.exception("Load local speakers")
             return None
 

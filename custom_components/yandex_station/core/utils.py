@@ -246,7 +246,7 @@ async def get_media_payload(session: YandexSession, media_id: str) -> dict | Non
                     resp = await r.json()
                     return play_video_by_descriptor("kinopoisk", resp["uuid"])
 
-                except:
+                except Exception:
                     return None
 
             elif k == "bookmate":
@@ -261,7 +261,7 @@ async def get_media_payload(session: YandexSession, media_id: str) -> dict | Non
                         "type": "album",
                         "id": resp["album_id"],
                     }
-                except:
+                except Exception:
                     return None
 
     return None
@@ -354,7 +354,7 @@ async def get_zeroconf_singleton(hass: HomeAssistant):
         from homeassistant.components.zeroconf import async_get_instance
 
         return await async_get_instance(hass)
-    except:
+    except Exception:
         from zeroconf import Zeroconf
 
         return Zeroconf()
@@ -406,7 +406,7 @@ async def get_playlist_uid(
         )
         resp = await r.json()
         return resp["result"]["owner"]["uid"]
-    except:
+    except Exception:
         return None
 
 
@@ -415,7 +415,7 @@ async def get_playlist_by_uuid(session: YandexSession, playlist_uuid: str) -> di
         r = await session.get(f"https://api.music.yandex.net/playlist/{playlist_uuid}")
         resp = await r.json()
         return resp["result"]
-    except:
+    except Exception:
         return None
 
 

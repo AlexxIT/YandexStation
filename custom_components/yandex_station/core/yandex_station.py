@@ -303,7 +303,7 @@ class YandexStationBase(MediaBrowser, RestoreEntity):
         try:
             config, _ = await self.quasar.get_device_config(self.device)
             self.hdmi_audio = config.get("hdmiAudio", False)
-        except:
+        except Exception:
             _LOGGER.warning("Не получается получить настройки HDMI")
             return
 
@@ -335,7 +335,7 @@ class YandexStationBase(MediaBrowser, RestoreEntity):
             else:
                 config.pop("hdmiAudio", None)
             await self.quasar.set_device_config(self.device, config, version)
-        except:
+        except Exception:
             _LOGGER.warning("Не получается изменить настройки HDMI")
             return
 
