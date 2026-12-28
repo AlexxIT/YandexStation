@@ -24,6 +24,7 @@ class YandexGlagol:
 
     next_ping_ts: float = 0
     keep_task: Task | None = None
+    connect_task: Task | None = None
     update_handler: Callable = None
 
     def __init__(self, session: YandexSession, device: dict):
@@ -31,6 +32,7 @@ class YandexGlagol:
         self.device = device
         self.loop = asyncio.get_event_loop()
         self.waiters: Dict[str, Future] = {}
+        self._connection_lock = asyncio.Lock()
 
     def debug(self, text: str):
         _LOGGER.debug(f"{self.device['name']} | {text}")
@@ -62,26 +64,52 @@ class YandexGlagol:
         return resp["token"]
 
     async def start_or_restart(self):
-        # first time
-        if not self.url:
-            self.url = f"wss://{self.device['host']}:{self.device['port']}"
-            _ = asyncio.create_task(self._connect(0))
+        url = f"wss://{self.device['host']}:{self.device['port']}"
+        async with self._connection_lock:
+            if self.connect_task and not self.connect_task.done():
+                if self.url == url:
+                    return
 
-        # check IP change
-        elif self.device["host"] not in self.url:
-            self.debug("Обновление IP-адреса устройства")
-            self.url = f"wss://{self.device['host']}:{self.device['port']}"
-            # force close session
-            if self.ws:
-                await self.ws.close()
+                self.debug("Обновление IP-адреса устройства")
+                await self._stop_connection()
+
+            self.url = url
+            self.connect_task = asyncio.create_task(self._run_forever())
 
     async def stop(self):
         self.debug("Останавливаем локальное подключение")
-        self.url = None
-        if self.ws:
-            await self.ws.close()
+        async with self._connection_lock:
+            await self._stop_connection()
 
-    async def _connect(self, fails: int):
+    async def _stop_connection(self):
+        self.url = None
+        if task := self.connect_task:
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
+            self.connect_task = None
+            self.device_token = None
+
+    async def _run_forever(self):
+        fails = 0
+        try:
+            while self.url:
+                fails = await self._connect(fails)
+                if fails is None:
+                    return
+
+                # возвращаемся в облачный режим
+                self.update_handler(None)
+
+                if fails:
+                    # 0s, 30s, 60s, ... 5 min
+                    delay = 30 * min(fails - 1, 10)
+                    self.debug(f"Таймаут до следующего подключения {delay}")
+                    await asyncio.sleep(delay)
+        except asyncio.CancelledError:
+            self.update_handler(None)
+            raise
+
+    async def _connect(self, fails: int) -> int | None:
         self.debug("Локальное подключение")
 
         fails += 1  # will be reset with first msg from station
@@ -121,33 +149,31 @@ class YandexGlagol:
         except (ClientConnectorError, ConnectionResetError, ServerTimeoutError) as e:
             self.debug(f"Ошибка подключения: {repr(e)}")
 
-        except (asyncio.CancelledError, RuntimeError) as e:
-            # сюда попадаем при остановке HA
-            if isinstance(e, RuntimeError):
-                assert e.args[0] == "Session is closed", repr(e)
-
-            self.debug(f"Останавливаем подключение: {repr(e)}")
-            if self.ws and not self.ws.closed:
-                await self.ws.close()
-            return
+        except RuntimeError as e:
+            if self.session.closed:
+                self.debug(f"Останавливаем подключение: {repr(e)}")
+                return None
+            _LOGGER.error(f"{self.name} => local | {repr(e)}")
 
         except Exception as e:
             _LOGGER.error(f"{self.name} => local | {repr(e)}")
 
-        # возвращаемся в облачный режим
-        self.update_handler(None)
+        finally:
+            if self.keep_task:
+                self.keep_task.cancel()
+                await asyncio.gather(self.keep_task, return_exceptions=True)
+                self.keep_task = None
 
-        # останавливаем попытки
-        if not self.url:
-            return
+            if self.ws:
+                try:
+                    if not self.ws.closed:
+                        await self.ws.close()
+                except Exception as e:
+                    self.debug(f"Ошибка закрытия подключения: {repr(e)}")
+                finally:
+                    self.ws = None
 
-        if fails:
-            # 0s, 30s, 60s, ... 5 min
-            delay = 30 * min(fails - 1, 10)
-            self.debug(f"Таймаут до следующего подключения {delay}")
-            await asyncio.sleep(delay)
-
-        _ = asyncio.create_task(self._connect(fails))
+        return fails
 
     def _handle_response(self, data: dict):
         request_id = data.get("requestId")
@@ -197,7 +223,7 @@ class YandexGlagol:
                     "sentTime": int(round(time.time() * 1000)),
                 }
             )
-        except:
+        except Exception:
             pass
 
     async def send(self, payload: dict) -> Optional[dict]:

@@ -113,3 +113,110 @@ def test_handle_response():
         glagol._handle_response(data)
 
     asyncio.run(test())
+
+
+def test_connection_restart():
+    async def test():
+        device = {"name": "Station", "host": "192.0.2.1", "port": 1961}
+        glagol = YandexGlagol(None, device)
+        glagol.update_handler = lambda data: None
+        urls = []
+        started = asyncio.Event()
+
+        async def connect(fails):
+            urls.append(glagol.url)
+            started.set()
+            await asyncio.Event().wait()
+
+        glagol._connect = connect
+        await glagol.start_or_restart()
+        await started.wait()
+        task = glagol.connect_task
+
+        await glagol.start_or_restart()
+        assert glagol.connect_task is task
+
+        # A change in port alone must restart the connection.
+        started.clear()
+        device["port"] = 1962
+        await glagol.start_or_restart()
+        await started.wait()
+        assert task.done()
+        assert urls == ["wss://192.0.2.1:1961", "wss://192.0.2.1:1962"]
+
+        task = glagol.connect_task
+        await glagol.stop()
+        assert glagol.connect_task is None
+        assert glagol.url is None
+        assert task.done()
+
+    asyncio.run(test())
+
+
+def test_stop_during_backoff():
+    async def test():
+        device = {"name": "Station", "host": "192.0.2.1", "port": 1961}
+        glagol = YandexGlagol(None, device)
+        disconnected = asyncio.Event()
+        glagol.update_handler = lambda data: disconnected.set()
+
+        async def connect(fails):
+            return 2  # 30-second reconnect delay
+
+        glagol._connect = connect
+        await glagol.start_or_restart()
+        await disconnected.wait()
+        task = glagol.connect_task
+
+        await glagol.stop()
+        assert task.done()
+        assert glagol.connect_task is None
+
+    asyncio.run(test())
+
+
+def test_stop_closes_connection():
+    async def test():
+        device = {
+            "name": "Station",
+            "host": "192.0.2.1",
+            "port": 1961,
+            "ping": True,
+        }
+        connected = asyncio.Event()
+
+        class FakeWebSocket:
+            closed = False
+
+            def __aiter__(self):
+                return self
+
+            async def __anext__(self):
+                connected.set()
+                await asyncio.Event().wait()
+
+            async def send_json(self, message):
+                pass
+
+            async def close(self):
+                self.closed = True
+
+        ws = FakeWebSocket()
+
+        async def ws_connect(*args, **kwargs):
+            return ws
+
+        glagol = YandexGlagol(SimpleNamespace(ws_connect=ws_connect), device)
+        glagol.device_token = "token"
+        glagol.update_handler = lambda data: None
+        await glagol.start_or_restart()
+        await connected.wait()
+        keep_task = glagol.keep_task
+
+        await glagol.stop()
+        assert ws.closed
+        assert glagol.ws is None
+        assert keep_task.done()
+        assert glagol.keep_task is None
+
+    asyncio.run(test())
