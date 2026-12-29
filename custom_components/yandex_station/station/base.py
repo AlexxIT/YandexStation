@@ -5,7 +5,6 @@ import re
 from typing import Optional
 
 from homeassistant.components.media_player import (
-    MediaPlayerEntityFeature,
     MediaPlayerState,
     RepeatMode,
 )
@@ -31,6 +30,13 @@ from ..media import commands, playback
 from ..media import source as station_source
 from ..media.browser import MediaBrowser
 from . import dialog, hdmi, settings
+from .const import (
+    BASE_FEATURES,
+    CLOUD_FEATURES,
+    LOCAL_FEATURES,
+    SOUND_MODE1,
+    SOUND_MODE2,
+)
 from . import volume as alice_volume
 from . import state as station_state
 
@@ -39,37 +45,6 @@ _LOGGER = logging.getLogger("custom_components.yandex_station.core.yandex_statio
 
 RE_MUSIC_ID = re.compile(r"^\d+(:\d+)?$")
 
-
-BASE_FEATURES = (
-    MediaPlayerEntityFeature.TURN_OFF
-    | MediaPlayerEntityFeature.VOLUME_SET
-    | MediaPlayerEntityFeature.VOLUME_STEP
-    | MediaPlayerEntityFeature.VOLUME_MUTE
-    | MediaPlayerEntityFeature.PLAY_MEDIA
-    | MediaPlayerEntityFeature.TURN_ON
-    | MediaPlayerEntityFeature.SELECT_SOUND_MODE
-    | MediaPlayerEntityFeature.BROWSE_MEDIA
-)
-
-CLOUD_FEATURES = (
-    BASE_FEATURES
-    | MediaPlayerEntityFeature.PLAY
-    | MediaPlayerEntityFeature.PAUSE
-    | MediaPlayerEntityFeature.PREVIOUS_TRACK
-    | MediaPlayerEntityFeature.NEXT_TRACK
-)
-LOCAL_FEATURES = (
-    BASE_FEATURES
-    | MediaPlayerEntityFeature.PLAY
-    | MediaPlayerEntityFeature.PAUSE
-    | MediaPlayerEntityFeature.STOP
-    | MediaPlayerEntityFeature.SELECT_SOURCE
-    | MediaPlayerEntityFeature.REPEAT_SET
-    | MediaPlayerEntityFeature.SHUFFLE_SET
-)
-
-SOUND_MODE1 = "Произнеси текст"
-SOUND_MODE2 = "Выполни команду"
 
 # noinspection PyAbstractClass
 class YandexStationBase(MediaBrowser, RestoreEntity):
