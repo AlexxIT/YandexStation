@@ -1,8 +1,8 @@
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import HomeAssistant
 
+from ..api.discovery import YandexIOListener
 from ..api.quasar import YandexQuasar
-from ..core.yandex_glagol import YandexIOListener
 from ..station.base import YandexStationBase
 from . import network
 from .const import DATA_SPEAKERS, DOMAIN

@@ -1,5 +1,4 @@
 import asyncio
-import ipaddress
 import json
 import logging
 import time
@@ -8,8 +7,8 @@ from asyncio import Future, Task
 from typing import Callable, Dict, Optional
 
 from aiohttp import ClientConnectorError, ClientWebSocketResponse, ServerTimeoutError
-from zeroconf import ServiceBrowser, ServiceStateChange, Zeroconf
 
+from ..api.discovery import YandexIOListener
 from ..api.session import YandexSession
 
 _LOGGER = logging.getLogger(__name__)
@@ -294,57 +293,6 @@ class YandexGlagol:
                 json.dump(vins, f, ensure_ascii=False, indent=2)
 
         self.prev_msg = data
-
-
-class YandexIOListener:
-    add_handler = None
-    browser = None
-
-    def __init__(self, add_handler: Callable):
-        self.add_handler = add_handler
-
-    def start(self, zeroconf: Zeroconf):
-        self.browser = ServiceBrowser(
-            zeroconf, "_yandexio._tcp.local.", handlers=[self._zeroconf_handler]
-        )
-
-    def stop(self, *args):
-        self.browser.cancel()
-        self.browser.zc.close()
-
-    def _zeroconf_handler(
-        self,
-        zeroconf: Zeroconf,
-        service_type: str,
-        name: str,
-        state_change: ServiceStateChange,
-    ):
-        try:
-            info = zeroconf.get_service_info(service_type, name)
-            if not info:
-                return
-
-            # If device has multiple local addresses - this is may be bug:
-            # https://github.com/AlexxIT/YandexStation/issues/568
-            if len(info.addresses) != 1:
-                return
-
-            properties = {
-                k.decode(): v.decode() if isinstance(v, bytes) else v
-                for k, v in info.properties.items()
-            }
-
-            self.add_handler(
-                {
-                    "device_id": properties["deviceId"],
-                    "platform": properties["platform"],
-                    "host": str(ipaddress.ip_address(info.addresses[0])),
-                    "port": info.port,
-                }
-            )
-
-        except Exception as e:
-            _LOGGER.debug("Can't get zeroconf info", exc_info=e)
 
 
 def debug(data: bytes):
