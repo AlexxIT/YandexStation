@@ -3,39 +3,28 @@ from datetime import timedelta
 
 from homeassistant.components import persistent_notification
 from homeassistant.components.binary_sensor import HomeAssistant  # important for tests
-from homeassistant.components.media_player import (
-    ATTR_MEDIA_CONTENT_ID,
-    ATTR_MEDIA_CONTENT_TYPE,
-    DOMAIN as MEDIA_DOMAIN,
-    SERVICE_PLAY_MEDIA,
-)
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import (
-    ATTR_ENTITY_ID,
-    CONF_DOMAIN,
-)
-from homeassistant.core import ServiceCall
+from homeassistant.const import CONF_DOMAIN
 from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.event import async_track_time_interval
 
+from .api.quasar import YandexQuasar
+from .api.session import YandexSession
+from .hass import hass_utils, network
 from .hass.config import CONFIG_SCHEMA, setup_devices, setup_entry_from_config
 from .hass.const import (
     CONF_CLOUD_UPDATES,
     CONF_LOCAL_UPDATES,
     CONF_PROXY,
     CONF_SSL,
-    CONF_TTS_NAME,
     DATA_CONFIG,
     DATA_SPEAKERS,
     DOMAIN,
 )
-from .api.quasar import YandexQuasar
-from .api.session import YandexSession
 from .hass.discovery import init_local_discovery, register_speakers, unregister_speakers
-from .hass import hass_utils, network
-from .hass import media as hass_media
-from .media import commands, stream
+from .hass.services import init_services
+from .media import stream
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -80,7 +69,7 @@ async def async_setup(hass: HomeAssistant, hass_config: dict):
     if config.get(CONF_LOCAL_UPDATES, True):
         await init_local_discovery(hass)
 
-    await _init_services(hass)
+    await init_services(hass)
     await setup_entry_from_config(hass)
 
     def import_conversation():
@@ -172,77 +161,6 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry):
     unregister_speakers(hass, quasar)
     data.pop(entry.unique_id)
     return True
-
-
-async def _init_services(hass: HomeAssistant):
-    """Init Yandex Station TTS service."""
-    speakers: dict = hass.data[DOMAIN][DATA_SPEAKERS]
-
-    try:
-        # starting from Home Assistant 2023.7
-        from homeassistant.core import ServiceResponse, SupportsResponse
-        from homeassistant.helpers import service
-
-        async def send_command(call: ServiceCall) -> ServiceResponse:
-            try:
-                # from HA 2025.10
-                entity_ids = await service.async_extract_entity_ids(call)
-            except TypeError:
-                # for HA before 2025.10
-                entity_ids = await service.async_extract_entity_ids(hass, call)
-            for speaker in speakers.values():
-                entity: YandexStationBase = speaker.get("entity")
-                if (
-                    not entity
-                    or entity.entity_id not in entity_ids
-                    or not entity.glagol
-                ):
-                    continue
-                data = service.remove_entity_service_fields(call)
-                data.setdefault("command", "sendText")
-                if external := data.get("external"):
-                    data = commands.external_command(**external)
-                return await entity.glagol.send(data)
-            return {"error": "Entity not found"}
-
-        hass.services.async_register(
-            DOMAIN,
-            "send_command",
-            send_command,
-            supports_response=SupportsResponse.OPTIONAL,
-        )
-    except ImportError as e:
-        _LOGGER.warning(repr(e))
-
-    async def yandex_station_say(call: ServiceCall):
-        entity_ids = call.data.get(ATTR_ENTITY_ID) or hass_media.find_station(
-            speakers.values()
-        )
-
-        _LOGGER.debug(f"Yandex say to: {entity_ids}")
-
-        if not entity_ids:
-            _LOGGER.error("Entity_id parameter required")
-            return
-
-        message = call.data.get("message")
-
-        data = {
-            ATTR_MEDIA_CONTENT_ID: message,
-            ATTR_MEDIA_CONTENT_TYPE: "tts",
-            ATTR_ENTITY_ID: entity_ids,
-        }
-
-        if "options" in call.data:
-            data["extra"] = call.data["options"]
-
-        await hass.services.async_call(
-            MEDIA_DOMAIN, SERVICE_PLAY_MEDIA, data, blocking=True
-        )
-
-    config = hass.data[DOMAIN][DATA_CONFIG]
-    service_name = config.get(CONF_TTS_NAME, "yandex_station_say")
-    hass.services.async_register("tts", service_name, yandex_station_say)
 
 
 async def async_remove_config_entry_device(
