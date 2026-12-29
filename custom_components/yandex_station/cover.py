@@ -2,7 +2,7 @@ import logging
 
 from homeassistant.components.cover import CoverEntity, CoverEntityFeature
 
-from .core.device_types import COVER as INCLUDE_TYPES
+from .hass.device_types import COVER as INCLUDE_TYPES
 from .hass.entity import YandexEntity
 from .hass import hass_utils
 

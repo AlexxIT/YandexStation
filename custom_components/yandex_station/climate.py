@@ -8,7 +8,7 @@ from homeassistant.components.climate import (
 )
 from homeassistant.const import MAJOR_VERSION, MINOR_VERSION, UnitOfTemperature
 
-from .core.device_types import CLIMATE as INCLUDE_TYPES
+from .hass.device_types import CLIMATE as INCLUDE_TYPES
 from .hass.entity import YandexEntity
 from .hass import hass_utils, templates
 

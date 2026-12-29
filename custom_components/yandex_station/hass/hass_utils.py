@@ -6,7 +6,7 @@ from homeassistant.const import CONF_INCLUDE
 from homeassistant.core import HomeAssistant
 
 from ..const import DATA_CONFIG, DOMAIN
-from ..core.device_types import (
+from .device_types import (
     CLIMATE,
     COVER,
     HUMIDIFIER,

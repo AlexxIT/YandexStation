@@ -5,7 +5,7 @@ from homeassistant.components.humidifier import (
     HumidifierEntityFeature,
 )
 
-from .core.device_types import HUMIDIFIER as INCLUDE_TYPES
+from .hass.device_types import HUMIDIFIER as INCLUDE_TYPES
 from .hass.entity import YandexEntity
 from .hass import hass_utils, templates
 
