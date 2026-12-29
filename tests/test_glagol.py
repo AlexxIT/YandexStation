@@ -2,7 +2,7 @@ import asyncio
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from custom_components.yandex_station.core.yandex_glagol import YandexGlagol
+from custom_components.yandex_station.api.glagol import YandexGlagol
 
 
 def test_waiters():

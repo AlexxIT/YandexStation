@@ -9,9 +9,9 @@ from homeassistant.helpers.restore_state import (
     RestoredExtraData,
 )
 
+from ..api.glagol import YandexGlagol
 from ..api.quasar import YandexQuasar
 from ..api.quasar_info import QUASAR_INFO
-from ..core.yandex_glagol import YandexGlagol
 from ..hass import frontend
 from ..media import commands
 from ..media.browser import MediaBrowser
