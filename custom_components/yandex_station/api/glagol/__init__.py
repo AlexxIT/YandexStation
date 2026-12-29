@@ -6,9 +6,10 @@ import uuid
 from asyncio import Future, Task
 from typing import Callable, Dict, Optional
 
-from aiohttp import ClientConnectorError, ClientWebSocketResponse, ServerTimeoutError
+from aiohttp import ClientWebSocketResponse
 
 from ..session import YandexSession
+from . import connection
 
 # Keep existing logger configuration.
 _LOGGER = logging.getLogger("custom_components.yandex_station.core.yandex_glagol")
@@ -47,132 +48,22 @@ class YandexGlagol:
         return self.device["name"]
 
     async def get_device_token(self):
-        self.debug("Обновление токена устройства")
-
-        payload = {
-            "device_id": self.device["quasar_info"]["device_id"],
-            "platform": self.device["quasar_info"]["platform"],
-        }
-        r = await self.session.get(
-            "https://quasar.yandex.net/glagol/token", params=payload
-        )
-        # @dext0r: fix bug with wrong content-type
-        resp = json.loads(await r.text())
-        assert resp["status"] == "ok", resp
-
-        return resp["token"]
+        return await connection.get_device_token(self)
 
     async def start_or_restart(self):
-        url = f"wss://{self.device['host']}:{self.device['port']}"
-        async with self._connection_lock:
-            if self.connect_task and not self.connect_task.done():
-                if self.url == url:
-                    return
-
-                self.debug("Обновление IP-адреса устройства")
-                await self._stop_connection()
-
-            self.url = url
-            self.connect_task = asyncio.create_task(self._run_forever())
+        return await connection.start_or_restart(self)
 
     async def stop(self):
-        self.debug("Останавливаем локальное подключение")
-        async with self._connection_lock:
-            await self._stop_connection()
+        return await connection.stop(self)
 
     async def _stop_connection(self):
-        self.url = None
-        if task := self.connect_task:
-            task.cancel()
-            await asyncio.gather(task, return_exceptions=True)
-            self.connect_task = None
-            self.device_token = None
+        return await connection._stop_connection(self)
 
     async def _run_forever(self):
-        fails = 0
-        try:
-            while self.url:
-                fails = await self._connect(fails)
-                if fails is None:
-                    return
-
-                # возвращаемся в облачный режим
-                self.update_handler(None)
-
-                if fails:
-                    # 0s, 30s, 60s, ... 5 min
-                    delay = 30 * min(fails - 1, 10)
-                    self.debug(f"Таймаут до следующего подключения {delay}")
-                    await asyncio.sleep(delay)
-        except asyncio.CancelledError:
-            self.update_handler(None)
-            raise
+        return await connection._run_forever(self)
 
     async def _connect(self, fails: int) -> int | None:
-        self.debug("Локальное подключение")
-
-        fails += 1  # will be reset with first msg from station
-
-        try:
-            if not self.device_token:
-                self.device_token = await self.get_device_token()
-
-            self.ws = await self.session.ws_connect(self.url, heartbeat=55, ssl=False)
-            await self.ping(command="softwareVersion")
-
-            if self.device.get("ping") and (
-                not self.keep_task or self.keep_task.done()
-            ):
-                self.keep_task = self.loop.create_task(self._keep_connection())
-
-            async for msg in self.ws:
-                # Большая станция в режиме idle шлёт статус раз в 5 секунд,
-                # в режиме playing шлёт чаще раза в 1 секунду
-                self.next_ping_ts = time.time() + 3
-
-                if isinstance(msg.data, ServerTimeoutError):
-                    raise msg.data
-
-                data = json.loads(msg.data)
-                fails = 0  # any message - reset fails
-
-                # debug(msg.data)
-
-                self._handle_response(data)
-
-                self.update_handler(data)
-
-            # TODO: find better place
-            self.device_token = None
-
-        except (ClientConnectorError, ConnectionResetError, ServerTimeoutError) as e:
-            self.debug(f"Ошибка подключения: {repr(e)}")
-
-        except RuntimeError as e:
-            if self.session.closed:
-                self.debug(f"Останавливаем подключение: {repr(e)}")
-                return None
-            _LOGGER.error(f"{self.name} => local | {repr(e)}")
-
-        except Exception as e:
-            _LOGGER.error(f"{self.name} => local | {repr(e)}")
-
-        finally:
-            if self.keep_task:
-                self.keep_task.cancel()
-                await asyncio.gather(self.keep_task, return_exceptions=True)
-                self.keep_task = None
-
-            if self.ws:
-                try:
-                    if not self.ws.closed:
-                        await self.ws.close()
-                except Exception as e:
-                    self.debug(f"Ошибка закрытия подключения: {repr(e)}")
-                finally:
-                    self.ws = None
-
-        return fails
+        return await connection._connect(self, fails)
 
     def _handle_response(self, data: dict):
         request_id = data.get("requestId")
@@ -205,11 +96,7 @@ class YandexGlagol:
         future.set_result(result)
 
     async def _keep_connection(self):
-        _LOGGER.debug("Start keep connection task")
-        while not self.ws.closed:
-            await asyncio.sleep(1)
-            if time.time() > self.next_ping_ts:
-                await self.ping()
+        return await connection._keep_connection(self)
 
     async def ping(self, command="ping"):
         # _LOGGER.debug("ping")
