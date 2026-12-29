@@ -2,7 +2,7 @@ import base64
 import json
 import re
 
-from ..core import protobuf
+from ..api import protobuf
 from . import stream
 
 

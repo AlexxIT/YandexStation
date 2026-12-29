@@ -1,4 +1,4 @@
-from custom_components.yandex_station.core import protobuf
+from custom_components.yandex_station.api import protobuf
 
 
 def test_dumps():
