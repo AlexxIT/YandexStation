@@ -1,5 +1,9 @@
 import time
 
+from homeassistant.exceptions import HomeAssistantError
+
+from ..api.quasar_info import is_tv
+
 
 def check_set_alice_volume(station, volume: int):
     # если уже есть активная громкость, или громкость голоса равна текущей
@@ -39,3 +43,42 @@ def process_alice_volume(station, alice_state: str):
 
     if volume:
         station.hass.create_task(station.async_set_volume_level(volume))
+
+
+async def set_volume_level(station, volume: float):
+    # https://github.com/AlexxIT/YandexStation/issues/324
+    if isinstance(volume, str):
+        try:
+            volume = float(volume)
+        except Exception:
+            raise HomeAssistantError(f"Неправильное значение volume: {volume}")
+
+    # fix increasing and decreasing volume by 0.05
+    # https://github.com/AlexxIT/YandexStation/issues/687
+    if 0.04 < abs(volume - station._attr_volume_level) < 0.06:
+        if volume > station._attr_volume_level:
+            volume = station._attr_volume_level + 0.06
+        else:
+            volume = station._attr_volume_level - 0.06
+
+    if volume < 0:
+        volume = 0
+    if volume > 1:
+        volume = 1
+
+    if station.local_state:
+        # у станции округление громкости до десятых
+        await station.glagol.send({"command": "setVolume", "volume": round(volume, 1)})
+
+    else:
+        # на Яндекс ТВ Станция (2023) громкость от 0 до 100
+        # на колонках - от 0 до 10
+        k = 100 if is_tv(station.device) else 10
+        await station.quasar.send(station.device, f"громкость на {round(k * volume)}")
+        if volume > 0:
+            station._attr_is_volume_muted = False
+            station._attr_volume_level = round(volume, 2)
+        else:
+            # don't change volume_level so can back to previous value
+            station._attr_is_volume_muted = True
+        station.async_write_ha_state()

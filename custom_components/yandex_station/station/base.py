@@ -9,7 +9,6 @@ from homeassistant.components.media_player import (
     RepeatMode,
 )
 from homeassistant.core import callback
-from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.restore_state import (
     ExtraStoredData,
     RestoreEntity,
@@ -18,7 +17,7 @@ from homeassistant.helpers.restore_state import (
 from homeassistant.helpers.template import Template
 
 from ..hass.const import DOMAIN
-from ..api.quasar_info import QUASAR_INFO, is_tv
+from ..api.quasar_info import QUASAR_INFO
 from ..core.yandex_glagol import YandexGlagol
 from ..api.quasar import YandexQuasar
 from ..hass import frontend, shopping_list, todo_list
@@ -34,7 +33,7 @@ from .const import (
     SOUND_MODE1,
     SOUND_MODE2,
 )
-from . import volume as alice_volume
+from . import volume as station_volume
 from . import state as station_state
 
 # Keep existing logger configuration.
@@ -153,7 +152,7 @@ class YandexStationBase(MediaBrowser, RestoreEntity):
             self.update_device_info(sw_version)
 
         if self.alice_volume:
-            alice_volume.process_alice_volume(self, state["aliceState"])
+            station_volume.process_alice_volume(self, state["aliceState"])
 
         # default attributes for local mode
         self._attr_assumed_state = False
@@ -229,42 +228,7 @@ class YandexStationBase(MediaBrowser, RestoreEntity):
         await self.async_set_volume_level(volume)
 
     async def async_set_volume_level(self, volume: float):
-        # https://github.com/AlexxIT/YandexStation/issues/324
-        if isinstance(volume, str):
-            try:
-                volume = float(volume)
-            except Exception:
-                raise HomeAssistantError(f"Неправильное значение volume: {volume}")
-
-        # fix increasing and decreasing volume by 0.05
-        # https://github.com/AlexxIT/YandexStation/issues/687
-        if 0.04 < abs(volume - self._attr_volume_level) < 0.06:
-            if volume > self._attr_volume_level:
-                volume = self._attr_volume_level + 0.06
-            else:
-                volume = self._attr_volume_level - 0.06
-
-        if volume < 0:
-            volume = 0
-        if volume > 1:
-            volume = 1
-
-        if self.local_state:
-            # у станции округление громкости до десятых
-            await self.glagol.send({"command": "setVolume", "volume": round(volume, 1)})
-
-        else:
-            # на Яндекс ТВ Станция (2023) громкость от 0 до 100
-            # на колонках - от 0 до 10
-            k = 100 if is_tv(self.device) else 10
-            await self.quasar.send(self.device, f"громкость на {round(k * volume)}")
-            if volume > 0:
-                self._attr_is_volume_muted = False
-                self._attr_volume_level = round(volume, 2)
-            else:
-                # don't change volume_level so can back to previous value
-                self._attr_is_volume_muted = True
-            self.async_write_ha_state()
+        return await station_volume.set_volume_level(self, volume)
 
     async def async_volume_up(self):
         if self.local_state:
@@ -433,7 +397,7 @@ class YandexStationBase(MediaBrowser, RestoreEntity):
 
         elif media_type == "text":
             if extra and extra.get("volume_level") is not None:
-                alice_volume.check_set_alice_volume(self, extra["volume_level"])
+                station_volume.check_set_alice_volume(self, extra["volume_level"])
             payload = commands.update_form(
                 "personal_assistant.scenarios.quasar.iot.repeat_phrase",
                 phrase_to_repeat=media_id,
@@ -444,7 +408,7 @@ class YandexStationBase(MediaBrowser, RestoreEntity):
 
         elif media_type == "dialog":
             if extra and extra.get("volume_level") is not None:
-                alice_volume.check_set_alice_volume(self, extra["volume_level"])
+                station_volume.check_set_alice_volume(self, extra["volume_level"])
             payload = commands.update_form(
                 "personal_assistant.scenarios.repeat_after_me",
                 request=commands.fix_dialog_text(media_id),
