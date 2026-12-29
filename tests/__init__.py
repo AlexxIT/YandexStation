@@ -9,7 +9,7 @@ from custom_components.yandex_station.core.yandex_station import YandexStationBa
 
 class FakeQuasar(YandexQuasar):
     def __init__(self, data: dict = None):
-        super().__init__(None)
+        super().__init__(None, entry_id="test-account")
         self.data = data
 
     async def get_device(self, *args):

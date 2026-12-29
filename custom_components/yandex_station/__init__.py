@@ -165,7 +165,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
             )
             return False
 
-        quasar = YandexQuasar(yandex)
+        quasar = YandexQuasar(yandex, entry.entry_id)
         await quasar.init()
     except Exception as e:
         raise ConfigEntryNotReady from e
