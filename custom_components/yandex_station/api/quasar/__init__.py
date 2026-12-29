@@ -2,13 +2,13 @@ import asyncio
 import logging
 
 from ..quasar_info import has_quasar
-from . import alarms
-from .alarms import ALARM_HEADERS
-from . import updates
-from .updates import Dispatcher
+from ..session import YandexSession
+from . import account, alarms, updates
 from . import devices as device_api
-from .devices import IOT_TYPES, parse_device
 from . import scenarios as scenario_api
+from .account import ACCOUNT_CONFIG, BOOL_CONFIG
+from .alarms import ALARM_HEADERS
+from .devices import IOT_TYPES, parse_device
 from .scenarios import (
     MASK_EN,
     MASK_RU,
@@ -18,10 +18,11 @@ from .scenarios import (
     scenario_speaker_action,
     scenario_speaker_tts,
 )
-from ..session import YandexSession
+from .updates import Dispatcher
 
 # Keep existing logger configuration.
 _LOGGER = logging.getLogger("custom_components.yandex_station.core.yandex_quasar")
+
 
 class YandexQuasar(Dispatcher):
     # all devices
@@ -155,30 +156,7 @@ class YandexQuasar(Dispatcher):
         self.dispatcher.clear()
 
     async def set_account_config(self, key: str, value):
-        kv = ACCOUNT_CONFIG.get(key)
-        assert kv and value in kv["values"], f"{key}={value}"
-
-        if kv.get("api") == "user/settings":
-            # https://iot.quasar.yandex.ru/m/user/settings
-            r = await self.session.post(
-                f"https://iot.quasar.yandex.ru/m/user/settings",
-                json={kv["key"]: kv["values"][value]},
-            )
-
-        else:
-            r = await self.session.get("https://quasar.yandex.ru/get_account_config")
-            resp = await r.json()
-            assert resp["status"] == "ok", resp
-
-            payload: dict = resp["config"]
-            payload[kv["key"]] = kv["values"][value]
-
-            r = await self.session.post(
-                "https://quasar.yandex.ru/set_account_config", json=payload
-            )
-
-        resp = await r.json()
-        assert resp["status"] == "ok", resp
+        return await account.set_account_config(self.session, key, value)
 
     async def get_alarms(self, device: dict):
         return await alarms.get_alarms(self.session, device)
@@ -191,87 +169,3 @@ class YandexQuasar(Dispatcher):
 
     async def cancel_alarms(self, device: dict, alarm_id: str) -> bool:
         return await alarms.cancel_alarms(self.session, device, alarm_id)
-
-
-BOOL_CONFIG = {"да": True, "нет": False}
-ACCOUNT_CONFIG = {
-    "без лишних слов": {
-        "api": "user/settings",
-        "key": "iot",
-        "values": {
-            "да": {"response_reaction_type": "sound"},
-            "нет": {"response_reaction_type": "nlg"},
-        },
-    },
-    "ответить шепотом": {
-        "api": "user/settings",
-        "key": "tts_whisper",
-        "values": BOOL_CONFIG,
-    },
-    "анонсировать треки": {
-        "api": "user/settings",
-        "key": "music",
-        "values": {
-            "да": {"announce_tracks": True},
-            "нет": {"announce_tracks": False},
-        },
-    },
-    "скрывать названия товаров": {
-        "api": "user/settings",
-        "key": "order",
-        "values": {
-            "да": {"hide_item_names": True},
-            "нет": {"hide_item_names": False},
-        },
-    },
-    "звук активации": {"key": "jingle", "values": BOOL_CONFIG},  # /get_account_config
-    "одним устройством": {
-        "key": "smartActivation",  # /get_account_config
-        "values": BOOL_CONFIG,
-    },
-    "понимать детей": {
-        "key": "useBiometryChildScoring",  # /get_account_config
-        "values": BOOL_CONFIG,
-    },
-    "рассказывать о навыках": {
-        "key": "aliceProactivity",  # /get_account_config
-        "values": BOOL_CONFIG,
-    },
-    "адаптивная громкость": {
-        "key": "aliceAdaptiveVolume",  # /get_account_config
-        "values": {
-            "да": {"enabled": True},
-            "нет": {"enabled": False},
-        },
-    },
-    "кроссфейд": {
-        "key": "audio_player",  # /get_account_config
-        "values": {
-            "да": {"crossfadeEnabled": True},
-            "нет": {"crossfadeEnabled": False},
-        },
-    },
-    "взрослый голос": {
-        "key": "contentAccess",  # /get_account_config
-        "values": {
-            "умеренный": "medium",
-            "семейный": "children",
-            "безопасный": "safe",
-            "без ограничений": "without",
-        },
-    },
-    "детский голос": {
-        "key": "childContentAccess",  # /get_account_config
-        "values": {
-            "безопасный": "safe",
-            "семейный": "children",
-        },
-    },
-    "имя": {
-        "key": "spotter",  # /get_account_config
-        "values": {
-            "алиса": "alisa",
-            "яндекс": "yandex",
-        },
-    },
-}
