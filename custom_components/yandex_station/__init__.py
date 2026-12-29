@@ -67,6 +67,7 @@ PLATFORMS = [
     "water_heater",
 ]
 
+CONF_HOUSEHOLD = "household"
 CONF_TTS_NAME = "tts_service_name"
 CONF_DEBUG = "debug"
 CONF_RECOGNITION_LANG = "recognition_lang"
@@ -84,6 +85,7 @@ CONFIG_SCHEMA = vol.Schema(
                 vol.Optional(CONF_PASSWORD): cv.string,
                 vol.Optional(CONF_TOKEN): cv.string,
                 vol.Optional(CONF_TTS_NAME): cv.string,
+                vol.Optional(CONF_HOUSEHOLD): vol.All(cv.string, vol.Length(min=1)),
                 vol.Optional(CONF_INCLUDE): cv.ensure_list,
                 vol.Optional(CONF_DEVICES): {
                     cv.string: vol.Schema(
@@ -165,7 +167,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
             )
             return False
 
-        quasar = YandexQuasar(yandex)
+        config = hass.data[DOMAIN][DATA_CONFIG]
+        quasar = YandexQuasar(yandex, config.get(CONF_HOUSEHOLD))
         await quasar.init()
     except Exception as e:
         raise ConfigEntryNotReady from e
@@ -185,7 +188,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
 
     await _setup_devices(hass, quasar)
 
-    config = hass.data[DOMAIN][DATA_CONFIG]
     if config.get(CONF_CLOUD_UPDATES, True):
         quasar.start()
 
