@@ -2,6 +2,8 @@ import asyncio
 import logging
 
 from ..quasar_info import has_quasar
+from . import alarms
+from .alarms import ALARM_HEADERS
 from . import updates
 from .updates import Dispatcher
 from . import devices as device_api
@@ -179,54 +181,16 @@ class YandexQuasar(Dispatcher):
         assert resp["status"] == "ok", resp
 
     async def get_alarms(self, device: dict):
-        r = await self.session.post(
-            "https://rpc.alice.yandex.ru/gproxy/get_alarms",
-            json={"device_ids": [device["quasar_info"]["device_id"]]},
-            headers=ALARM_HEADERS,
-        )
-        resp = await r.json()
-        return resp["alarms"]
+        return await alarms.get_alarms(self.session, device)
 
     async def create_alarm(self, device: dict, alarm: dict) -> bool:
-        alarm = {**alarm, "device_id": device["quasar_info"]["device_id"]}
-        async with await self.session.post(
-            "https://rpc.alice.yandex.ru/gproxy/create_alarm",
-            json={"alarm": alarm, "device_type": device["type"]},
-            headers=ALARM_HEADERS,
-        ) as resp:
-            return resp.ok
+        return await alarms.create_alarm(self.session, device, alarm)
 
     async def change_alarm(self, device: dict, alarm: dict) -> bool:
-        alarm = {**alarm, "device_id": device["quasar_info"]["device_id"]}
-        async with await self.session.post(
-            "https://rpc.alice.yandex.ru/gproxy/change_alarm",
-            json={"alarm": alarm, "device_type": device["type"]},
-            headers=ALARM_HEADERS,
-        ) as resp:
-            return resp.ok
+        return await alarms.change_alarm(self.session, device, alarm)
 
     async def cancel_alarms(self, device: dict, alarm_id: str) -> bool:
-        async with await self.session.post(
-            "https://rpc.alice.yandex.ru/gproxy/cancel_alarms",
-            json={
-                "device_alarm_ids": [
-                    {
-                        "alarm_id": alarm_id,
-                        "device_id": device["quasar_info"]["device_id"],
-                    }
-                ],
-            },
-            headers=ALARM_HEADERS,
-        ) as resp:
-            return resp.ok
-
-
-ALARM_HEADERS = {
-    "accept": "application/json",
-    "origin": "https://yandex.ru",
-    "x-ya-app-type": "iot-app",
-    "x-ya-application": '{"app_id":"unknown","uuid":"unknown","lang":"ru"}',
-}
+        return await alarms.cancel_alarms(self.session, device, alarm_id)
 
 
 BOOL_CONFIG = {"да": True, "нет": False}
