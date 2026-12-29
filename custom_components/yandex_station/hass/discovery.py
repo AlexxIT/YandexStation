@@ -69,6 +69,5 @@ async def get_zeroconf_singleton(hass: HomeAssistant):
 
         return await async_get_instance(hass)
     except Exception:
-        from zeroconf import Zeroconf
-
-        return Zeroconf()
+        # The listener creates and owns its fallback instance.
+        return None

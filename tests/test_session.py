@@ -1,6 +1,6 @@
 import asyncio
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import MagicMock, Mock
 
 from custom_components.yandex_station.api.session import YandexSession
 
@@ -148,6 +148,8 @@ def test_qr_login_flow():
         session._get = AsyncMock(return_value=SimpleNamespace(
             ok=True, status=200, text=AsyncMock(return_value='__CSRF__ = "csrf"')
         ))
+        response = MagicMock(ok=True, status=200)
+        response.__aenter__.return_value = response
         session._post = AsyncMock(side_effect=[
             SimpleNamespace(ok=True, status=200, json=AsyncMock(return_value={
                 "track_id": "track"
@@ -161,7 +163,7 @@ def test_qr_login_flow():
             SimpleNamespace(ok=True, status=200, json=AsyncMock(return_value={
                 "state": "otp_auth_finished", "trackId": "finished"
             })),
-            SimpleNamespace(ok=True, status=200),
+            response,
         ])
         result = LoginResponse({"status": "ok", "x_token": "token"})
         session.login_cookies = AsyncMock(return_value=result)
@@ -173,6 +175,7 @@ def test_qr_login_flow():
         session.login_cookies.assert_not_awaited()
 
         assert await session.login_qr() is result
+        response.__aexit__.assert_awaited_once()
         session.login_cookies.assert_awaited_once_with()
         session._post.assert_awaited_with(
             "https://passport.yandex.ru/pwl-yandex/api/passport/sessions/get_session",
@@ -289,5 +292,38 @@ def test_request_transport_options():
         )
         await session.ws_connect("wss://updates", ssl=True)
         client.ws_connect.assert_awaited_with("wss://updates", ssl=True)
+
+    asyncio.run(test())
+
+def test_login_token_releases_redirect_response():
+    from unittest.mock import AsyncMock
+
+    async def test():
+        session = YandexSession(SimpleNamespace(cookie_jar=SimpleNamespace()))
+        session._post = AsyncMock(return_value=SimpleNamespace(
+            json=AsyncMock(return_value={
+                "status": "ok",
+                "passport_host": "https://example.test",
+                "track_id": "track",
+            }),
+        ))
+        for location in ("/auth/finish", None):
+            response = MagicMock(headers={"Location": location}, read=AsyncMock())
+            response.__aenter__.return_value = response
+            session._get = AsyncMock(return_value=response)
+
+            if location:
+                assert await session.login_token("token")
+                response.read.assert_not_awaited()
+            else:
+                try:
+                    await session.login_token("token")
+                except AssertionError:
+                    pass
+                else:
+                    raise AssertionError("Invalid redirect accepted")
+                response.read.assert_awaited_once()
+
+            response.__aexit__.assert_awaited_once()
 
     asyncio.run(test())

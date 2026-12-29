@@ -56,4 +56,22 @@ def test_discovery_browser_lifecycle():
 
         listener.stop()
         browser.return_value.cancel.assert_called_once()
-        browser.return_value.zc.close.assert_called_once()
+        browser.return_value.zc.close.assert_not_called()
+
+def test_discovery_owns_fallback():
+    listener = YandexIOListener(Mock())
+    with (
+        patch("custom_components.yandex_station.api.glagol.Zeroconf") as zeroconf,
+        patch("custom_components.yandex_station.api.glagol.ServiceBrowser") as browser,
+    ):
+        listener.start()
+        browser.assert_called_once_with(
+            zeroconf.return_value, "_yandexio._tcp.local.",
+            handlers=[listener._zeroconf_handler],
+        )
+        browser.return_value.zc = zeroconf.return_value
+
+        listener.stop()
+        listener.stop()
+        browser.return_value.cancel.assert_called_once()
+        zeroconf.return_value.close.assert_called_once()

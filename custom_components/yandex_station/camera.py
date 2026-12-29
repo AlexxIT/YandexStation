@@ -127,13 +127,29 @@ class YandexLyrics(Camera):
             self.stream_clients += 1
 
             while True:
+                entity = self.device.get("entity")
+                content_id = getattr(entity, "media_content_id", None)
+
                 lyrics = await self.get_lyrics()
+                if (
+                    self.device.get("entity") is not entity
+                    or getattr(entity, "media_content_id", None) != content_id
+                ):
+                    continue
+
                 if lyrics and await self.handle_lyrics(
                     response, lyrics, self.lyrics_content_id
                 ):
                     continue
 
-                cover = await self.get_cover() or draw_none()
+                cover = await self.get_cover()
+                if (
+                    self.device.get("entity") is not entity
+                    or getattr(entity, "media_content_id", None) != content_id
+                ):
+                    continue
+
+                cover = cover or draw_none()
                 if lyrics:
                     # Retry lyrics when the playback position becomes available.
                     await write_to_mjpeg_stream(response, cover)
@@ -233,17 +249,25 @@ class YandexLyrics(Camera):
         if not entity:
             return None
 
-        if self.cover_content_id != entity.media_content_id:
+        content_id = entity.media_content_id
+        if self.cover_content_id != content_id:
             if entity.media_image_url:
+                title, artist = entity.media_title, entity.media_artist
                 session = async_get_clientsession(self.hass)
                 async with session.get(entity.media_image_url, timeout=15) as r:
                     image = await r.read()
 
-                self.cover = draw_cover(entity.media_title, entity.media_artist, image)
+                if (
+                    self.device.get("entity") is not entity
+                    or entity.media_content_id != content_id
+                ):
+                    return None
+
+                self.cover = draw_cover(title, artist, image)
             else:
                 self.cover = None
 
-            self.cover_content_id = entity.media_content_id
+            self.cover_content_id = content_id
 
         return self.cover
 
@@ -255,15 +279,21 @@ class YandexLyrics(Camera):
         if not entity:
             return None
 
-        if self.lyrics_content_id != entity.media_content_id:
+        content_id = entity.media_content_id
+        if self.lyrics_content_id != content_id:
             if entity.media_content_type == MediaType.MUSIC:
-                self.lyrics = await get_lyrics(
-                    self.quasar.session, entity.media_content_id
-                )
+                lyrics = await get_lyrics(self.quasar.session, content_id)
+                if (
+                    self.device.get("entity") is not entity
+                    or entity.media_content_id != content_id
+                ):
+                    return None
+
+                self.lyrics = lyrics
             else:
                 self.lyrics = None
 
-            self.lyrics_content_id = entity.media_content_id
+            self.lyrics_content_id = content_id
 
         return self.lyrics
 

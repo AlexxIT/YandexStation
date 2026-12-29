@@ -288,18 +288,33 @@ def debug(data: bytes):
 class YandexIOListener:
     add_handler = None
     browser = None
+    owns_zeroconf = False
 
     def __init__(self, add_handler: Callable):
         self.add_handler = add_handler
 
-    def start(self, zeroconf: Zeroconf):
-        self.browser = ServiceBrowser(
-            zeroconf, "_yandexio._tcp.local.", handlers=[self._zeroconf_handler]
-        )
+    def start(self, zeroconf: Zeroconf | None = None):
+        self.owns_zeroconf = zeroconf is None
+        if self.owns_zeroconf:
+            zeroconf = Zeroconf()
+
+        try:
+            self.browser = ServiceBrowser(
+                zeroconf, "_yandexio._tcp.local.", handlers=[self._zeroconf_handler]
+            )
+        except BaseException:
+            if self.owns_zeroconf:
+                zeroconf.close()
+            raise
 
     def stop(self, *args):
-        self.browser.cancel()
-        self.browser.zc.close()
+        if browser := self.browser:
+            self.browser = None
+            try:
+                browser.cancel()
+            finally:
+                if self.owns_zeroconf:
+                    browser.zc.close()
 
     def _zeroconf_handler(
         self,

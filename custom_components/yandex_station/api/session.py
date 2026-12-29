@@ -153,12 +153,12 @@ class YandexSession(BasicSession):
         if resp.get("state") != "otp_auth_finished":
             return LoginResponse({})
 
-        r = await self._post(
+        async with await self._post(
             "https://passport.yandex.ru/pwl-yandex/api/passport/sessions/get_session",
             data={"track_id": resp["trackId"]},
             headers=self.auth_headers,
-        )
-        assert r.ok, r.status
+        ) as r:
+            assert r.ok, r.status
 
         return await self.login_cookies()
 
@@ -230,11 +230,11 @@ class YandexSession(BasicSession):
 
         host = resp["passport_host"]
         payload = {"track_id": resp["track_id"]}
-        r = await self._get(
+        async with await self._get(
             f"{host}/auth/session/", params=payload, allow_redirects=False
-        )
-        location = r.headers.get("Location")
-        assert location and "/auth/finish" in location, await r.read()
+        ) as r:
+            location = r.headers.get("Location")
+            assert location and "/auth/finish" in location, await r.read()
 
         return True
 

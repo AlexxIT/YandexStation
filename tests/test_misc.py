@@ -1,8 +1,11 @@
+import asyncio
 from datetime import datetime
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock, Mock, patch
 
 from homeassistant.components import media_source
 
-from custom_components.yandex_station.media import browser, commands
+from custom_components.yandex_station.media import browser, commands, stream
 from custom_components.yandex_station.media.stream import get_ext
 from custom_components.yandex_station.hass.shopping_list import RE_SHOPPING
 
@@ -56,3 +59,102 @@ def test_ext():
 
     ext = get_ext("https://listen10.myradio24.com/atmo")
     assert ext is None
+
+def test_stream_upstream_errors():
+    async def test():
+        request = SimpleNamespace(headers={})
+        view = SimpleNamespace(
+            get_url=lambda url: url,
+            session=SimpleNamespace(
+                get=Mock(side_effect=OSError),
+                head=Mock(side_effect=TimeoutError),
+            ),
+        )
+
+        with (
+            patch.object(
+                stream.jwt, "decode", return_value={"url": "https://example.test"}
+            ),
+            patch.object(stream, "get_hls", new=AsyncMock(side_effect=TimeoutError)),
+        ):
+            for method, ext, status in (
+                (stream.StreamView.get, "m3u8", 504),
+                (stream.StreamView.get, "mp3", 502),
+                (stream.StreamView.head, "mp3", 504),
+                (stream.StreamView.get, "unknown", 404),
+            ):
+                assert (await method(view, request, "token", ext)).status == status
+
+    asyncio.run(test())
+
+
+def test_stream_error_after_headers():
+    async def test():
+        upstream = MagicMock(status=200, headers={})
+        upstream.__aenter__.return_value = upstream
+        upstream.content.readany = AsyncMock(side_effect=[b"data", TimeoutError])
+        view = SimpleNamespace(
+            get_url=lambda url: url,
+            session=SimpleNamespace(get=Mock(return_value=upstream)),
+        )
+        response = SimpleNamespace(
+            force_close=Mock(), prepare=AsyncMock(), write=AsyncMock(), prepared=True
+        )
+
+        with (
+            patch.object(
+                stream.jwt, "decode", return_value={"url": "https://example.test"}
+            ),
+            patch.object(stream.web, "StreamResponse", return_value=response),
+        ):
+            result = await stream.StreamView.get(
+                view, SimpleNamespace(headers={}), "token", "mp3"
+            )
+
+        assert result is response
+        response.prepare.assert_awaited_once()
+        response.write.assert_awaited_once_with(b"data")
+        upstream.__aexit__.assert_awaited_once()
+
+    asyncio.run(test())
+
+def test_stream_hls_error_releases_response():
+    async def test():
+        upstream = MagicMock(raise_for_status=Mock(side_effect=OSError))
+        upstream.__aenter__.return_value = upstream
+        session = SimpleNamespace(get=Mock(return_value=upstream))
+        view = SimpleNamespace(get_url=lambda url: url, session=session)
+
+        with patch.object(
+            stream.jwt, "decode", return_value={"url": "https://example.test"}
+        ):
+            response = await stream.StreamView.get(
+                view, SimpleNamespace(headers={}), "token", "m3u8"
+            )
+
+        assert response.status == 502
+        upstream.text.assert_not_called()
+        upstream.__aexit__.assert_awaited_once()
+
+    asyncio.run(test())
+
+
+def test_stream_cancellation():
+    async def test():
+        view = SimpleNamespace(
+            get_url=lambda url: url,
+            session=SimpleNamespace(get=Mock(side_effect=asyncio.CancelledError)),
+        )
+        with patch.object(
+            stream.jwt, "decode", return_value={"url": "https://example.test"}
+        ):
+            try:
+                await stream.StreamView.get(
+                    view, SimpleNamespace(headers={}), "token", "mp3"
+                )
+            except asyncio.CancelledError:
+                pass
+            else:
+                raise AssertionError("Cancellation swallowed")
+
+    asyncio.run(test())

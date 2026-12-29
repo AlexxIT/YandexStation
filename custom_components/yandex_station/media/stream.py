@@ -5,7 +5,7 @@ import time
 from urllib.parse import urljoin, urlparse
 
 import jwt
-from aiohttp import ClientError, ClientSession, ClientTimeout, hdrs, web
+from aiohttp import ClientSession, ClientTimeout, hdrs, web
 from homeassistant.components.http import HomeAssistantView
 from homeassistant.components.media_player import async_process_play_media_url
 from homeassistant.core import HomeAssistant
@@ -57,6 +57,7 @@ def get_url(url: str, ext: str = None, expires: int = 3600) -> str:
 
 async def get_hls(session: ClientSession, url: str) -> str:
     async with session.get(url) as r:
+        r.raise_for_status()
         lines = (await r.text()).splitlines()
         for i, item in enumerate(lines):
             item = item.strip()
@@ -133,15 +134,23 @@ class StreamView(HomeAssistantView):
         except jwt.InvalidTokenError:
             return web.HTTPNotFound()
 
+        if ext not in MIME_TYPES:
+            return web.HTTPNotFound()
+
         _LOGGER.debug(f"Stream.{ext} HEAD {data}")
 
-        url = self.get_url(data["url"])
-
-        headers = copy_headers(request.headers, REQUEST_HEADERS)
-        async with self.session.head(url, headers=headers) as r:
-            headers = copy_headers(r.headers, RESPONSE_HEADERS)
-            headers[hdrs.CONTENT_TYPE] = MIME_TYPES[ext]
-            return web.Response(status=r.status, headers=headers)
+        try:
+            url = self.get_url(data["url"])
+            headers = copy_headers(request.headers, REQUEST_HEADERS)
+            async with self.session.head(url, headers=headers) as r:
+                headers = copy_headers(r.headers, RESPONSE_HEADERS)
+                headers[hdrs.CONTENT_TYPE] = MIME_TYPES[ext]
+                return web.Response(status=r.status, headers=headers)
+        except TimeoutError:
+            return web.HTTPGatewayTimeout()
+        except Exception as e:
+            _LOGGER.debug(f"Streaming HEAD error: {repr(e)}")
+            return web.HTTPBadGateway()
 
     async def get(self, request: web.Request, token: str, ext: str):
         try:
@@ -149,11 +158,14 @@ class StreamView(HomeAssistantView):
         except jwt.InvalidTokenError:
             return web.HTTPNotFound()
 
+        if ext not in MIME_TYPES:
+            return web.HTTPNotFound()
+
         _LOGGER.debug(f"Stream.{ext} GET {data}")
 
-        url = self.get_url(data["url"])
-
+        response = None
         try:
+            url = self.get_url(data["url"])
             if ext == "m3u8":
                 body = await get_hls(self.session, url)
                 return web.Response(
@@ -181,14 +193,15 @@ class StreamView(HomeAssistantView):
 
                 await response.prepare(request)
 
-                try:
-                    while data := await r.content.readany():
-                        await response.write(data)
-                except ClientError as e:
-                    _LOGGER.debug(f"Streaming client error: {repr(e)}")
-                except TimeoutError as e:
-                    _LOGGER.debug(f"Streaming timeout: {repr(e)}")
+                while data := await r.content.readany():
+                    await response.write(data)
 
                 return response
-        except Exception:
-            pass
+        except Exception as e:
+            _LOGGER.debug(f"Streaming error: {repr(e)}")
+            if response is not None and response.prepared:
+                # The headers have already been sent; do not send another response.
+                return response
+            if isinstance(e, TimeoutError):
+                return web.HTTPGatewayTimeout()
+            return web.HTTPBadGateway()

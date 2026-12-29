@@ -258,3 +258,98 @@ def test_snapshot_releases_response_on_error():
         response.__aexit__.assert_awaited_once()
 
     asyncio.run(test())
+
+def test_lyrics_track_changes_during_request():
+    async def test():
+        entity = SimpleNamespace(
+            media_content_id="first", media_content_type=MediaType.MUSIC
+        )
+        cam = make_camera(entity)
+
+        async def fetch(session, content_id):
+            if content_id == "first":
+                # A second client fetched the new track before the first finished.
+                entity.media_content_id = "second"
+                assert await cam.get_lyrics() == "second lyrics"
+            return f"{content_id} lyrics"
+
+        with patch.object(camera, "get_lyrics", side_effect=fetch) as get:
+            assert await cam.get_lyrics() is None
+            assert await cam.get_lyrics() == "second lyrics"
+            assert get.await_count == 2
+
+        assert cam.lyrics_content_id == "second"
+
+    asyncio.run(test())
+
+
+def test_cover_track_changes_during_request():
+    async def test():
+        entity = SimpleNamespace(
+            media_content_id="first",
+            media_image_url="https://example.test/first.jpg",
+            media_title="First",
+            media_artist="Artist",
+        )
+        cam = make_camera(entity)
+
+        async def read():
+            entity.media_content_id = "second"
+            entity.media_image_url = "https://example.test/second.jpg"
+            entity.media_title = "Second"
+            return b"first image"
+
+        first = MagicMock(read=AsyncMock(side_effect=read))
+        second = MagicMock(read=AsyncMock(return_value=b"second image"))
+        first.__aenter__.return_value = first
+        second.__aenter__.return_value = second
+        session = SimpleNamespace(get=Mock(side_effect=(first, second)))
+
+        with (
+            patch.object(camera, "async_get_clientsession", return_value=session),
+            patch.object(camera, "draw_cover", return_value=b"second cover") as draw,
+        ):
+            assert await cam.get_cover() is None
+            draw.assert_not_called()
+            assert await cam.get_cover() == b"second cover"
+            assert await cam.get_cover() == b"second cover"
+            draw.assert_called_once_with("Second", "Artist", b"second image")
+
+        assert cam.cover_content_id == "second"
+        assert session.get.call_count == 2
+        first.__aexit__.assert_awaited_once()
+
+    asyncio.run(test())
+
+
+def test_stream_retries_lyrics_after_track_change():
+    async def test():
+        entity = SimpleNamespace(
+            media_content_id="first", media_content_type=MediaType.MUSIC
+        )
+        cam = make_camera(entity)
+        cam._async_write_ha_state = Mock()
+        response = SimpleNamespace(prepare=AsyncMock())
+        cam.get_cover = AsyncMock()
+        cam.handle_lyrics = AsyncMock(side_effect=asyncio.CancelledError)
+
+        async def fetch(session, content_id):
+            if content_id == "first":
+                entity.media_content_id = "second"
+            return f"{content_id} lyrics"
+
+        with (
+            patch.object(camera, "get_lyrics", side_effect=fetch),
+            patch.object(camera.web, "StreamResponse", return_value=response),
+        ):
+            try:
+                await cam.handle_async_mjpeg_stream(object())
+            except asyncio.CancelledError:
+                pass
+            else:
+                raise AssertionError("Cancellation swallowed")
+
+        cam.get_cover.assert_not_awaited()
+        cam.handle_lyrics.assert_awaited_once_with(response, "second lyrics", "second")
+
+    asyncio.run(test())
