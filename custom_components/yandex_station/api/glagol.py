@@ -1,0 +1,128 @@
+"""Local Glagol transport and token exchange."""
+
+import asyncio
+import json
+import logging
+import time
+import uuid
+
+from aiohttp import WSMsgType
+
+_LOGGER = logging.getLogger(__name__)
+_TOKENS = {}
+_TOKEN_TTL = 24 * 60 * 60
+
+
+class YandexGlagol:
+    def __init__(self, session, device_id, platform, update):
+        self.session = session
+        self.device_id = device_id
+        self.platform = platform
+        self.update = update
+        self.ws = None
+        self.waiters = {}
+
+    async def device_token(self):
+        token = await self.session.get_iot_token()
+
+        raw = await self.session.request(
+            "GET",
+            "https://quasar.yandex.net/glagol/token",
+            params={"device_id": self.device_id, "platform": self.platform},
+            auth=f"OAuth {token}",
+            raw=True,
+        )
+
+        data = json.loads(raw)
+        if data.get("status") == "ok" and data.get("token"):
+            return data["token"]
+
+        raise RuntimeError("Glagol token rejected")
+
+    async def run(self, host, port):
+        delay = 5
+        while True:
+            try:
+                async with self.session.session.ws_connect(
+                    f"wss://{host}:{port}", ssl=False, heartbeat=30
+                ) as self.ws:
+                    await self._write({"command": "softwareVersion"})
+                    while True:
+                        try:
+                            msg = await self.ws.receive(timeout=10)
+                        except asyncio.TimeoutError:
+                            await self._write({"command": "ping"})
+                            msg = await self.ws.receive(timeout=10)
+
+                        if msg.type != WSMsgType.TEXT:
+                            _LOGGER.debug("Glagol %s: %r", self.device_id, msg)
+
+                            if msg.type == WSMsgType.CLOSE and msg.data == 4000:
+                                _TOKENS.pop(self.device_id, None)
+
+                            break
+
+                        data = json.loads(msg.data)
+
+                        future = self.waiters.get(data.get("requestId"))
+                        if future and not future.done() and "status" in data:
+                            future.set_result(data)
+
+                        if isinstance(data.get("state"), dict):
+                            delay = 5
+                            self.update(data["state"])
+
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:
+                _LOGGER.debug("Glagol %s: %r", self.device_id, exc, exc_info=True)
+            finally:
+                self.ws = None
+                for future in self.waiters.values():
+                    if not future.done():
+                        future.set_result(None)
+                self.update(None)
+
+            await asyncio.sleep(delay)
+            delay = min(delay * 2, 300)
+
+    async def _write(self, payload, request_id=None):
+        if self.ws is None or self.ws.closed:
+            raise RuntimeError("Station disconnected")
+
+        token, expires = _TOKENS.get(self.device_id, (None, 0))
+        if token is None or time.monotonic() >= expires:
+            token = await self.device_token()
+            _TOKENS[self.device_id] = (token, time.monotonic() + _TOKEN_TTL)
+
+        if self.ws is None or self.ws.closed:
+            raise RuntimeError("Station disconnected")
+
+        await self.ws.send_json(
+            {
+                "conversationToken": token,
+                "id": request_id or str(uuid.uuid4()),
+                "payload": payload,
+                "sentTime": int(time.time() * 1000),
+            }
+        )
+
+    async def send(self, payload):
+        request_id = str(uuid.uuid4())
+        future = asyncio.get_running_loop().create_future()
+        self.waiters[request_id] = future
+        try:
+            await self._write(payload, request_id)
+            result = await asyncio.wait_for(future, 5)
+            if result is None:
+                raise RuntimeError("Station disconnected")
+
+            _LOGGER.debug(
+                "Glagol command %s: status=%r",
+                payload["command"],
+                result.get("status"),
+            )
+
+            return result
+        finally:
+            self.waiters.pop(request_id, None)

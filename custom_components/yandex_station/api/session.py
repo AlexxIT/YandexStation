@@ -1,5 +1,6 @@
 """Authentication requests independent of Home Assistant."""
 
+import asyncio
 import logging
 import re
 
@@ -13,12 +14,46 @@ class InvalidAuth(Exception):
 
 
 class YandexSession:
-    def __init__(self, session: ClientSession):
+    def __init__(
+        self, session: ClientSession, x_token=None, iot_token=None, save_token=None
+    ):
         self.session = session
         # Passport cookies must be sent without additional quoting.
         session.cookie_jar._quote_cookie = False
         self.headers = {}
         self.track = {}
+        self.x_token = x_token
+        self.iot_token = iot_token
+        self.save_token = save_token
+        self.token_lock = asyncio.Lock()
+
+    async def get_iot_token(self):
+        async with self.token_lock:
+            if self.iot_token:
+                return self.iot_token
+
+            if not self.x_token:
+                raise InvalidAuth("IoT token missing")
+
+            result = await self.request(
+                "POST",
+                "https://oauth.mobile.yandex.net/1/token",
+                data={
+                    "client_id": "23cabbbdc6cd418abb4b39c32c41195d",
+                    "client_secret": "53bc75238f0c4d08a118e51fe9203300",
+                    "grant_type": "x-token",
+                    "access_token": self.x_token,
+                },
+            )
+
+            if not (token := result.get("access_token")):
+                raise InvalidAuth("IoT token exchange failed")
+
+            if self.save_token:
+                self.save_token(token)
+
+            self.iot_token = token
+            return token
 
     async def request(self, method, url, *, auth=None, raw=False, **kwargs):
         headers = dict(kwargs.pop("headers", {}))

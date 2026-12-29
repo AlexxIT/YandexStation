@@ -1,0 +1,79 @@
+"""Shared local discovery of Yandex Stations."""
+
+from homeassistant.components import zeroconf
+from homeassistant.const import EVENT_HOMEASSISTANT_STOP
+from zeroconf import ServiceStateChange
+from zeroconf.asyncio import AsyncServiceBrowser, AsyncServiceInfo
+
+SERVICE_TYPE = "_yandexio._tcp.local."
+
+
+class StationDiscovery:
+    def __init__(self, hass):
+        self.hass = hass
+        self.stations = {}
+        self.listeners = []
+        self.tasks = set()
+        self.browser = None
+        self.stopped = False
+
+    async def async_start(self):
+        aiozc = await zeroconf.async_get_async_instance(self.hass)
+        self.browser = AsyncServiceBrowser(
+            aiozc.zeroconf, SERVICE_TYPE, handlers=[self.service_changed]
+        )
+        self.hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, self.async_stop)
+
+    def subscribe(self, listener):
+        self.listeners.append(listener)
+
+        for station in self.stations.values():
+            listener(station)
+
+        def unsubscribe():
+            self.listeners.remove(listener)
+
+        return unsubscribe
+
+    def service_changed(self, zeroconf, service_type, name, state_change):
+        if self.stopped or state_change == ServiceStateChange.Removed:
+            return
+
+        task = self.hass.async_create_task(self.resolve(zeroconf, service_type, name))
+        self.tasks.add(task)
+        task.add_done_callback(self.tasks.discard)
+
+    async def resolve(self, zeroconf, service_type, name):
+        info = AsyncServiceInfo(service_type, name)
+
+        if not await info.async_request(zeroconf, 3000) or self.stopped:
+            return
+
+        properties = info.decoded_properties
+        device_id = properties.get("deviceId")
+        platform = properties.get("platform")
+        addresses = info.parsed_addresses()
+        host = next((address for address in addresses if ":" not in address), None)
+
+        if not device_id or not platform or not host or not info.port:
+            return
+
+        station = {
+            "device_id": device_id,
+            "platform": platform,
+            "host": host,
+            "port": info.port,
+        }
+        self.stations[device_id] = station
+
+        for listener in tuple(self.listeners):
+            listener(station)
+
+    async def async_stop(self, event):
+        self.stopped = True
+
+        for task in tuple(self.tasks):
+            task.cancel()
+
+        await self.browser.async_cancel()
+        self.listeners.clear()
