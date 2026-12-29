@@ -160,7 +160,7 @@ def test_device_actions_payload():
 
 
 def test_speaker_scenario_payloads():
-    from custom_components.yandex_station.api.quasar import (
+    from custom_components.yandex_station.api.quasar.scenarios import (
         scenario_speaker_action,
         scenario_speaker_tts,
     )

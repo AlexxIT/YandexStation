@@ -6,6 +6,16 @@ from datetime import datetime
 from aiohttp import WSMsgType
 
 from ..quasar_info import has_quasar
+from . import scenarios as scenario_api
+from .scenarios import (
+    MASK_EN,
+    MASK_RU,
+    encode,
+    parse_scenario,
+    parse_trigger,
+    scenario_speaker_action,
+    scenario_speaker_tts,
+)
 from ..session import YandexSession
 
 # Keep existing logger configuration.
@@ -56,41 +66,6 @@ IOT_TYPES = {
     "temperature_k": "devices.capabilities.color_setting",
 }
 
-MASK_EN = "0123456789abcdef-"
-MASK_RU = "оеаинтсрвлкмдпуяы"
-
-
-def encode(uid: str) -> str:
-    """Кодируем UID в рус. буквы. Яндекс привередливый."""
-    return "".join([MASK_RU[MASK_EN.index(s)] for s in uid])
-
-
-def parse_scenario(data: dict) -> dict:
-    result = {
-        k: v
-        for k, v in data.items()
-        if k in ("name", "icon", "steps", "effective_time", "settings")
-    }
-    result["triggers"] = [parse_trigger(i) for i in data["triggers"]]
-    return result
-
-
-def parse_trigger(data: dict) -> dict:
-    result = {k: v for k, v in data.items() if k == "filters"}
-
-    value = data["trigger"]["value"]
-    if isinstance(value, dict):
-        value = {
-            k: v
-            for k, v in value.items()
-            if k in ("instance", "property_type", "condition")
-        }
-        value["device_id"] = data["trigger"]["value"]["device"]["id"]
-
-    result["trigger"] = {"type": data["trigger"]["type"], "value": value}
-    return result
-
-
 def parse_device(data: dict) -> dict:
     return {
         "id": data["id"],
@@ -99,64 +74,6 @@ def parse_device(data: dict) -> dict:
         ],
         "directives": data["directives"],
     }
-
-
-def _scenario_speaker(
-    name: str, trigger: str, device_id: str, capability: dict
-) -> dict:
-    return {
-        "name": name,
-        "icon": "home",
-        "triggers": [
-            {
-                "trigger": {"type": "scenario.trigger.voice", "value": trigger},
-            }
-        ],
-        "steps": [
-            {
-                "type": "scenarios.steps.actions.v2",
-                "parameters": {
-                    "items": [
-                        {
-                            "id": device_id,
-                            "type": "step.action.item.device",
-                            "value": {
-                                "id": device_id,
-                                "item_type": "device",
-                                "capabilities": [capability],
-                            },
-                        }
-                    ]
-                },
-            }
-        ],
-    }
-
-
-def scenario_speaker_tts(name: str, trigger: str, device_id: str, text: str) -> dict:
-    return _scenario_speaker(
-        name,
-        trigger,
-        device_id,
-        {
-            "type": "devices.capabilities.quasar",
-            "state": {"instance": "tts", "value": {"text": text}},
-        },
-    )
-
-
-def scenario_speaker_action(
-    name: str, trigger: str, device_id: str, action: str
-) -> dict:
-    return _scenario_speaker(
-        name,
-        trigger,
-        device_id,
-        {
-            "type": "devices.capabilities.quasar.server_action",
-            "state": {"instance": "text_action", "value": action},
-        },
-    )
 
 
 class Dispatcher:
@@ -230,22 +147,7 @@ class YandexQuasar(Dispatcher):
         return [i for i in self.devices if has_quasar(i) and not i.get("capabilities")]
 
     async def load_speakers(self):
-        hashes = {}
-        for scenario in self.scenarios:
-            try:
-                hash = scenario["triggers"][0]["value"]
-                hashes[hash] = scenario["id"]
-            except Exception:
-                pass
-
-        for speaker in self.speakers:
-            device_id: str = speaker["id"]
-            hash = encode(device_id)
-            speaker["scenario_id"] = (
-                hashes[hash]
-                if hash in hashes
-                else await self.add_scenario(device_id, hash)
-            )
+        return await scenario_api.load_speakers(self)
 
     async def load_speaker_config(self, device: dict):
         """Загружаем device_id и platform для колонок. Они не приходят с полным
@@ -261,75 +163,18 @@ class YandexQuasar(Dispatcher):
 
     async def load_scenarios(self):
         """Получает список сценариев, которые мы ранее создали."""
-        r = await self.session.get(f"https://iot.quasar.yandex.ru/m/user/scenarios")
-        resp = await r.json()
-        assert resp["status"] == "ok", resp
-
-        self.scenarios = resp["scenarios"]
+        return await scenario_api.load_scenarios(self)
 
     async def update_scenario(self, name: str):
-        # check if we known scenario name
-        sid = next((i["id"] for i in self.scenarios if i["name"] == name), None)
-
-        if sid is None:
-            # reload scenarios list
-            await self.load_scenarios()
-            sid = next(i["id"] for i in self.scenarios if i["name"] == name)
-
-        # load scenario info
-        r = await self.session.get(
-            f"https://iot.quasar.yandex.ru/m/v4/user/scenarios/{sid}/edit"
-        )
-        resp = await r.json()
-        assert resp["status"] == "ok"
-
-        # convert to scenario patch
-        payload = parse_scenario(resp["scenario"])
-        r = await self.session.put(
-            f"https://iot.quasar.yandex.ru/m/v3/user/scenarios/{sid}", json=payload
-        )
-        resp = await r.json()
-        assert resp["status"] == "ok", resp
+        return await scenario_api.update_scenario(self, name)
 
     async def add_scenario(self, device_id: str, hash: str) -> str:
         """Добавляет сценарий-пустышку."""
-        payload = scenario_speaker_tts("ХА " + device_id, hash, device_id, "пустышка")
-        r = await self.session.post(
-            f"https://iot.quasar.yandex.ru/m/v4/user/scenarios", json=payload
-        )
-        resp = await r.json()
-        assert resp["status"] == "ok", resp
-        return resp["scenario_id"]
+        return await scenario_api.add_scenario(self.session, device_id, hash)
 
     async def send(self, device: dict, text: str, is_tts: bool = False):
         """Запускает сценарий на выполнение команды или TTS."""
-        # skip send for yandex modules
-        if "scenario_id" not in device:
-            return
-        _LOGGER.debug(f"{device['name']} => cloud | {text}")
-
-        device_id = device["id"]
-        name = "ХА " + device_id
-        trigger = encode(device_id)
-        payload = (
-            scenario_speaker_tts(name, trigger, device_id, text)
-            if is_tts
-            else scenario_speaker_action(name, trigger, device_id, text)
-        )
-
-        sid = device["scenario_id"]
-
-        r = await self.session.put(
-            f"https://iot.quasar.yandex.ru/m/v4/user/scenarios/{sid}", json=payload
-        )
-        resp = await r.json()
-        assert resp["status"] == "ok", resp
-
-        r = await self.session.post(
-            f"https://iot.quasar.yandex.ru/m/user/scenarios/{sid}/actions"
-        )
-        resp = await r.json()
-        assert resp["status"] == "ok", resp
+        return await scenario_api.send(self.session, device, text, is_tts)
 
     async def load_local_speakers(self):
         """Загружает список локальных колонок. Не используется."""
