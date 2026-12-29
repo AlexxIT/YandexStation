@@ -72,7 +72,7 @@ def test_unload_entry():
 def test_entity_subscription():
     from custom_components.yandex_station.core.entity import YandexEntity
     from custom_components.yandex_station.core.yandex_quasar import YandexQuasar
-    from custom_components.yandex_station.core.yandex_station import YandexStationBase
+    from custom_components.yandex_station.station.base import YandexStationBase
 
     quasar = YandexQuasar(None)
     device = {

@@ -33,10 +33,10 @@ from .core.const import CONF_MEDIA_PLAYERS, DATA_CONFIG, DATA_SPEAKERS, DOMAIN
 from .core.yandex_glagol import YandexIOListener
 from .core.yandex_quasar import YandexQuasar
 from .core.yandex_session import YandexSession
-from .core.yandex_station import YandexStationBase
 from .hass import hass_utils, migrations, network
 from .hass import media as hass_media
 from .media import commands
+from .station.base import YandexStationBase
 
 _LOGGER = logging.getLogger(__name__)
 

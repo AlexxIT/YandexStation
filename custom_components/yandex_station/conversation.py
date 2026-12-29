@@ -12,7 +12,7 @@ from homeassistant.util import ulid
 
 from .core.const import DOMAIN
 from .core.yandex_quasar import YandexQuasar
-from .core.yandex_station import YandexStation
+from .station.speaker import YandexStation
 
 _LOGGER = logging.getLogger(__name__)
 

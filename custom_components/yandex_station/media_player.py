@@ -13,8 +13,9 @@ from .core.const import DOMAIN
 from .core.device_types import MEDIA_PLAYER as INCLUDE_TYPES
 from .core.entity import YandexEntity
 from .core.yandex_quasar import YandexQuasar
-from .core.yandex_station import YandexModule, YandexStation
 from .hass import hass_utils, templates
+from .station.module import YandexModule
+from .station.speaker import YandexStation
 
 _LOGGER = logging.getLogger(__name__)
 

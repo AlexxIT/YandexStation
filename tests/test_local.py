@@ -9,10 +9,10 @@ from homeassistant.components.media_player import (
     RepeatMode,
 )
 
-from custom_components.yandex_station.core.yandex_station import YandexModule
 from custom_components.yandex_station.hass import media as hass_media
 from custom_components.yandex_station.media import commands, resolver
 from custom_components.yandex_station.station import state as station_state
+from custom_components.yandex_station.station.module import YandexModule
 
 from . import FakeQuasar, FakeYandexStation
 
@@ -732,10 +732,8 @@ def test_clear_media_state_on_idle():
 def test_sync_sources_preserve_config(monkeypatch):
     from unittest.mock import AsyncMock
 
-    from custom_components.yandex_station.core.yandex_station import (
-        YandexStation,
-        YandexStationBase,
-    )
+    from custom_components.yandex_station.station.base import YandexStationBase
+    from custom_components.yandex_station.station.speaker import YandexStation
 
     config = {"name": "External", "entity_id": "media_player.external"}
     device = {

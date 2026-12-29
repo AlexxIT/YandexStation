@@ -16,7 +16,7 @@ from .core.entity import YandexEntity
 from .core.image import draw_cover, draw_lyrics, draw_none
 from .core.yandex_music import get_lyrics
 from .core.yandex_quasar import YandexQuasar
-from .core.yandex_station import YandexStation
+from .station.speaker import YandexStation
 from .hass import hass_utils
 
 _LOGGER = logging.getLogger(__name__)
