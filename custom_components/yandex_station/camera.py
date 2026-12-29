@@ -14,7 +14,7 @@ from homeassistant.util import slugify
 from .const import DOMAIN
 from .core.entity import YandexEntity
 from .core.image import draw_cover, draw_lyrics, draw_none
-from .core.yandex_music import get_lyrics
+from .api.music import get_lyrics
 from .api.quasar import YandexQuasar
 from .station.speaker import YandexStation
 from .hass import hass_utils

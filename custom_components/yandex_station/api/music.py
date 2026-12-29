@@ -3,7 +3,7 @@ import hashlib
 import hmac
 from datetime import datetime
 
-from ..api.session import YandexSession
+from .session import YandexSession
 
 HEADERS = {"X-Yandex-Music-Client": "YandexMusicAndroid/24023621"}
 
