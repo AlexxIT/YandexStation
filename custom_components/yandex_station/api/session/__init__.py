@@ -1,9 +1,6 @@
-import base64
-import pickle
-
 from aiohttp import ClientSession
 
-from . import auth, transport
+from . import auth, cookies, transport
 from .auth import LoginResponse
 from .transport import BasicSession
 
@@ -38,16 +35,7 @@ class YandexSession(BasicSession):
         self.x_token = x_token
         self.music_token = music_token
         if cookie:
-            cookie_jar = session.cookie_jar
-            # https://github.com/aio-libs/aiohttp/issues/7216
-            _cookies = cookie_jar._cookies
-            try:
-                raw = base64.b64decode(cookie)
-                cookie_jar._cookies = pickle.loads(raw)
-                # same as CookieJar._do_expiration()
-                cookie_jar.clear(lambda x: False)
-            except:
-                cookie_jar._cookies = _cookies
+            cookies.restore(session.cookie_jar, cookie)
 
         self._update_listeners = []
 
@@ -121,10 +109,7 @@ class YandexSession(BasicSession):
 
     @property
     def cookie(self):
-        raw = pickle.dumps(
-            getattr(self._session.cookie_jar, "_cookies"), pickle.HIGHEST_PROTOCOL
-        )
-        return base64.b64encode(raw).decode()
+        return cookies.serialize(self._session.cookie_jar)
 
     async def _handle_update(self):
         for coro in self._update_listeners:
