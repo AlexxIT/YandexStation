@@ -10,16 +10,12 @@ from homeassistant.components.media_player import (
 )
 from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers import device_registry as dr
-from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC
-from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.restore_state import (
     ExtraStoredData,
     RestoreEntity,
     RestoredExtraData,
 )
 from homeassistant.helpers.template import Template
-from homeassistant.util import slugify
 
 from ..hass.const import DOMAIN
 from ..api.quasar_info import QUASAR_INFO, is_tv
@@ -29,6 +25,7 @@ from ..hass import frontend, shopping_list, todo_list
 from ..media import commands, playback
 from ..media import source as station_source
 from ..media.browser import MediaBrowser
+from . import device as station_device
 from . import dialog, events, hdmi, settings
 from .const import (
     BASE_FEATURES,
@@ -77,28 +74,7 @@ class YandexStationBase(MediaBrowser, RestoreEntity):
         self._attr_volume_level = 0.5
         self._attr_unique_id = device["quasar_info"]["device_id"]
 
-        extra_info = {}
-        if custom := QUASAR_INFO.get(self.device_platform):
-            extra_info["manufacturer"] = custom[1]
-            extra_info["model"] = custom[2]
-        if mac := device.get("mac"):
-            extra_info["connections"] = {(CONNECTION_NETWORK_MAC, mac)}
-
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, self.unique_id)},
-            name=self.device["name"],
-            **extra_info,
-        )
-
-        # backward compatibility
-        self.entity_id = "media_player."
-        if self.device_platform in ("yandexmodule", "yandexmodule_2"):
-            self.entity_id += "yandex_module"
-        elif self.device_platform == "yandex_tv" or is_tv(self.device):
-            self.entity_id += "yandex_tv"
-        else:
-            self.entity_id += "yandex_station"
-        self.entity_id += f"_{slugify(self._attr_unique_id)}"
+        station_device.init_device_info(self, device)
 
         self.internal_update_is_on(device)
 
@@ -156,14 +132,7 @@ class YandexStationBase(MediaBrowser, RestoreEntity):
 
     @callback
     def update_device_info(self, sw_version: str):
-        try:
-            device_registry = dr.async_get(self.hass)
-            device_entry = device_registry.async_get_device_by_identifier(
-                (DOMAIN, self._attr_unique_id), self.platform.config_entry.entry_id
-            )
-            device_registry.async_update_device(device_entry.id, sw_version=sw_version)
-        except:  # noqa
-            pass
+        return station_device.update_device_info(self, sw_version)
 
     @callback
     def async_set_state(self, data: dict):
