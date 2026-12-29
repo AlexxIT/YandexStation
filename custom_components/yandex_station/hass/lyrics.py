@@ -13,6 +13,7 @@ from homeassistant.util import slugify
 from ..api.music import get_lyrics
 from ..api.quasar import YandexQuasar
 from ..media.image import draw_cover, draw_lyrics, draw_none
+from ..media.mjpeg import write_to_mjpeg_stream
 from ..station.speaker import YandexStation
 from .const import DOMAIN
 
@@ -176,16 +177,3 @@ class YandexLyrics(Camera):
 RE_LYRICS = re.compile(
     r"^\[([0-9]{2}):([0-9]{2})\.([0-9]{2})] (.+)$", flags=re.MULTILINE
 )
-
-
-async def write_to_mjpeg_stream(response: web.StreamResponse, image: bytes) -> None:
-    data = (
-        b"--frameboundary\r\nContent-Type: image/jpeg\r\nContent-Length: "
-        + str(len(image)).encode()
-        + b"\r\n\r\n"
-        + image
-        + b"\r\n"
-    )
-    # two times - fix Chrome bug
-    await response.write(data)
-    await response.write(data)
