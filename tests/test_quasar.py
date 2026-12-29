@@ -4,7 +4,8 @@ from unittest.mock import AsyncMock, patch
 
 from aiohttp import WSMsgType
 
-from custom_components.yandex_station.api.quasar import Dispatcher, YandexQuasar
+from custom_components.yandex_station.api.quasar import YandexQuasar
+from custom_components.yandex_station.api.quasar.updates import Dispatcher
 
 
 def test_dispatch_unsubscribe():
