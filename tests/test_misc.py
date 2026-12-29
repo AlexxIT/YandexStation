@@ -3,7 +3,7 @@ from datetime import datetime
 from homeassistant.components import media_source
 
 from custom_components.yandex_station.media import commands, source
-from custom_components.yandex_station.core.stream import get_ext
+from custom_components.yandex_station.media.stream import get_ext
 from custom_components.yandex_station.hass.shopping_list import RE_SHOPPING
 
 

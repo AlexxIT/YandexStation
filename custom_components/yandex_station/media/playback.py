@@ -1,7 +1,6 @@
 from homeassistant.components import media_source
 
-from ..core import stream
-from . import commands, resolver
+from . import commands, resolver, stream
 
 
 async def get_url_payload(

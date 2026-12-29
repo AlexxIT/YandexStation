@@ -2,7 +2,8 @@ import base64
 import json
 import re
 
-from ..core import protobuf, stream
+from ..core import protobuf
+from . import stream
 
 
 def fix_dialog_text(text: str) -> str:

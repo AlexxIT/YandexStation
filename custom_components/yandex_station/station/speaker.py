@@ -8,10 +8,9 @@ from homeassistant.components.media_player import (
 from homeassistant.core import callback
 from homeassistant.helpers.template import Template
 
-from ..core import stream
 from ..core.yandex_music import get_file_info
 from ..hass import media as hass_media
-from ..media import commands
+from ..media import commands, stream
 from .base import YandexStationBase
 from .hdmi import SOURCE_STATION
 

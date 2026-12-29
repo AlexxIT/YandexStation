@@ -12,7 +12,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import network
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-_LOGGER = logging.getLogger(__name__)
+# Keep existing logger configuration.
+_LOGGER = logging.getLogger("custom_components.yandex_station.core.stream")
 
 MIME_TYPES = {
     "flac": "audio/x-flac",
