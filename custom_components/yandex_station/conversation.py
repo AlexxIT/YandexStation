@@ -11,7 +11,7 @@ from homeassistant.helpers.intent import IntentResponse, IntentResponseErrorCode
 from homeassistant.util import ulid
 
 from .const import DOMAIN
-from .core.yandex_quasar import YandexQuasar
+from .api.quasar import YandexQuasar
 from .station.speaker import YandexStation
 
 _LOGGER = logging.getLogger(__name__)

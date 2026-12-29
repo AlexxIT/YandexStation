@@ -4,7 +4,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity import DeviceInfo, Entity
 
 from ..const import DOMAIN
-from .yandex_quasar import YandexQuasar
+from ..api.quasar import YandexQuasar
 
 _LOGGER = logging.getLogger(__name__)
 

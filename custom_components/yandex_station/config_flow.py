@@ -18,7 +18,7 @@ from homeassistant.core import callback
 from homeassistant.data_entry_flow import AbortFlow
 
 from .const import DOMAIN
-from .core.yandex_quasar import YandexQuasar
+from .api.quasar import YandexQuasar
 from .api.session import LoginResponse, YandexSession
 from .hass import network
 

@@ -1,4 +1,4 @@
-from ..core.yandex_quasar import YandexQuasar
+from ..api.quasar import YandexQuasar
 from .base import YandexStationBase
 
 

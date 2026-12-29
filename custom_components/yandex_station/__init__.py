@@ -30,7 +30,7 @@ from homeassistant.helpers.event import async_track_time_interval
 
 from .const import CONF_MEDIA_PLAYERS, DATA_CONFIG, DATA_SPEAKERS, DOMAIN
 from .core.yandex_glagol import YandexIOListener
-from .core.yandex_quasar import YandexQuasar
+from .api.quasar import YandexQuasar
 from .api.session import YandexSession
 from .hass import hass_utils, migrations, network
 from .hass import media as hass_media

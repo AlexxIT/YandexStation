@@ -23,9 +23,9 @@ from homeassistant.helpers.template import Template
 from homeassistant.util import slugify
 
 from ..const import DOMAIN
-from ..core.quasar_info import QUASAR_INFO, is_tv
+from ..api.quasar_info import QUASAR_INFO, is_tv
 from ..core.yandex_glagol import YandexGlagol
-from ..core.yandex_quasar import YandexQuasar
+from ..api.quasar import YandexQuasar
 from ..hass import frontend, shopping_list, todo_list
 from ..media import commands, playback
 from ..media import source as station_source

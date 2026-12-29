@@ -12,7 +12,7 @@ from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.util import slugify
 
 from .const import DOMAIN
-from .core.yandex_quasar import YandexQuasar
+from .api.quasar import YandexQuasar
 
 _LOGGER = logging.getLogger(__name__)
 

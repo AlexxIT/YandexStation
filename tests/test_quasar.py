@@ -4,7 +4,7 @@ from unittest.mock import AsyncMock, patch
 
 from aiohttp import WSMsgType
 
-from custom_components.yandex_station.core.yandex_quasar import Dispatcher, YandexQuasar
+from custom_components.yandex_station.api.quasar import Dispatcher, YandexQuasar
 
 
 def test_dispatch_unsubscribe():
@@ -160,7 +160,7 @@ def test_device_actions_payload():
 
 
 def test_speaker_scenario_payloads():
-    from custom_components.yandex_station.core.yandex_quasar import (
+    from custom_components.yandex_station.api.quasar import (
         scenario_speaker_action,
         scenario_speaker_tts,
     )

@@ -3,7 +3,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceEntry
 
 from .const import DOMAIN
-from .core.yandex_quasar import YandexQuasar
+from .api.quasar import YandexQuasar
 from .hass import hass_utils
 
 

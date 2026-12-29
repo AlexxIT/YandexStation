@@ -3,7 +3,7 @@ import logging
 from homeassistant.components.switch import SwitchEntity
 
 from .core.entity import YandexCustomEntity, YandexEntity
-from .core.yandex_quasar import YandexQuasar
+from .api.quasar import YandexQuasar
 from .hass import hass_utils
 
 _LOGGER = logging.getLogger(__name__)

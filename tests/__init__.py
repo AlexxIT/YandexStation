@@ -3,7 +3,7 @@ import asyncio
 from homeassistant.core import HomeAssistant, State
 
 from custom_components.yandex_station.core.entity import YandexEntity
-from custom_components.yandex_station.core.yandex_quasar import YandexQuasar
+from custom_components.yandex_station.api.quasar import YandexQuasar
 from custom_components.yandex_station.station.base import YandexStationBase
 
 

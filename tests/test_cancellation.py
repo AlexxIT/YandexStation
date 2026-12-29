@@ -3,7 +3,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 from custom_components.yandex_station.core import yandex_music
-from custom_components.yandex_station.core.yandex_quasar import YandexQuasar
+from custom_components.yandex_station.api.quasar import YandexQuasar
 from custom_components.yandex_station.media import resolver
 from custom_components.yandex_station.station import hdmi
 

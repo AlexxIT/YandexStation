@@ -1,7 +1,7 @@
 from homeassistant.components.button import ButtonEntity
 
 from .core.entity import YandexCustomEntity, YandexEntity
-from .core.yandex_quasar import YandexQuasar
+from .api.quasar import YandexQuasar
 from .hass import hass_utils
 
 INCLUDE_CAPABILITIES = ("devices.capabilities.custom.button",)

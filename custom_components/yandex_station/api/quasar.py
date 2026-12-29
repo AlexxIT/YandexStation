@@ -6,9 +6,10 @@ from datetime import datetime
 from aiohttp import WSMsgType
 
 from .quasar_info import has_quasar
-from ..api.session import YandexSession
+from .session import YandexSession
 
-_LOGGER = logging.getLogger(__name__)
+# Keep existing logger configuration.
+_LOGGER = logging.getLogger("custom_components.yandex_station.core.yandex_quasar")
 
 IOT_TYPES = {
     "on": "devices.capabilities.on_off",
