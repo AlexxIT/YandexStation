@@ -11,8 +11,13 @@ from homeassistant.helpers.event import async_track_time_interval
 
 from .api.quasar import YandexQuasar
 from .api.session import YandexSession
-from .hass import hass_utils, network
-from .hass.config import CONFIG_SCHEMA, setup_devices, setup_entry_from_config
+from .hass import hass_utils
+from .hass.config import (
+    CONFIG_SCHEMA,
+    async_create_clientsession,
+    setup_devices,
+    setup_entry_from_config,
+)
 from .hass.const import (
     CONF_CLOUD_UPDATES,
     CONF_LOCAL_UPDATES,
@@ -93,7 +98,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
     async def update_cookie_and_token(**kwargs):
         hass.config_entries.async_update_entry(entry, data=kwargs)
 
-    session = network.async_create_clientsession(hass)
+    session = async_create_clientsession(hass)
     yandex = YandexSession(session, **entry.data)
     yandex.add_update_listener(update_cookie_and_token)
 

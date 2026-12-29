@@ -2,7 +2,7 @@ import ipaddress
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
-from custom_components.yandex_station.api.discovery import YandexIOListener
+from custom_components.yandex_station.api.glagol import YandexIOListener
 
 
 def test_discovery_device():
@@ -47,7 +47,7 @@ def test_discovery_browser_lifecycle():
     listener = YandexIOListener(Mock())
     zeroconf = Mock()
     with patch(
-        "custom_components.yandex_station.api.discovery.ServiceBrowser"
+        "custom_components.yandex_station.api.glagol.ServiceBrowser"
     ) as browser:
         listener.start(zeroconf)
         browser.assert_called_once_with(

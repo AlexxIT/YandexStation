@@ -9,13 +9,11 @@ from homeassistant.components.media_player import (
     MediaType,
 )
 
-from .hass.const import DOMAIN
-from .hass.device_types import MEDIA_PLAYER as INCLUDE_TYPES
-from .hass.entity import YandexEntity
+from .hass.const import DOMAIN, MEDIA_PLAYER as INCLUDE_TYPES
+from .hass.entity import YandexEntity, track_template
 from .api.quasar import YandexQuasar
-from .hass import hass_utils, templates
-from .station.module import YandexModule
-from .station.speaker import YandexStation
+from .hass import hass_utils
+from .station.speaker import YandexModule, YandexStation
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -93,7 +91,7 @@ class YandexMediaPlayer(MediaPlayerEntity, YandexEntity):
 
     async def async_added_to_hass(self):
         if item := self.config.get("state_template"):
-            on_remove = templates.track_template(self.hass, item, self.on_track_template)
+            on_remove = track_template(self.hass, item, self.on_track_template)
             self.async_on_remove(on_remove)
 
     def on_track_template(self, value: str):

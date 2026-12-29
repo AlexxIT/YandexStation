@@ -2,7 +2,7 @@ import logging
 
 from homeassistant.components.vacuum import StateVacuumEntity, VacuumEntityFeature
 
-from .hass.device_types import VACUUM as INCLUDE_TYPES
+from .hass.const import VACUUM as INCLUDE_TYPES
 from .hass.entity import YandexEntity
 from .hass import hass_utils
 

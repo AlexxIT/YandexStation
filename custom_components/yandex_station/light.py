@@ -1,6 +1,6 @@
 from homeassistant.components.light import ColorMode, LightEntity, LightEntityFeature
 
-from .hass.device_types import LIGHT as INCLUDE_TYPES
+from .hass.const import LIGHT as INCLUDE_TYPES
 from .hass.entity import YandexEntity
 from .hass import hass_utils
 

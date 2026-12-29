@@ -115,7 +115,7 @@ def test_setup_failure_does_not_start_updates():
         )
 
         with (
-            patch.object(integration.network, "async_create_clientsession"),
+            patch.object(integration, "async_create_clientsession"),
             patch.object(integration, "YandexSession", return_value=yandex),
             patch.object(integration, "YandexQuasar", return_value=quasar),
             patch.object(integration.hass_utils, "load_fake_devies", new=AsyncMock()),

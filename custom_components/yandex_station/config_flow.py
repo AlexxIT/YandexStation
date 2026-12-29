@@ -20,7 +20,7 @@ from homeassistant.data_entry_flow import AbortFlow
 from .hass.const import DOMAIN
 from .api.quasar import YandexQuasar
 from .api.session import LoginResponse, YandexSession
-from .hass import network
+from .hass.config import async_create_clientsession
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -39,7 +39,7 @@ def generate_qr_code(data: str) -> str:
 class YandexStationFlowHandler(ConfigFlow, domain=DOMAIN):
     @cached_property
     def yandex(self):
-        session = network.async_create_clientsession(self.hass)
+        session = async_create_clientsession(self.hass)
         return YandexSession(session)
 
     async def async_step_import(self, data: dict):

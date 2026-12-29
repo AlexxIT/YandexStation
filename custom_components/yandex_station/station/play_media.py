@@ -1,20 +1,23 @@
 import asyncio
+import binascii
 import json
 import logging
 import re
 
+from homeassistant.core import callback
 from homeassistant.helpers.template import Template
 
 from ..hass import shopping_list, todo_list
 from ..hass.const import DOMAIN
 from ..media import commands, playback
-from ..media import source as station_source
-from . import dialog, settings
-from . import volume as station_volume
-from .const import SOUND_MODE1
+from ..media.browser import decode_media_source
+from . import controls
 
 # Keep existing logger configuration.
 _LOGGER = logging.getLogger("custom_components.yandex_station.core.yandex_station")
+
+SOUND_MODE1 = "Произнеси текст"
+SOUND_MODE2 = "Выполни команду"
 
 RE_MUSIC_ID = re.compile(r"^\d+(:\d+)?$")
 
@@ -29,7 +32,7 @@ async def play_media(
     # Example: media-source://tts/yandex_station/747970653d74657874?message=123
     if media_id.startswith(f"media-source://tts/{DOMAIN}/"):
         # starting from HA v2025.5, "media_type" will always be "audio/mp3"
-        query = station_source.decode_media_source(media_id)
+        query = decode_media_source(media_id)
         if template := query.pop("template", ""):
             media_id = Template(template, station.hass).async_render(query)
         else:
@@ -49,22 +52,22 @@ async def play_media(
     if media_type == "tts":
         media_type = "text" if station._attr_sound_mode == SOUND_MODE1 else "command"
     elif media_type == "brightness":
-        await settings.set_led(station, brightness=media_id)
+        await controls.set_led(station, brightness=media_id)
         return
     elif media_type == "visualization":
-        await settings.set_led(station, visualization=media_id)
+        await controls.set_led(station, visualization=media_id)
         return
     elif media_type == "dnd_mode":
-        await settings.set_dnd_mode(station, media_id)
+        await controls.set_dnd_mode(station, media_id)
         return
     elif media_type == "beta":
-        await settings.set_beta(station, media_id)
+        await controls.set_beta(station, media_id)
         return
     elif media_type == "locale":
-        await settings.set_locale(station, media_id)
+        await controls.set_locale(station, media_id)
         return
     elif media_type == "settings":
-        await settings.set_settings(station, media_id)
+        await controls.set_settings(station, media_id)
         return
     elif media_type == "update_scenario":
         await station.quasar.update_scenario(media_id)
@@ -83,12 +86,12 @@ async def play_media_local(station, media_type: str, media_id: str, extra: dict)
     elif media_type.startswith(("text:", "dialog:")):
         payload = {
             "command": "sendText",
-            "text": dialog.yandex_dialog(station, media_type, media_id),
+            "text": yandex_dialog(station, media_type, media_id),
         }
 
     elif media_type == "text":
         if extra and extra.get("volume_level") is not None:
-            station_volume.check_set_alice_volume(station, extra["volume_level"])
+            controls.check_set_alice_volume(station, extra["volume_level"])
         payload = commands.update_form(
             "personal_assistant.scenarios.quasar.iot.repeat_phrase",
             phrase_to_repeat=media_id,
@@ -99,7 +102,7 @@ async def play_media_local(station, media_type: str, media_id: str, extra: dict)
 
     elif media_type == "dialog":
         if extra and extra.get("volume_level") is not None:
-            station_volume.check_set_alice_volume(station, extra["volume_level"])
+            controls.check_set_alice_volume(station, extra["volume_level"])
         payload = commands.update_form(
             "personal_assistant.scenarios.repeat_after_me",
             request=commands.fix_dialog_text(media_id),
@@ -125,7 +128,7 @@ async def play_media_local(station, media_type: str, media_id: str, extra: dict)
     elif media_type.startswith("question"):
         card = await station.glagol.send({"command": "sendText", "text": media_id})
         request_id = media_type.split(":", 1)[1] if ":" in media_type else None
-        await dialog.response(station, card, request_id)
+        await response(station, card, request_id)
         return
 
     elif media_type == "restart":
@@ -157,7 +160,7 @@ async def play_media_local(station, media_type: str, media_id: str, extra: dict)
 
 async def play_media_cloud(station, media_type: str, media_id: str):
     if media_type.startswith(("text:", "dialog:")):
-        media_id = dialog.yandex_dialog(station, media_type, media_id)
+        media_id = yandex_dialog(station, media_type, media_id)
         await station.quasar.send(station.device, media_id)
 
     elif media_type == "text":
@@ -171,3 +174,65 @@ async def play_media_cloud(station, media_type: str, media_id: str):
     else:
         _LOGGER.warning(f"Unsupported cloud media: {media_type}")
         return
+
+
+async def response(station, card: dict, request_id: str):
+    if not card:
+        station.debug(f"Empty response on request: {request_id}")
+        return
+
+    station.debug(f"{card['text']} | {request_id}")
+
+    if card["type"] == "simple_text":
+        text = card["text"]
+
+    elif card["type"] == "text_with_button":
+        text = card["text"]
+
+        for button in card["buttons"]:
+            assert button["type"] == "action"
+            for directive in button["directives"]:
+                if directive["name"] == "open_uri":
+                    title = button["title"]
+                    uri = directive["payload"]["uri"]
+                    text += f"\n[{title}]({uri})"
+
+    else:
+        _LOGGER.error(f"Неизвестный тип ответа: {card['type']}")
+        return
+
+    station.hass.bus.async_fire(
+        f"{DOMAIN}_response",
+        {
+            "entity_id": station.entity_id,
+            "name": station.name,
+            "text": text,
+            "request_id": request_id,
+        },
+    )
+
+
+@callback
+def yandex_dialog(station, media_type: str, media_id: str):
+    """Passes TTS data to YandexDialogs component and return text command to
+    start dialog with data CRC-hash as ID.
+    """
+    if media_type.startswith("dialog"):
+        _, name, tag = media_type.split(":")
+        payload = {
+            "tts": media_id,
+            "session": {"dialog": tag},
+            "end_session": False,
+        }
+    else:
+        _, name = media_type.split(":")
+        payload = {"tts": media_id}
+
+    crc = str(binascii.crc32(f"{station.entity_id}.{media_id}".encode()))
+    try:
+        dialog = station.hass.data["yandex_dialogs"]
+        dialog.dialogs[crc] = payload
+    except:
+        _LOGGER.warning("Компонент Яндекс Диалогов не подключен")
+
+    return f"СКАЖИ НАВЫКУ {name} {crc}"

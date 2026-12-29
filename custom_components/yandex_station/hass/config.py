@@ -1,3 +1,6 @@
+import json
+import os
+
 import voluptuous as vol
 from homeassistant.config_entries import SOURCE_IMPORT
 from homeassistant.const import (
@@ -9,12 +12,14 @@ from homeassistant.const import (
     CONF_PORT,
     CONF_TOKEN,
     CONF_USERNAME,
+    MAJOR_VERSION,
+    MINOR_VERSION,
 )
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import aiohttp_client as ac
 from homeassistant.helpers import config_validation as cv
 
 from ..api.quasar import YandexQuasar
-from . import migrations
 from .const import (
     CONF_CLOUD_UPDATES,
     CONF_LOCAL_UPDATES,
@@ -70,7 +75,7 @@ async def setup_entry_from_config(hass: HomeAssistant):
         if entry.unique_id == config[CONF_USERNAME]:
             return
 
-    if x_token := migrations.load_token_from_json(hass):
+    if x_token := load_token_from_json(hass):
         config["x_token"] = x_token
 
     # need username and token or password
@@ -96,3 +101,38 @@ async def setup_devices(hass: HomeAssistant, quasar: YandexQuasar):
         did = device["quasar_info"]["device_id"]
         if upd := confdevices.get(did) or confdevices.get(did.lower()):
             device.update(upd)
+
+
+def clean_v1(hass_dir):
+    """Подчищаем за первой версией компонента."""
+    path = hass_dir.path(".yandex_station.txt")
+    if os.path.isfile(path):
+        os.remove(path)
+
+    path = hass_dir.path(".yandex_station_cookies.pickle")
+    if os.path.isfile(path):
+        os.remove(path)
+
+
+def load_token_from_json(hass: HomeAssistant):
+    """Load token from .yandex_station.json"""
+    filename = hass.config.path(".yandex_station.json")
+    if os.path.isfile(filename):
+        with open(filename, "rt") as f:
+            raw = json.load(f)
+        return raw["main_token"]["access_token"]
+    return None
+
+
+def async_create_clientsession(hass: HomeAssistant):
+    if (MAJOR_VERSION, MINOR_VERSION) < (2023, 5):
+        return ac.async_create_clientsession(hass)
+
+    from homeassistant.util.ssl import SSLCipherList
+
+    # It's important to use a custom SSL context because Yandex blocks:
+    #     ssl_context = ssl.create_default_context(purpose=ssl.Purpose.SERVER_AUTH)
+    # Latest HA fine, because they add this by default:
+    #     ssl_context.set_alpn_protocols(["http/1.1"])
+    # You can get HTTP 400 and captcha on some Yandex URLs just because wrong SSL.
+    return ac.async_create_clientsession(hass, ssl_cipher=SSLCipherList.INTERMEDIATE)

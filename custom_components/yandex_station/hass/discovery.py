@@ -1,10 +1,9 @@
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import HomeAssistant
 
-from ..api.discovery import YandexIOListener
+from ..api.glagol import YandexIOListener
 from ..api.quasar import YandexQuasar
 from ..station.base import YandexStationBase
-from . import network
 from .const import DATA_SPEAKERS, DOMAIN
 
 
@@ -53,7 +52,7 @@ async def init_local_discovery(hass: HomeAssistant):
             await entity.init_local_mode()
             entity.async_write_ha_state()
 
-    zeroconf = await network.get_zeroconf_singleton(hass)
+    zeroconf = await get_zeroconf_singleton(hass)
 
     listener = YandexIOListener(
         lambda info: hass.create_task(found_local_speaker(info))
@@ -61,3 +60,15 @@ async def init_local_discovery(hass: HomeAssistant):
     listener.start(zeroconf)
 
     hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, listener.stop)
+
+
+async def get_zeroconf_singleton(hass: HomeAssistant):
+    try:
+        # Home Assistant 0.110.0 and above
+        from homeassistant.components.zeroconf import async_get_instance
+
+        return await async_get_instance(hass)
+    except Exception:
+        from zeroconf import Zeroconf
+
+        return Zeroconf()

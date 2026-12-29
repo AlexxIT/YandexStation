@@ -223,8 +223,7 @@ def test_stop_closes_connection():
 
 
 def test_legacy_glagol_imports():
-    from custom_components.yandex_station.api.discovery import YandexIOListener
-    from custom_components.yandex_station.api.glagol import debug
+    from custom_components.yandex_station.api.glagol import YandexIOListener, debug
     from custom_components.yandex_station.core import yandex_glagol
 
     assert yandex_glagol.YandexGlagol is YandexGlagol

@@ -5,9 +5,9 @@ from homeassistant.components.humidifier import (
     HumidifierEntityFeature,
 )
 
-from .hass.device_types import HUMIDIFIER as INCLUDE_TYPES
-from .hass.entity import YandexEntity
-from .hass import hass_utils, templates
+from .hass.const import HUMIDIFIER as INCLUDE_TYPES
+from .hass.entity import YandexEntity, track_template
+from .hass import hass_utils
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -52,7 +52,7 @@ class YandexHumidifier(HumidifierEntity, YandexEntity):
 
     async def async_added_to_hass(self):
         if item := self.config.get("current_humidity"):
-            on_remove = templates.track_template(self.hass, item, self.on_track_template)
+            on_remove = track_template(self.hass, item, self.on_track_template)
             self.async_on_remove(on_remove)
 
     def on_track_template(self, value):

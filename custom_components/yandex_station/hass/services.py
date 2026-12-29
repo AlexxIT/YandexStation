@@ -11,7 +11,6 @@ from homeassistant.core import HomeAssistant, ServiceCall
 
 from ..media import commands
 from ..station.base import YandexStationBase
-from . import media as hass_media
 from .const import CONF_TTS_NAME, DATA_CONFIG, DATA_SPEAKERS, DOMAIN
 
 # Keep existing logger configuration.
@@ -59,7 +58,7 @@ async def init_services(hass: HomeAssistant):
         _LOGGER.warning(repr(e))
 
     async def yandex_station_say(call: ServiceCall):
-        entity_ids = call.data.get(ATTR_ENTITY_ID) or hass_media.find_station(
+        entity_ids = call.data.get(ATTR_ENTITY_ID) or find_station(
             speakers.values()
         )
 
@@ -87,3 +86,15 @@ async def init_services(hass: HomeAssistant):
     config = hass.data[DOMAIN][DATA_CONFIG]
     service_name = config.get(CONF_TTS_NAME, "yandex_station_say")
     hass.services.async_register("tts", service_name, yandex_station_say)
+
+
+def find_station(devices, name: str = None):
+    """Найти станцию по ID, имени или просто первую попавшуюся."""
+    for device in devices:
+        if device.get("entity") and (
+            device["quasar_info"]["device_id"] == name
+            or device["name"] == name
+            or name is None
+        ):
+            return device["entity"].entity_id
+    return None

@@ -6,9 +6,6 @@ from homeassistant.components.media_player import MediaPlayerState, MediaType
 from homeassistant.const import CONTENT_TYPE_MULTIPART
 
 from custom_components.yandex_station import camera
-from custom_components.yandex_station.hass import lyrics
-from custom_components.yandex_station.media import lyrics as lyrics_stream
-from custom_components.yandex_station.media.mjpeg import write_to_mjpeg_stream
 
 
 def make_camera(entity=None):
@@ -17,21 +14,21 @@ def make_camera(entity=None):
         "quasar_info": {"device_id": "id"},
         "entity": entity,
     }
-    result = lyrics.YandexLyrics(SimpleNamespace(session=object()), device)
+    result = camera.YandexLyrics(SimpleNamespace(session=object()), device)
     result.hass = SimpleNamespace()
     return result
 
 
-def test_lyrics_camera_exports():
-    assert camera.YandexLyrics is lyrics.YandexLyrics
-    assert camera.RE_LYRICS is lyrics_stream.RE_LYRICS
-    assert camera.write_to_mjpeg_stream is write_to_mjpeg_stream
+def test_lyrics_pattern():
+    assert camera.RE_LYRICS.findall("[00:01.00] line one") == [
+        ("00", "01", "00", "line one")
+    ]
 
 
 def test_mjpeg_frame():
     async def test():
         response = SimpleNamespace(write=AsyncMock())
-        await write_to_mjpeg_stream(response, b"jpeg")
+        await camera.write_to_mjpeg_stream(response, b"jpeg")
 
         frame = (
             b"--frameboundary\r\nContent-Type: image/jpeg\r\nContent-Length: 4\r\n"
@@ -59,9 +56,9 @@ def test_lyrics_and_cover_cache():
         session = SimpleNamespace(get=AsyncMock(return_value=response))
 
         with (
-            patch.object(lyrics, "async_get_clientsession", return_value=session),
-            patch.object(lyrics, "draw_cover", return_value=b"cover") as draw,
-            patch.object(lyrics, "get_lyrics", new=AsyncMock(return_value="test")) as get,
+            patch.object(camera, "async_get_clientsession", return_value=session),
+            patch.object(camera, "draw_cover", return_value=b"cover") as draw,
+            patch.object(camera, "get_lyrics", new=AsyncMock(return_value="test")) as get,
         ):
             assert await cam.async_camera_image() == b"cover"
             assert await cam.get_cover() == b"cover"
@@ -104,8 +101,8 @@ def test_timed_lyrics_frames():
 
         # Synthetic text; no music service or image rendering is used.
         with (
-            patch.object(lyrics_stream, "draw_lyrics", return_value=b"frame") as draw,
-            patch.object(lyrics_stream.asyncio, "sleep", side_effect=advance),
+            patch.object(camera, "draw_lyrics", return_value=b"frame") as draw,
+            patch.object(camera.asyncio, "sleep", side_effect=advance),
         ):
             await cam.handle_lyrics(
                 response, "[00:01.00] line one\n[00:03.00] line two", "track"
@@ -131,7 +128,7 @@ def test_cover_frame_waits_for_content_change():
             assert delay == 1
             entity.media_content_id = "next"
 
-        with patch.object(lyrics_stream.asyncio, "sleep", side_effect=advance) as sleep:
+        with patch.object(camera.asyncio, "sleep", side_effect=advance) as sleep:
             await cam.handle_cover(response, b"cover", "track")
 
         assert sleep.call_count == 1
@@ -150,7 +147,7 @@ def test_stream_client_cleanup():
         request = object()
         response = SimpleNamespace(prepare=AsyncMock())
 
-        with patch.object(lyrics.web, "StreamResponse", return_value=response):
+        with patch.object(camera.web, "StreamResponse", return_value=response):
             try:
                 await cam.handle_async_mjpeg_stream(request)
             except asyncio.CancelledError:

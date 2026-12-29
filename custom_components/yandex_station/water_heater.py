@@ -6,7 +6,7 @@ from homeassistant.components.water_heater import (
 )
 from homeassistant.const import MAJOR_VERSION, MINOR_VERSION, UnitOfTemperature
 
-from .hass.device_types import WATER_HEATER as INCLUDE_TYPES
+from .hass.const import WATER_HEATER as INCLUDE_TYPES
 from .hass.entity import YandexEntity
 from .hass import hass_utils
 

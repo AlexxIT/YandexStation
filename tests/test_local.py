@@ -9,10 +9,9 @@ from homeassistant.components.media_player import (
     RepeatMode,
 )
 
-from custom_components.yandex_station.hass import media as hass_media
-from custom_components.yandex_station.media import commands, resolver
-from custom_components.yandex_station.station import state as station_state
-from custom_components.yandex_station.station.module import YandexModule
+from custom_components.yandex_station.media import commands, playback
+from custom_components.yandex_station.station import speaker
+from custom_components.yandex_station.station.speaker import YandexModule
 
 from . import FakeQuasar, FakeYandexStation
 
@@ -180,7 +179,7 @@ def test_play_media_shuffle(monkeypatch):
     async def get_media_payload(session, media_id):
         return {"command": "playMusic", "type": "playlist", "id": "1:2"}
 
-    monkeypatch.setattr(resolver, "get_media_payload", get_media_payload)
+    monkeypatch.setattr(playback, "get_media_payload", get_media_payload)
 
     asyncio.run(
         entity.async_play_media(
@@ -578,7 +577,7 @@ def test_play_media_without_extra(monkeypatch):
     async def get_media_payload(session, media_id):
         return {"command": "playMusic", "type": "playlist", "id": "1:2"}
 
-    monkeypatch.setattr(resolver, "get_media_payload", get_media_payload)
+    monkeypatch.setattr(playback, "get_media_payload", get_media_payload)
 
     asyncio.run(
         entity.async_play_media(
@@ -716,7 +715,7 @@ def test_clear_media_state_on_idle():
     entity._attr_repeat = RepeatMode.ALL
     entity._attr_shuffle = True
 
-    station_state.update_player_state(entity, {"playing": False})
+    entity._update_player_state({"playing": False})
 
     assert entity.media_artist is None
     assert entity.media_title is None
@@ -744,7 +743,7 @@ def test_sync_sources_preserve_config(monkeypatch):
     }
     entity = YandexStation(FakeQuasar(), device)
     monkeypatch.setattr(YandexStationBase, "init_local_mode", AsyncMock())
-    monkeypatch.setattr(hass_media, "get_media_players", lambda *args: [config])
+    monkeypatch.setattr(speaker, "get_media_players", lambda *args: [config])
     asyncio.run(entity.init_local_mode())
     assert entity.sync_sources["External"] == config
     assert entity.sync_sources["External"] is not config
@@ -807,7 +806,7 @@ def test_station_volume_commands():
 def test_play_media_tts_modes():
     from unittest.mock import AsyncMock
 
-    from custom_components.yandex_station.station.const import SOUND_MODE1, SOUND_MODE2
+    from custom_components.yandex_station.station.play_media import SOUND_MODE1, SOUND_MODE2
 
     station = FakeYandexStation()
     station.quasar.send = AsyncMock()
