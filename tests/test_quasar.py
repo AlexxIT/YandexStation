@@ -219,3 +219,69 @@ def test_alarm_requests():
         assert response.__aexit__.await_count == 3
 
     asyncio.run(test())
+
+
+def test_cloud_scenario_requests():
+    from custom_components.yandex_station.api.quasar.scenarios import (
+        encode,
+        scenario_speaker_action,
+        scenario_speaker_tts,
+    )
+
+    async def test():
+        response = SimpleNamespace(json=AsyncMock(return_value={"status": "ok"}))
+        session = SimpleNamespace(
+            put=AsyncMock(return_value=response), post=AsyncMock(return_value=response)
+        )
+        quasar = YandexQuasar(session)
+        device = {"id": "abc", "name": "Station", "scenario_id": "sid"}
+
+        await quasar.send({"id": "module"}, "skip")
+        session.put.assert_not_awaited()
+        session.post.assert_not_awaited()
+
+        for is_tts, builder in (
+            (False, scenario_speaker_action),
+            (True, scenario_speaker_tts),
+        ):
+            session.put.reset_mock()
+            session.post.reset_mock()
+            await quasar.send(device, "text", is_tts)
+            session.put.assert_awaited_once_with(
+                "https://iot.quasar.yandex.ru/m/v4/user/scenarios/sid",
+                json=builder("ХА abc", encode("abc"), "abc", "text"),
+            )
+            session.post.assert_awaited_once_with(
+                "https://iot.quasar.yandex.ru/m/user/scenarios/sid/actions"
+            )
+
+    asyncio.run(test())
+
+
+def test_account_config_requests():
+    async def test():
+        get = AsyncMock(
+            return_value=SimpleNamespace(json=AsyncMock(return_value={
+                "status": "ok", "config": {"jingle": True, "other": 1}
+            }))
+        )
+        post = AsyncMock(
+            return_value=SimpleNamespace(json=AsyncMock(return_value={"status": "ok"}))
+        )
+        quasar = YandexQuasar(SimpleNamespace(get=get, post=post))
+
+        await quasar.set_account_config("ответить шепотом", "да")
+        get.assert_not_awaited()
+        post.assert_awaited_once_with(
+            "https://iot.quasar.yandex.ru/m/user/settings", json={"tts_whisper": True}
+        )
+
+        post.reset_mock()
+        await quasar.set_account_config("звук активации", "нет")
+        get.assert_awaited_once_with("https://quasar.yandex.ru/get_account_config")
+        post.assert_awaited_once_with(
+            "https://quasar.yandex.ru/set_account_config",
+            json={"jingle": False, "other": 1},
+        )
+
+    asyncio.run(test())
