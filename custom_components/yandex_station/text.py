@@ -2,7 +2,7 @@ import re
 
 from homeassistant.components.text import TextEntity
 
-from .core.entity import YandexEntity
+from .hass.entity import YandexEntity
 from .hass import hass_utils
 
 INCLUDE_TYPES = (

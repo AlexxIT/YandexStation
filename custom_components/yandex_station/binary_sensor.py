@@ -3,7 +3,7 @@ from homeassistant.components.binary_sensor import (
     BinarySensorEntity,
 )
 
-from .core.entity import YandexCustomEntity
+from .hass.entity import YandexCustomEntity
 from .hass import hass_utils
 
 INCLUDE_CAPABILITIES = ("devices.capabilities.lock",)

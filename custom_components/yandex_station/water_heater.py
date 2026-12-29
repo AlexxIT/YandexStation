@@ -7,7 +7,7 @@ from homeassistant.components.water_heater import (
 from homeassistant.const import MAJOR_VERSION, MINOR_VERSION, UnitOfTemperature
 
 from .core.device_types import WATER_HEATER as INCLUDE_TYPES
-from .core.entity import YandexEntity
+from .hass.entity import YandexEntity
 from .hass import hass_utils
 
 _LOGGER = logging.getLogger(__name__)

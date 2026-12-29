@@ -3,7 +3,7 @@ import logging
 from homeassistant.components.number import NumberEntity
 from homeassistant.const import UnitOfTemperature
 
-from .core.entity import YandexCustomEntity
+from .hass.entity import YandexCustomEntity
 from .hass import hass_utils
 
 _LOGGER = logging.getLogger(__name__)

@@ -12,7 +12,7 @@ from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.util import slugify
 
 from .const import DOMAIN
-from .core.entity import YandexEntity
+from .hass.entity import YandexEntity
 from .core.image import draw_cover, draw_lyrics, draw_none
 from .api.music import get_lyrics
 from .api.quasar import YandexQuasar

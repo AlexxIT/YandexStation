@@ -6,7 +6,7 @@ from homeassistant.components.humidifier import (
 )
 
 from .core.device_types import HUMIDIFIER as INCLUDE_TYPES
-from .core.entity import YandexEntity
+from .hass.entity import YandexEntity
 from .hass import hass_utils, templates
 
 _LOGGER = logging.getLogger(__name__)

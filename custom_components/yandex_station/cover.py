@@ -3,7 +3,7 @@ import logging
 from homeassistant.components.cover import CoverEntity, CoverEntityFeature
 
 from .core.device_types import COVER as INCLUDE_TYPES
-from .core.entity import YandexEntity
+from .hass.entity import YandexEntity
 from .hass import hass_utils
 
 _LOGGER = logging.getLogger(__name__)

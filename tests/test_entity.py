@@ -1,4 +1,4 @@
-from custom_components.yandex_station.core.entity import (
+from custom_components.yandex_station.hass.entity import (
     YandexEntity,
     extract_parameters,
     extract_state,

@@ -15,7 +15,7 @@ from ..core.device_types import (
     VACUUM,
     WATER_HEATER,
 )
-from ..core.entity import extract_instance
+from .entity import extract_instance
 from ..api.quasar import YandexQuasar
 
 INCLUDE_KEYS = ("id", "name", "type", "room_name", "skill_id", "house_name")

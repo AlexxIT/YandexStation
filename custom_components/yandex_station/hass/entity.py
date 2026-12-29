@@ -6,7 +6,8 @@ from homeassistant.helpers.entity import DeviceInfo, Entity
 from ..const import DOMAIN
 from ..api.quasar import YandexQuasar
 
-_LOGGER = logging.getLogger(__name__)
+# Keep existing logger configuration.
+_LOGGER = logging.getLogger("custom_components.yandex_station.core.entity")
 
 
 def extract_instance(item: dict) -> str | None:

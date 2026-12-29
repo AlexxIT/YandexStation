@@ -2,7 +2,7 @@ import logging
 
 from homeassistant.components.lock import LockEntity
 
-from .core.entity import YandexEntity
+from .hass.entity import YandexEntity
 from .hass import hass_utils
 
 _LOGGER = logging.getLogger(__name__)
