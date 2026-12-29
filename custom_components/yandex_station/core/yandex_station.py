@@ -7,7 +7,6 @@ import time
 from datetime import datetime, timezone
 from typing import Optional
 
-import yaml
 from homeassistant.components import media_source
 from homeassistant.components.media_player import (
     MediaPlayerDeviceClass,
@@ -40,6 +39,7 @@ from ..hass import media as hass_media
 from ..media import source as station_source
 from ..media import commands, resolver
 from ..media.browser import MediaBrowser
+from ..station import settings
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -291,85 +291,6 @@ class YandexStationBase(MediaBrowser, RestoreEntity):
                 "request_id": request_id,
             },
         )
-
-    async def _set_led(self, **kwargs):
-        config, version = await self.quasar.get_device_config(self.device)
-
-        led: dict = config.setdefault("led", {})
-
-        if "brightness" in kwargs:
-            if self.device_platform not in (
-                "yandexstation_2",
-                "yandexmini_2",
-                "cucumber",
-                "plum",
-                "bergamot",
-                "orion",
-            ):
-                raise HomeAssistantError("Поддерживаются только станции с часами")
-
-            brightness = led.setdefault("brightness", {"auto": True, "value": 0.5})
-
-            if 0 <= (value := float(kwargs["brightness"])) <= 1:
-                brightness["auto"] = False
-                brightness["value"] = value
-            else:
-                brightness["auto"] = True
-
-        # https://github.com/AlexxIT/YandexStation/issues/697
-        if "visualization" in kwargs:
-            if self.device_platform not in ("yandexstation_2", "orion"):
-                raise HomeAssistantError("Поддерживаются только станции с экраном")
-
-            visualization = led.setdefault(
-                "music_equalizer_visualization", {"style": "showClock", "auto": False}
-            )
-            # auto - true, clock - false
-            visualization["auto"] = kwargs["visualization"] != "clock"
-
-        await self.quasar.set_device_config(self.device, config, version)
-
-    async def _set_dnd_mode(self, value: str):
-        if value == "True":
-            value = True
-        elif value == "False":
-            value = False
-        else:
-            return
-
-        config, version = await self.quasar.get_device_config(self.device)
-
-        if config.get("dndMode") is None:
-            raise HomeAssistantError(
-                "Режим 'не беспокоить' не поддерживается этим устройством"
-            )
-
-        config["dndMode"]["enabled"] = value
-        await self.quasar.set_device_config(self.device, config, version)
-
-    async def _set_beta(self, value: str):
-        if value == "True":
-            value = True
-        elif value == "False":
-            value = False
-        else:
-            return
-
-        config, version = await self.quasar.get_device_config(self.device)
-        config["beta"] = value
-        await self.quasar.set_device_config(self.device, config, version)
-
-    async def _set_locale(self, value: str):
-        assert value in ("ru-RU", "en-US", "ar-SA", "kk-KZ", "tr-TR")
-
-        config, version = await self.quasar.get_device_config(self.device)
-        config["locale"] = value
-        await self.quasar.set_device_config(self.device, config, version)
-
-    async def _set_settings(self, value: str):
-        data = yaml.safe_load(value)
-        for k, v in data.items():
-            await self.quasar.set_account_config(k, v)
 
     def _check_set_alice_volume(self, volume: int):
         # если уже есть активная громкость, или громкость голоса равна текущей
@@ -789,22 +710,22 @@ class YandexStationBase(MediaBrowser, RestoreEntity):
         if media_type == "tts":
             media_type = "text" if self._attr_sound_mode == SOUND_MODE1 else "command"
         elif media_type == "brightness":
-            await self._set_led(brightness=media_id)
+            await settings.set_led(self, brightness=media_id)
             return
         elif media_type == "visualization":
-            await self._set_led(visualization=media_id)
+            await settings.set_led(self, visualization=media_id)
             return
         elif media_type == "dnd_mode":
-            await self._set_dnd_mode(media_id)
+            await settings.set_dnd_mode(self, media_id)
             return
         elif media_type == "beta":
-            await self._set_beta(media_id)
+            await settings.set_beta(self, media_id)
             return
         elif media_type == "locale":
-            await self._set_locale(media_id)
+            await settings.set_locale(self, media_id)
             return
         elif media_type == "settings":
-            await self._set_settings(media_id)
+            await settings.set_settings(self, media_id)
             return
         elif media_type == "update_scenario":
             await self.quasar.update_scenario(media_id)
