@@ -1,6 +1,6 @@
 import asyncio
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 from aiohttp import WSMsgType
 
@@ -283,5 +283,18 @@ def test_account_config_requests():
             "https://quasar.yandex.ru/set_account_config",
             json={"jingle": False, "other": 1},
         )
+
+    asyncio.run(test())
+
+def test_get_alarms_releases_response():
+    async def test():
+        response = MagicMock(json=AsyncMock(return_value={"alarms": [{"alarm_id": "id"}]}))
+        response.__aenter__.return_value = response
+        session = SimpleNamespace(post=AsyncMock(return_value=response))
+        quasar = YandexQuasar(session)
+
+        alarms = await quasar.get_alarms({"quasar_info": {"device_id": "id"}})
+        assert alarms == [{"alarm_id": "id"}]
+        response.__aexit__.assert_awaited_once()
 
     asyncio.run(test())

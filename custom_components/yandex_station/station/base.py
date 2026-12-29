@@ -27,7 +27,7 @@ from ..media import commands
 from ..media.browser import MediaBrowser
 from . import controls
 from . import play_media as station_media
-from .play_media import RE_MUSIC_ID, SOUND_MODE1, SOUND_MODE2
+from .play_media import SOUND_MODE1, SOUND_MODE2
 
 # Keep existing logger configuration.
 _LOGGER = logging.getLogger("custom_components.yandex_station.core.yandex_station")
@@ -78,7 +78,6 @@ class YandexStationBase(MediaBrowser, RestoreEntity):
     def __init__(self, quasar: YandexQuasar, device: dict):
         self.quasar = quasar
         self.device = device
-        self.requests = {}
 
         self._attr_assumed_state = True
         self._attr_is_volume_muted = False

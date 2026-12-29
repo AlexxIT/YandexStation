@@ -62,8 +62,8 @@ class YandexCalendar(CalendarEntity):
                     break
             else:
                 self.next_event = None
-        except:
-            pass
+        except Exception as e:
+            _LOGGER.debug(f"Can't update alarms: {repr(e)}")
 
     async def async_get_events(
         self, hass: HomeAssistant, start_date: datetime, end_date: datetime

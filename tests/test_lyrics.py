@@ -1,6 +1,6 @@
 import asyncio
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, Mock, call, patch
+from unittest.mock import AsyncMock, MagicMock, Mock, call, patch
 
 from homeassistant.components.media_player import MediaPlayerState, MediaType
 from homeassistant.const import CONTENT_TYPE_MULTIPART
@@ -52,8 +52,9 @@ def test_lyrics_and_cover_cache():
         assert await cam.get_cover() is None
         assert await cam.get_lyrics() is None
         cam.device["entity"] = entity
-        response = SimpleNamespace(read=AsyncMock(return_value=b"source"))
-        session = SimpleNamespace(get=AsyncMock(return_value=response))
+        response = MagicMock(read=AsyncMock(return_value=b"source"))
+        response.__aenter__.return_value = response
+        session = SimpleNamespace(get=Mock(return_value=response))
 
         with (
             patch.object(camera, "async_get_clientsession", return_value=session),
@@ -65,7 +66,8 @@ def test_lyrics_and_cover_cache():
             assert await cam.get_lyrics() == "test"
             assert await cam.get_lyrics() == "test"
 
-            session.get.assert_awaited_once_with(entity.media_image_url, timeout=15)
+            session.get.assert_called_once_with(entity.media_image_url, timeout=15)
+            response.__aexit__.assert_awaited_once()
             draw.assert_called_once_with("Title", "Artist", b"source")
             get.assert_awaited_once_with(cam.quasar.session, "first")
 
@@ -75,7 +77,7 @@ def test_lyrics_and_cover_cache():
             assert await cam.get_cover() is None
             assert await cam.get_lyrics() is None
             get.assert_awaited_once_with(cam.quasar.session, "first")
-            session.get.assert_awaited_once()
+            session.get.assert_called_once()
 
     asyncio.run(test())
 
@@ -161,5 +163,98 @@ def test_stream_client_cleanup():
         assert cam.stream_clients == 0
         assert cam._attr_is_streaming is False
         assert cam._async_write_ha_state.call_count == 2
+
+    asyncio.run(test())
+
+def test_lyrics_unavailable_falls_back_to_cover():
+    async def test():
+        for entity, lyrics in (
+            (None, "[00:01.00] line one"),
+            (
+                SimpleNamespace(media_position=None, media_content_id="track"),
+                "[00:01.00] line one",
+            ),
+            (SimpleNamespace(media_position=0, media_content_id="track"), "invalid"),
+        ):
+            cam = make_camera(entity)
+            cam._async_write_ha_state = Mock()
+            cam.lyrics_content_id = "track"
+            # A second iteration without sleeping is a regression.
+            cam.get_lyrics = AsyncMock(side_effect=[lyrics, AssertionError("busy loop")])
+            cam.get_cover = AsyncMock(return_value=b"cover")
+            response = SimpleNamespace(prepare=AsyncMock(), write=AsyncMock())
+
+            with (
+                patch.object(camera.web, "StreamResponse", return_value=response),
+                patch.object(
+                    camera.asyncio, "sleep", side_effect=asyncio.CancelledError
+                ) as sleep,
+            ):
+                try:
+                    await cam.handle_async_mjpeg_stream(object())
+                except asyncio.CancelledError:
+                    pass
+                else:
+                    raise AssertionError("Cancellation was swallowed")
+
+            sleep.assert_awaited_once_with(1)
+            assert response.write.await_count == 2
+            assert cam.stream_clients == 0
+
+    asyncio.run(test())
+
+
+def test_lyrics_position_disappears():
+    async def test():
+        entity = SimpleNamespace(
+            media_content_id="track",
+            media_position=1,
+            state=MediaPlayerState.PAUSED,
+        )
+        cam = make_camera(entity)
+        response = SimpleNamespace(write=AsyncMock())
+
+        async def advance(delay):
+            entity.media_position = None
+
+        with (
+            patch.object(camera, "draw_lyrics", return_value=b"frame") as draw,
+            patch.object(camera.asyncio, "sleep", side_effect=advance) as sleep,
+        ):
+            assert not await cam.handle_lyrics(
+                response, "[00:01.00] line one\n[00:03.00] line two", "track"
+            )
+
+        draw.assert_called_once_with("line one", "line two")
+        sleep.assert_awaited_once_with(1)
+
+    asyncio.run(test())
+
+
+def test_cover_without_entity():
+    async def test():
+        cam = make_camera()
+        response = SimpleNamespace(write=AsyncMock())
+        with patch.object(camera.asyncio, "sleep", new=AsyncMock()) as sleep:
+            await cam.handle_cover(response, b"cover", None)
+
+        sleep.assert_awaited_once_with(1)
+        assert response.write.await_count == 2
+
+    asyncio.run(test())
+
+
+def test_snapshot_releases_response_on_error():
+    async def test():
+        entity = SimpleNamespace(
+            device={"parameters": {"snapshot_url": "https://example.test"}},
+            quasar=SimpleNamespace(),
+        )
+        response = MagicMock(read=AsyncMock(side_effect=OSError))
+        response.__aenter__.return_value = response
+        entity.quasar.session = SimpleNamespace(get=AsyncMock(return_value=response))
+
+        assert await camera.YandexSnapshotCamera.async_camera_image(entity) is None
+        response.__aexit__.assert_awaited_once()
 
     asyncio.run(test())

@@ -160,16 +160,6 @@ ALARM_HEADERS = {
 }
 
 
-def parse_device(data: dict) -> dict:
-    return {
-        "id": data["id"],
-        "capabilities": [
-            {"type": i["type"], "state": i["state"]} for i in data["capabilities"]
-        ],
-        "directives": data["directives"],
-    }
-
-
 class YandexQuasar(Dispatcher):
     # all devices
     devices: list[dict] = None
@@ -242,20 +232,6 @@ class YandexQuasar(Dispatcher):
     async def send(self, device: dict, text: str, is_tts: bool = False):
         """Запускает сценарий на выполнение команды или TTS."""
         return await scenario_api.send(self.session, device, text, is_tts)
-
-    async def load_local_speakers(self):
-        """Загружает список локальных колонок. Не используется."""
-        try:
-            r = await self.session.get("https://quasar.yandex.net/glagol/device_list")
-            resp = await r.json()
-            return [
-                {"device_id": d["id"], "name": d["name"], "platform": d["platform"]}
-                for d in resp["devices"]
-            ]
-
-        except Exception:
-            _LOGGER.exception("Load local speakers")
-            return None
 
     async def get_device_config(self, device: dict) -> (dict, str):
         did = device["id"]
@@ -437,13 +413,13 @@ class YandexQuasar(Dispatcher):
         assert resp["status"] == "ok", resp
 
     async def get_alarms(self, device: dict):
-        r = await self.session.post(
+        async with await self.session.post(
             "https://rpc.alice.yandex.ru/gproxy/get_alarms",
             json={"device_ids": [device["quasar_info"]["device_id"]]},
             headers=ALARM_HEADERS,
-        )
-        resp = await r.json()
-        return resp["alarms"]
+        ) as r:
+            resp = await r.json()
+            return resp["alarms"]
 
     async def create_alarm(self, device: dict, alarm: dict) -> bool:
         alarm = {**alarm, "device_id": device["quasar_info"]["device_id"]}

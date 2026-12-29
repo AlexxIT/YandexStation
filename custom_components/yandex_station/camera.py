@@ -82,8 +82,8 @@ class YandexSnapshotCamera(Camera, YandexEntity):
     ) -> bytes | None:
         try:
             url = self.device["parameters"]["snapshot_url"] + "/current.jpg"
-            r = await self.quasar.session.get(url, timeout=15)
-            return await r.read()
+            async with await self.quasar.session.get(url, timeout=15) as r:
+                return await r.read()
         except Exception as e:
             _LOGGER.debug(f"Can't get snapshot: {repr(e)}")
             return None
@@ -127,15 +127,19 @@ class YandexLyrics(Camera):
             self.stream_clients += 1
 
             while True:
-                if lyrics := await self.get_lyrics():
-                    await self.handle_lyrics(response, lyrics, self.lyrics_content_id)
+                lyrics = await self.get_lyrics()
+                if lyrics and await self.handle_lyrics(
+                    response, lyrics, self.lyrics_content_id
+                ):
                     continue
 
-                if cover := await self.get_cover():
+                cover = await self.get_cover() or draw_none()
+                if lyrics:
+                    # Retry lyrics when the playback position becomes available.
+                    await write_to_mjpeg_stream(response, cover)
+                    await asyncio.sleep(1)
+                else:
                     await self.handle_cover(response, cover, self.cover_content_id)
-                    continue
-
-                await self.handle_cover(response, draw_none(), self.cover_content_id)
 
         finally:
             self.stream_clients -= 1
@@ -147,10 +151,10 @@ class YandexLyrics(Camera):
 
     async def handle_lyrics(
         self, response: web.StreamResponse, lyrics: str, content_id: str
-    ):
+    ) -> bool:
         entity: YandexStation = self.device.get("entity")
-        if entity.media_position is None:
-            return
+        if entity is None:
+            return False
 
         times: list[float] = []
         lines: list[str] = []
@@ -159,29 +163,36 @@ class YandexLyrics(Camera):
             times.append(ts)
             lines.append(line[3])
 
+        if not times:
+            return False
+
         lyric_pos = lyric_pos_next = 0
 
-        while entity.media_content_id == content_id:
+        while (
+            self.device.get("entity") is entity
+            and entity.media_content_id == content_id
+        ):
             media_position = entity.media_position
-            if entity.state == MediaPlayerState.PLAYING:
+            if media_position is None:
+                return False
+
+            playing = entity.state == MediaPlayerState.PLAYING
+            if playing and entity.media_position_updated_at is not None:
                 dt = datetime.now(timezone.utc) - entity.media_position_updated_at
                 media_position += dt.total_seconds()
-                delay = min(lyric_pos_next - media_position, 1)
-            else:
-                delay = 1
 
             if not (lyric_pos <= media_position < lyric_pos_next):
                 if media_position < times[0]:
                     lyric_pos = 0
                     lyric_pos_next = times[0]
                     image = draw_lyrics(None, lines[0])  # before first
-                elif media_position > times[-1]:
+                elif media_position >= times[-1]:
                     lyric_pos = times[-1]
-                    lyric_pos_next = entity.media_duration or 65535
+                    lyric_pos_next = float("inf")
                     image = draw_lyrics(lines[-1], None)  # last
                 else:
                     for i, ts in enumerate(times):
-                        if ts >= media_position:
+                        if ts > media_position:
                             lyric_pos = times[i - 1]
                             lyric_pos_next = ts
                             image = draw_lyrics(lines[i - 1], lines[i])
@@ -191,7 +202,12 @@ class YandexLyrics(Camera):
 
                 await write_to_mjpeg_stream(response, image)
 
+            delay = (
+                min(max(lyric_pos_next - media_position, 0.05), 1) if playing else 1
+            )
             await asyncio.sleep(delay)
+
+        return True
 
     async def handle_cover(
         self, response: web.StreamResponse, image: bytes, content_id: str
@@ -199,7 +215,14 @@ class YandexLyrics(Camera):
         await write_to_mjpeg_stream(response, image)
 
         entity: YandexStation = self.device.get("entity")
-        while entity.media_content_id == content_id:
+        if entity is None:
+            await asyncio.sleep(1)
+            return
+
+        while (
+            self.device.get("entity") is entity
+            and entity.media_content_id == content_id
+        ):
             await asyncio.sleep(1)
 
     cover: bytes | None = None
@@ -213,8 +236,8 @@ class YandexLyrics(Camera):
         if self.cover_content_id != entity.media_content_id:
             if entity.media_image_url:
                 session = async_get_clientsession(self.hass)
-                r = await session.get(entity.media_image_url, timeout=15)
-                image = await r.read()
+                async with session.get(entity.media_image_url, timeout=15) as r:
+                    image = await r.read()
 
                 self.cover = draw_cover(entity.media_title, entity.media_artist, image)
             else:

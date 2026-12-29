@@ -250,14 +250,6 @@ class YandexModule(YandexStationBase):
         else:
             await super().async_media_play()
 
-    async def async_play_media(
-        self, media_type: str, media_id: str, extra: dict = None, **kwargs
-    ):
-        if extra is None:
-            extra = {}
-        extra.setdefault("force_local", True)
-        await super().async_play_media(media_type, media_id, extra, **kwargs)
-
     async def async_turn_on(self):
         if self.support_on:
             await self.quasar.device_actions(self.device, on=True)
