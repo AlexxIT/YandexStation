@@ -1,5 +1,4 @@
 import asyncio
-import binascii
 import json
 import logging
 import re
@@ -33,7 +32,7 @@ from ..hass import frontend, shopping_list, todo_list
 from ..media import commands, playback
 from ..media import source as station_source
 from ..media.browser import MediaBrowser
-from . import settings
+from . import dialog, settings
 from . import state as station_state
 
 # Keep existing logger configuration.
@@ -253,41 +252,6 @@ class YandexStationBase(MediaBrowser, RestoreEntity):
 
         self.hdmi_audio = enabled
 
-    async def response(self, card: dict, request_id: str):
-        if not card:
-            self.debug(f"Empty response on request: {request_id}")
-            return
-
-        self.debug(f"{card['text']} | {request_id}")
-
-        if card["type"] == "simple_text":
-            text = card["text"]
-
-        elif card["type"] == "text_with_button":
-            text = card["text"]
-
-            for button in card["buttons"]:
-                assert button["type"] == "action"
-                for directive in button["directives"]:
-                    if directive["name"] == "open_uri":
-                        title = button["title"]
-                        uri = directive["payload"]["uri"]
-                        text += f"\n[{title}]({uri})"
-
-        else:
-            _LOGGER.error(f"Неизвестный тип ответа: {card['type']}")
-            return
-
-        self.hass.bus.async_fire(
-            f"{DOMAIN}_response",
-            {
-                "entity_id": self.entity_id,
-                "name": self.name,
-                "text": text,
-                "request_id": request_id,
-            },
-        )
-
     def _check_set_alice_volume(self, volume: int):
         # если уже есть активная громкость, или громкость голоса равна текущей
         # громкости колонки - ничего не делаем
@@ -325,31 +289,6 @@ class YandexStationBase(MediaBrowser, RestoreEntity):
 
         if volume:
             self.hass.create_task(self.async_set_volume_level(volume))
-
-    @callback
-    def yandex_dialog(self, media_type: str, media_id: str):
-        """Passes TTS data to YandexDialogs component and return text command to
-        start dialog with data CRC-hash as ID.
-        """
-        if media_type.startswith("dialog"):
-            _, name, tag = media_type.split(":")
-            payload = {
-                "tts": media_id,
-                "session": {"dialog": tag},
-                "end_session": False,
-            }
-        else:
-            _, name = media_type.split(":")
-            payload = {"tts": media_id}
-
-        crc = str(binascii.crc32(f"{self.entity_id}.{media_id}".encode()))
-        try:
-            dialog = self.hass.data["yandex_dialogs"]
-            dialog.dialogs[crc] = payload
-        except:
-            _LOGGER.warning("Компонент Яндекс Диалогов не подключен")
-
-        return f"СКАЖИ НАВЫКУ {name} {crc}"
 
     @callback
     def update_device_info(self, sw_version: str):
@@ -656,7 +595,7 @@ class YandexStationBase(MediaBrowser, RestoreEntity):
         elif media_type.startswith(("text:", "dialog:")):
             payload = {
                 "command": "sendText",
-                "text": self.yandex_dialog(media_type, media_id),
+                "text": dialog.yandex_dialog(self, media_type, media_id),
             }
 
         elif media_type == "text":
@@ -698,7 +637,7 @@ class YandexStationBase(MediaBrowser, RestoreEntity):
         elif media_type.startswith("question"):
             card = await self.glagol.send({"command": "sendText", "text": media_id})
             request_id = media_type.split(":", 1)[1] if ":" in media_type else None
-            await self.response(card, request_id)
+            await dialog.response(self, card, request_id)
             return
 
         elif media_type == "restart":
@@ -729,7 +668,7 @@ class YandexStationBase(MediaBrowser, RestoreEntity):
 
     async def _play_media_cloud(self, media_type: str, media_id: str):
         if media_type.startswith(("text:", "dialog:")):
-            media_id = self.yandex_dialog(media_type, media_id)
+            media_id = dialog.yandex_dialog(self, media_type, media_id)
             await self.quasar.send(self.device, media_id)
 
         elif media_type == "text":
