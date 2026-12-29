@@ -29,7 +29,7 @@ from ..hass import frontend, shopping_list, todo_list
 from ..media import commands, playback
 from ..media import source as station_source
 from ..media.browser import MediaBrowser
-from . import dialog, hdmi, settings
+from . import dialog, events, hdmi, settings
 from .const import (
     BASE_FEATURES,
     CLOUD_FEATURES,
@@ -130,27 +130,7 @@ class YandexStationBase(MediaBrowser, RestoreEntity):
         if not self.hass:
             return
 
-        if "scenario_name" in device:
-            for item in device["capabilities"]:
-                event_data = item["state"].copy()
-                event_data["entity_id"] = self.entity_id
-                event_data["name"] = self.name
-                event_data["scenario_name"] = device["scenario_name"]
-                self.debug(f"yandex_scenario: {event_data}")
-                self.hass.bus.async_fire("yandex_scenario", event_data)
-        elif "capabilities" in device:
-            for item in device["capabilities"]:
-                if (
-                    item["type"] != "devices.capabilities.quasar.server_action"
-                    or not item["state"]
-                ):
-                    continue
-
-                event_data = item["state"].copy()
-                event_data["entity_id"] = self.entity_id
-                event_data["name"] = self.name
-                self.debug(f"yandex_speaker: {event_data}")
-                self.hass.bus.async_fire("yandex_speaker", event_data)
+        events.dispatch(self, device)
 
     # ADDITIONAL CLASS FUNCTION
 
