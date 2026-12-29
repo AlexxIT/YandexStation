@@ -748,3 +748,77 @@ def test_sync_sources_preserve_config(monkeypatch):
     asyncio.run(entity.init_local_mode())
     assert entity.sync_sources["External"] == config
     assert entity.sync_sources["External"] is not config
+
+
+def test_station_device_identity():
+    from custom_components.yandex_station.station.base import YandexStationBase
+
+    for platform, prefix in (
+        ("yandexstation", "yandex_station"),
+        ("yandexmodule_2", "yandex_module"),
+        ("yandex_tv_test", "yandex_tv"),
+        ("goya", "yandex_tv"),
+    ):
+        device = {
+            "id": "id",
+            "name": "Test",
+            "quasar_info": {"device_id": "ABC123", "platform": platform},
+            "capabilities": [],
+            "mac": "00:11:22:33:44:55",
+        }
+        station = YandexStationBase(FakeQuasar(), device)
+        assert station.entity_id == f"media_player.{prefix}_abc123"
+        assert station.device_info["identifiers"] == {("yandex_station", "ABC123")}
+        assert station.device_info["connections"] == {("mac", device["mac"])}
+
+
+def test_station_volume_commands():
+    from unittest.mock import AsyncMock, Mock
+
+    station = FakeYandexStation()
+    station.async_write_ha_state = Mock()
+    station.quasar.send = AsyncMock()
+    station.glagol = SimpleNamespace(send=AsyncMock())
+
+    station.local_state = {"playing": True}
+    asyncio.run(station.async_set_volume_level("0.8"))
+    station.glagol.send.assert_awaited_once_with(
+        {"command": "setVolume", "volume": 0.8}
+    )
+    station.quasar.send.assert_not_awaited()
+
+    station.local_state = None
+    asyncio.run(station.async_set_volume_level(0.7))
+    station.quasar.send.assert_awaited_with(station.device, "громкость на 7")
+    assert station.volume_level == 0.7
+    assert station.is_volume_muted is False
+
+    asyncio.run(station.async_mute_volume(True))
+    station.quasar.send.assert_awaited_with(station.device, "громкость на 0")
+    assert station.volume_level == 0.7
+    assert station.is_volume_muted is True
+
+    station.device["quasar_info"]["platform"] = "goya"
+    asyncio.run(station.async_mute_volume(False))
+    station.quasar.send.assert_awaited_with(station.device, "громкость на 70")
+    assert station.is_volume_muted is False
+
+
+def test_play_media_tts_modes():
+    from unittest.mock import AsyncMock
+
+    from custom_components.yandex_station.station.const import SOUND_MODE1, SOUND_MODE2
+
+    station = FakeYandexStation()
+    station.quasar.send = AsyncMock()
+
+    for mode, is_tts in ((SOUND_MODE1, True), (SOUND_MODE2, False)):
+        station._attr_sound_mode = mode
+        station.quasar.send.reset_mock()
+        asyncio.run(station.async_play_media("tts", "Hello"))
+        if is_tts:
+            station.quasar.send.assert_awaited_once_with(
+                station.device, "Hello", is_tts=True
+            )
+        else:
+            station.quasar.send.assert_awaited_once_with(station.device, "Hello")
