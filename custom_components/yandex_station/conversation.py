@@ -10,7 +10,7 @@ from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.intent import IntentResponse, IntentResponseErrorCode
 from homeassistant.util import ulid
 
-from .const import DOMAIN
+from .hass.const import DOMAIN
 from .api.quasar import YandexQuasar
 from .station.speaker import YandexStation
 

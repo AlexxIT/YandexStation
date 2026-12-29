@@ -5,7 +5,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_INCLUDE
 from homeassistant.core import HomeAssistant
 
-from ..const import DATA_CONFIG, DOMAIN
+from .const import DATA_CONFIG, DOMAIN
 from .device_types import (
     CLIMATE,
     COVER,

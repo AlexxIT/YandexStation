@@ -2,7 +2,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceEntry
 
-from .const import DOMAIN
+from .hass.const import DOMAIN
 from .api.quasar import YandexQuasar
 from .hass import hass_utils
 

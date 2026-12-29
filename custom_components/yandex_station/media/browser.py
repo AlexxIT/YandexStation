@@ -7,7 +7,7 @@ from homeassistant.components.media_player import (
 )
 from homeassistant.components.media_source.models import BrowseMediaSource
 
-from ..const import DATA_CONFIG, DOMAIN
+from ..hass.const import DATA_CONFIG, DOMAIN
 from . import source as station_source
 
 

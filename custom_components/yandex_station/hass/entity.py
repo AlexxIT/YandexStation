@@ -3,7 +3,7 @@ import logging
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity import DeviceInfo, Entity
 
-from ..const import DOMAIN
+from .const import DOMAIN
 from ..api.quasar import YandexQuasar
 
 # Keep existing logger configuration.

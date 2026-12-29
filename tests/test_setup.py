@@ -6,7 +6,7 @@ from custom_components.yandex_station import (
     _unregister_speakers,
     async_unload_entry,
 )
-from custom_components.yandex_station.const import DATA_SPEAKERS, DOMAIN
+from custom_components.yandex_station.hass.const import DATA_SPEAKERS, DOMAIN
 
 
 def test_register_speakers():
@@ -96,7 +96,7 @@ def test_setup_failure_does_not_start_updates():
     from unittest.mock import AsyncMock, Mock, patch
 
     import custom_components.yandex_station as integration
-    from custom_components.yandex_station.const import DATA_CONFIG
+    from custom_components.yandex_station.hass.const import DATA_CONFIG
 
     async def test():
         device = {"quasar_info": {"device_id": "id"}, "host": "192.0.2.1"}

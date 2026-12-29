@@ -3,7 +3,7 @@ import logging
 
 from homeassistant.core import callback
 
-from ..const import DOMAIN
+from ..hass.const import DOMAIN
 
 # Keep existing logger configuration.
 _LOGGER = logging.getLogger("custom_components.yandex_station.core.yandex_station")

@@ -4,7 +4,7 @@ from homeassistant.components.select import SelectEntity
 from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.util import slugify
 
-from .const import DOMAIN
+from .hass.const import DOMAIN
 from .hass.entity import YandexCustomEntity
 from .api.quasar import YandexQuasar
 from .hass import hass_utils
