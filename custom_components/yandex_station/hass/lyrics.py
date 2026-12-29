@@ -1,10 +1,6 @@
-import asyncio
-import re
-from datetime import datetime, timezone
-
 from aiohttp import web
 from homeassistant.components.camera import Camera
-from homeassistant.components.media_player import MediaPlayerState, MediaType
+from homeassistant.components.media_player import MediaType
 from homeassistant.const import CONTENT_TYPE_MULTIPART
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.entity import DeviceInfo
@@ -12,8 +8,8 @@ from homeassistant.util import slugify
 
 from ..api.music import get_lyrics
 from ..api.quasar import YandexQuasar
-from ..media.image import draw_cover, draw_lyrics, draw_none
-from ..media.mjpeg import write_to_mjpeg_stream
+from ..media import lyrics as lyrics_stream
+from ..media.image import draw_cover, draw_none
 from ..station.speaker import YandexStation
 from .const import DOMAIN
 
@@ -77,59 +73,12 @@ class YandexLyrics(Camera):
     async def handle_lyrics(
         self, response: web.StreamResponse, lyrics: str, content_id: str
     ):
-        entity: YandexStation = self.device.get("entity")
-        if entity.media_position is None:
-            return
-
-        times: list[float] = []
-        lines: list[str] = []
-        for line in RE_LYRICS.findall(lyrics):
-            ts = int(line[0]) * 60 + int(line[1]) + int(line[2]) / 100
-            times.append(ts)
-            lines.append(line[3])
-
-        lyric_pos = lyric_pos_next = 0
-
-        while entity.media_content_id == content_id:
-            media_position = entity.media_position
-            if entity.state == MediaPlayerState.PLAYING:
-                dt = datetime.now(timezone.utc) - entity.media_position_updated_at
-                media_position += dt.total_seconds()
-                delay = min(lyric_pos_next - media_position, 1)
-            else:
-                delay = 1
-
-            if not (lyric_pos <= media_position < lyric_pos_next):
-                if media_position < times[0]:
-                    lyric_pos = 0
-                    lyric_pos_next = times[0]
-                    image = draw_lyrics(None, lines[0])  # before first
-                elif media_position > times[-1]:
-                    lyric_pos = times[-1]
-                    lyric_pos_next = entity.media_duration or 65535
-                    image = draw_lyrics(lines[-1], None)  # last
-                else:
-                    for i, ts in enumerate(times):
-                        if ts >= media_position:
-                            lyric_pos = times[i - 1]
-                            lyric_pos_next = ts
-                            image = draw_lyrics(lines[i - 1], lines[i])
-                            break
-                    else:
-                        image = draw_none()
-
-                await write_to_mjpeg_stream(response, image)
-
-            await asyncio.sleep(delay)
+        return await lyrics_stream.handle_lyrics(self, response, lyrics, content_id)
 
     async def handle_cover(
         self, response: web.StreamResponse, image: bytes, content_id: str
     ):
-        await write_to_mjpeg_stream(response, image)
-
-        entity: YandexStation = self.device.get("entity")
-        while entity.media_content_id == content_id:
-            await asyncio.sleep(1)
+        return await lyrics_stream.handle_cover(self, response, image, content_id)
 
     cover: bytes | None = None
     cover_content_id: str = None
@@ -172,8 +121,3 @@ class YandexLyrics(Camera):
             self.lyrics_content_id = entity.media_content_id
 
         return self.lyrics
-
-
-RE_LYRICS = re.compile(
-    r"^\[([0-9]{2}):([0-9]{2})\.([0-9]{2})] (.+)$", flags=re.MULTILINE
-)

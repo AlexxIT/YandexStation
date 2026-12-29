@@ -6,7 +6,8 @@ from .api.quasar import YandexQuasar
 from .hass import hass_utils
 from .hass.const import DOMAIN
 from .hass.entity import YandexEntity
-from .hass.lyrics import RE_LYRICS, YandexLyrics
+from .hass.lyrics import YandexLyrics
+from .media.lyrics import RE_LYRICS
 from .media.mjpeg import write_to_mjpeg_stream
 
 _LOGGER = logging.getLogger(__name__)
