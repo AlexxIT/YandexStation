@@ -6,6 +6,8 @@ from datetime import datetime
 from aiohttp import WSMsgType
 
 from ..quasar_info import has_quasar
+from . import devices as device_api
+from .devices import IOT_TYPES, parse_device
 from . import scenarios as scenario_api
 from .scenarios import (
     MASK_EN,
@@ -20,61 +22,6 @@ from ..session import YandexSession
 
 # Keep existing logger configuration.
 _LOGGER = logging.getLogger("custom_components.yandex_station.core.yandex_quasar")
-
-IOT_TYPES = {
-    "on": "devices.capabilities.on_off",
-    "lock": "devices.capabilities.lock",
-    "temperature": "devices.capabilities.range",
-    "fan_speed": "devices.capabilities.mode",
-    "thermostat": "devices.capabilities.mode",
-    "program": "devices.capabilities.mode",
-    "heat": "devices.capabilities.mode",
-    "volume": "devices.capabilities.range",
-    "pause": "devices.capabilities.toggle",
-    "mute": "devices.capabilities.toggle",
-    "channel": "devices.capabilities.range",
-    "input_source": "devices.capabilities.mode",
-    "brightness": "devices.capabilities.range",
-    "color": "devices.capabilities.color_setting",
-    "work_speed": "devices.capabilities.mode",
-    "humidity": "devices.capabilities.range",
-    "ionization": "devices.capabilities.toggle",
-    "backlight": "devices.capabilities.toggle",
-    # fan
-    "oscillation": "devices.capabilities.toggle",
-    "controls_locked": "devices.capabilities.toggle",
-    # climate
-    "swing": "devices.capabilities.mode",
-    # kettle:
-    "keep_warm": "devices.capabilities.toggle",
-    "tea_mode": "devices.capabilities.mode",
-    # cover
-    "open": "devices.capabilities.range",
-    # camera
-    "camera_pan": "devices.capabilities.range",
-    "camera_tilt": "devices.capabilities.range",
-    "get_stream": "devices.capabilities.video_stream",
-    # devices.types.remote_car.seat
-    "heating_mode": "devices.capabilities.range",
-    # devices.types.smart_speaker.yandex.station.orion
-    "led_array": "devices.capabilities.led_mask",
-    "color_animation": "devices.capabilities.color_animation",
-    # don't work
-    "hsv": "devices.capabilities.color_setting",
-    "rgb": "devices.capabilities.color_setting",
-    "scene": "devices.capabilities.color_setting",
-    "temperature_k": "devices.capabilities.color_setting",
-}
-
-def parse_device(data: dict) -> dict:
-    return {
-        "id": data["id"],
-        "capabilities": [
-            {"type": i["type"], "state": i["state"]} for i in data["capabilities"]
-        ],
-        "directives": data["directives"],
-    }
-
 
 class Dispatcher:
     dispatcher: dict[str, list] = None
@@ -153,13 +100,7 @@ class YandexQuasar(Dispatcher):
         """Загружаем device_id и platform для колонок. Они не приходят с полным
         списком устройств.
         """
-        r = await self.session.get(
-            f"https://iot.quasar.yandex.ru/m/user/devices/{device['id']}/configuration"
-        )
-        resp = await r.json()
-        assert resp["status"] == "ok", resp
-        # device_id and platform
-        device.update(resp["quasar_info"])
+        return await device_api.load_speaker_config(self.session, device)
 
     async def load_scenarios(self):
         """Получает список сценариев, которые мы ранее создали."""
@@ -178,140 +119,37 @@ class YandexQuasar(Dispatcher):
 
     async def load_local_speakers(self):
         """Загружает список локальных колонок. Не используется."""
-        try:
-            r = await self.session.get("https://quasar.yandex.net/glagol/device_list")
-            resp = await r.json()
-            return [
-                {"device_id": d["id"], "name": d["name"], "platform": d["platform"]}
-                for d in resp["devices"]
-            ]
-
-        except Exception:
-            _LOGGER.exception("Load local speakers")
-            return None
+        return await device_api.load_local_speakers(self.session)
 
     async def get_device_config(self, device: dict) -> (dict, str):
-        did = device["id"]
-        r = await self.session.get(
-            f"https://iot.quasar.yandex.ru/m/v2/user/devices/{did}/configuration"
-        )
-        resp = await r.json()
-        assert resp["status"] == "ok", resp
-        return resp["quasar_config"], resp["quasar_config_version"]
+        return await device_api.get_device_config(self.session, device)
 
     async def set_device_config(self, device: dict, config: dict, version: str):
-        _LOGGER.debug(f"Меняем конфиг станции: {config}")
-
-        did = device["id"]
-        r = await self.session.post(
-            f"https://iot.quasar.yandex.ru/m/v3/user/devices/{did}/configuration/quasar",
-            json={"config": config, "version": version},
-        )
-        resp = await r.json()
-        assert resp["status"] == "ok", resp
+        return await device_api.set_device_config(self.session, device, config, version)
 
     async def get_device(self, device: dict):
-        r = await self.session.get(
-            f"https://iot.quasar.yandex.ru/m/user/{device['item_type']}s/{device['id']}"
-        )
-        resp = await r.json()
-        assert resp["status"] == "ok", resp
-        return resp
+        return await device_api.get_device(self.session, device)
 
     async def device_action(self, device: dict, instance: str, value, relative=False):
-        action = {
-            "state": {"instance": instance, "value": value},
-            "type": IOT_TYPES.get(instance, "devices.capabilities.custom.button"),
-        }
-
-        if relative:
-            action["state"]["relative"] = True
-
-        await self._device_actions(device, [action])
-
-        await asyncio.sleep(1)
-        await self._refresh_device(device)
+        return await device_api.device_action(self, device, instance, value, relative)
 
     async def get_device_action(self, device: dict, instance: str, value) -> list[dict]:
-        _LOGGER.debug(f"Device action: {instance}={value}")
-
-        action = {
-            "state": {"instance": instance, "value": value},
-            "type": IOT_TYPES[instance],
-        }
-
-        resp = await self._device_actions(device, [action])
-
-        return resp["devices"]
+        return await device_api.get_device_action(self, device, instance, value)
 
     async def device_actions(self, device: dict, **kwargs):
-        _LOGGER.debug(f"Device action: {kwargs}")
-
-        actions = []
-        for k, v in kwargs.items():
-            type_ = (
-                "devices.capabilities.custom.button" if k.isdecimal() else IOT_TYPES[k]
-            )
-            state = (
-                {"instance": k, "value": v, "relative": True}
-                if k in ("volume", "channel")
-                else {"instance": k, "value": v}
-            )
-            actions.append({"type": type_, "state": state})
-
-        await self._device_actions(device, actions)
-        await self._refresh_device(device)
+        return await device_api.device_actions(self, device, **kwargs)
 
     async def _device_actions(self, device: dict, actions: list[dict]) -> dict:
-        url = f"https://iot.quasar.yandex.ru/m/user/{device['item_type']}s/{device['id']}/actions"
-        r = await self.session.post(url, json={"actions": actions})
-        resp = await r.json()
-        assert resp["status"] == "ok", resp
-        return resp
+        return await device_api._device_actions(self.session, device, actions)
 
     async def device_color(self, device: dict, **kwargs):
-        _LOGGER.debug(f"Device color: {kwargs}")
-
-        r = await self.session.post(
-            f"https://iot.quasar.yandex.ru/m/v3/user/custom/group/color/apply",
-            json={"device_ids": [device["id"]], **kwargs},
-        )
-        resp = await r.json()
-        assert resp["status"] == "ok", resp
-
-        await self._refresh_device(device)
+        return await device_api.device_color(self, device, **kwargs)
 
     async def _refresh_device(self, device: dict):
-        device = await self.get_device(device)
-        self.dispatch_update(device["id"], device)
+        return await device_api._refresh_device(self, device)
 
     async def update_online_stats(self):
-        if not self.online_updated.is_set():
-            await self.online_updated.wait()
-            return
-
-        self.online_updated.clear()
-
-        # _LOGGER.debug(f"Update speakers online status")
-
-        try:
-            r = await self.session.get("https://quasar.yandex.ru/devices_online_stats")
-            resp = await r.json()
-            assert resp["status"] == "ok", resp
-        except Exception:
-            return
-        finally:
-            self.online_updated.set()
-
-        for speaker in resp["items"]:
-            for device in self.devices:
-                if (
-                    "quasar_info" not in device
-                    or device["quasar_info"]["device_id"] != speaker["id"]
-                ):
-                    continue
-                device["online"] = speaker["online"]
-                break
+        return await device_api.update_online_stats(self)
 
     async def connect(self):
         r = await self.session.get("https://iot.quasar.yandex.ru/m/v3/user/devices")
