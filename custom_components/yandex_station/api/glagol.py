@@ -174,12 +174,19 @@ class YandexGlagol:
                 finally:
                     self.ws = None
 
+            for future in self.waiters.values():
+                if not future.done():
+                    future.set_result({"error": "Disconnected"})
+
         return fails
 
     def _handle_response(self, data: dict):
         request_id = data.get("requestId")
         future = self.waiters.get(request_id)
         if future is None or future.done():
+            return
+
+        if "status" not in data:
             return
 
         result = {"status": data["status"]}

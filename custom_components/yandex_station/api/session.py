@@ -103,6 +103,8 @@ class YandexSession(BasicSession):
             _restore_cookies(session.cookie_jar, cookie)
 
         self._update_listeners = []
+        self._auth_lock = asyncio.Lock()
+        self._cookie_generation = 0
 
     def add_update_listener(self, coro):
         """Listeners to handle automatic cookies update."""
@@ -298,20 +300,23 @@ class YandexSession(BasicSession):
 
             # all except GET should contain CSRF token
             if method != "get" and not url.startswith("https://rpc.alice.yandex.ru"):
-                if self.csrf_token is None:
-                    _LOGGER.debug(f"Обновление CSRF-токена, proxy: {self.proxy}")
-                    r = await self._get(
-                        "https://yandex.ru/iot", proxy=self.proxy, ssl=self.ssl
-                    )
-                    raw = await r.text()
-                    m = re.search('"csrfToken2":"(.+?)"', raw)
-                    assert m, raw
-                    self.csrf_token = m[1]
+                async with self._auth_lock:
+                    if self.csrf_token is None:
+                        _LOGGER.debug(f"Обновление CSRF-токена, proxy: {self.proxy}")
+                        r = await self._get(
+                            "https://yandex.ru/iot", proxy=self.proxy, ssl=self.ssl
+                        )
+                        raw = await r.text()
+                        m = re.search('"csrfToken2":"(.+?)"', raw)
+                        assert m, raw
+                        self.csrf_token = m[1]
 
                 headers = CIMultiDict(kwargs.get("headers") or {})
                 headers["x-csrf-token"] = self.csrf_token
                 kwargs["headers"] = headers
 
+            csrf_token = self.csrf_token
+            cookie_generation = self._cookie_generation
             r = await self._request(method, url, **kwargs)
             status = r.status
             if status == 200:
@@ -322,10 +327,14 @@ class YandexSession(BasicSession):
                 retry = 0
             elif status == 401:
                 # 401 - no cookies
-                await self.refresh_cookies()
+                async with self._auth_lock:
+                    if cookie_generation == self._cookie_generation:
+                        if await self.refresh_cookies():
+                            self._cookie_generation += 1
             elif status == 403:
                 # 403 - no x-csrf-token
-                self.csrf_token = None
+                if self.csrf_token == csrf_token:
+                    self.csrf_token = None
             elif not url.endswith("/get_alarms"):
                 _LOGGER.warning(f"{url} return {status} status")
 
@@ -338,14 +347,16 @@ class YandexSession(BasicSession):
     async def request_glagol(self, url: str, retry: int = 2, **kwargs):
         while True:
             # update music token if needed
-            if not self.music_token:
-                assert self.x_token, "x-token required"
-                self.music_token = await self.get_music_token(self.x_token)
-                await self._handle_update()
+            async with self._auth_lock:
+                if not self.music_token:
+                    assert self.x_token, "x-token required"
+                    self.music_token = await self.get_music_token(self.x_token)
+                    await self._handle_update()
+                music_token = self.music_token
 
             # OAuth should be capitalize, or music will be 128 bitrate quality
             headers = CIMultiDict(kwargs.get("headers") or {})
-            headers["Authorization"] = f"OAuth {self.music_token}"
+            headers["Authorization"] = f"OAuth {music_token}"
             kwargs["headers"] = headers
             r = await self._get(url, **kwargs)
             status = r.status
@@ -354,8 +365,9 @@ class YandexSession(BasicSession):
 
             r.release()
             if status == 403:
-                # clear music token if problem
-                self.music_token = None
+                # Do not invalidate a token refreshed by another request.
+                if self.music_token == music_token:
+                    self.music_token = None
 
             if retry <= 0:
                 raise Exception(f"{url} return {status} status")

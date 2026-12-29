@@ -9,6 +9,8 @@ class Protobuf:
         self.raw = base64.b64decode(raw) if isinstance(raw, str) else raw
 
     def read(self, length: int) -> bytes:
+        if length < 0 or self.pos + length > len(self.raw):
+            raise ValueError("Truncated protobuf field")
         self.pos += length
         return self.raw[self.pos - length : self.pos]
 
@@ -82,7 +84,7 @@ def dumps(data: dict) -> bytes:
     for tag, value in data.items():
         assert isinstance(tag, int)
         if isinstance(value, str):
-            b.append(tag << 3 | 2)
+            append_varint(b, tag << 3 | 2)
             raw = value.encode()
             append_varint(b, len(raw))
             b.extend(raw)
