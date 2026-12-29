@@ -1,17 +1,10 @@
-import json
-import os
-
 import voluptuous as vol
-from homeassistant.config_entries import SOURCE_IMPORT
 from homeassistant.const import (
     CONF_DEVICES,
     CONF_DOMAIN,
     CONF_HOST,
     CONF_INCLUDE,
-    CONF_PASSWORD,
     CONF_PORT,
-    CONF_TOKEN,
-    CONF_USERNAME,
     MAJOR_VERSION,
     MINOR_VERSION,
 )
@@ -35,9 +28,6 @@ CONFIG_SCHEMA = vol.Schema(
     {
         DOMAIN: vol.Schema(
             {
-                vol.Optional(CONF_USERNAME): cv.string,
-                vol.Optional(CONF_PASSWORD): cv.string,
-                vol.Optional(CONF_TOKEN): cv.string,
                 vol.Optional(CONF_TTS_NAME): cv.string,
                 vol.Optional(CONF_INCLUDE): cv.ensure_list,
                 vol.Optional(CONF_DEVICES): {
@@ -64,31 +54,6 @@ CONFIG_SCHEMA = vol.Schema(
 )
 
 
-async def setup_entry_from_config(hass: HomeAssistant):
-    """Support legacy config from YAML."""
-    config = hass.data[DOMAIN][DATA_CONFIG]
-    if CONF_USERNAME not in config:
-        return
-
-    # check if already configured
-    for entry in hass.config_entries.async_entries(DOMAIN):
-        if entry.unique_id == config[CONF_USERNAME]:
-            return
-
-    if x_token := load_token_from_json(hass):
-        config["x_token"] = x_token
-
-    # need username and token or password
-    if "x_token" not in config and CONF_PASSWORD not in config:
-        return
-
-    hass.async_create_task(
-        hass.config_entries.flow.async_init(
-            DOMAIN, context={"source": SOURCE_IMPORT}, data=config
-        )
-    )
-
-
 async def setup_devices(hass: HomeAssistant, quasar: YandexQuasar):
     """Set speakers additional config from YAML."""
     config = hass.data[DOMAIN][DATA_CONFIG]
@@ -101,27 +66,6 @@ async def setup_devices(hass: HomeAssistant, quasar: YandexQuasar):
         did = device["quasar_info"]["device_id"]
         if upd := confdevices.get(did) or confdevices.get(did.lower()):
             device.update(upd)
-
-
-def clean_v1(hass_dir):
-    """Подчищаем за первой версией компонента."""
-    path = hass_dir.path(".yandex_station.txt")
-    if os.path.isfile(path):
-        os.remove(path)
-
-    path = hass_dir.path(".yandex_station_cookies.pickle")
-    if os.path.isfile(path):
-        os.remove(path)
-
-
-def load_token_from_json(hass: HomeAssistant):
-    """Load token from .yandex_station.json"""
-    filename = hass.config.path(".yandex_station.json")
-    if os.path.isfile(filename):
-        with open(filename, "rt") as f:
-            raw = json.load(f)
-        return raw["main_token"]["access_token"]
-    return None
 
 
 def async_create_clientsession(hass: HomeAssistant):

@@ -16,7 +16,6 @@ from .hass.config import (
     CONFIG_SCHEMA,
     async_create_clientsession,
     setup_devices,
-    setup_entry_from_config,
 )
 from .hass.const import (
     CONF_CLOUD_UPDATES,
@@ -75,7 +74,6 @@ async def async_setup(hass: HomeAssistant, hass_config: dict):
         await init_local_discovery(hass)
 
     await init_services(hass)
-    await setup_entry_from_config(hass)
 
     def import_conversation():
         try:

@@ -134,3 +134,55 @@ def test_setup_failure_does_not_start_updates():
         assert data[DATA_SPEAKERS] == {"id": {"host": "192.0.2.1"}}
 
     asyncio.run(test())
+
+
+def test_setup_ignores_legacy_yaml_auth():
+    from unittest.mock import AsyncMock, Mock, patch
+
+    import custom_components.yandex_station as integration
+    from custom_components.yandex_station.hass.const import (
+        CONF_LOCAL_UPDATES,
+        DATA_CONFIG,
+    )
+
+    async def test():
+        config = {
+            "username": "legacy",
+            "password": "unused",
+            "token": "unused",
+            "x_token": "unused",
+            CONF_LOCAL_UPDATES: False,
+            "media_players": {"media_player.test": "Test"},
+        }
+        flow = SimpleNamespace(async_init=AsyncMock())
+        hass = SimpleNamespace(
+            data={},
+            config_entries=SimpleNamespace(
+                flow=flow, async_entries=Mock(return_value=[])
+            ),
+            config=SimpleNamespace(path=Mock()),
+            async_create_task=Mock(),
+            async_add_executor_job=AsyncMock(),
+            http=SimpleNamespace(register_view=Mock()),
+        )
+
+        with (
+            patch.object(integration, "YandexSession"),
+            patch.object(
+                integration, "init_local_discovery", new=AsyncMock()
+            ) as discovery,
+            patch.object(integration, "init_services", new=AsyncMock()) as services,
+            patch.object(integration.stream, "StreamView"),
+        ):
+            assert await integration.async_setup(hass, {DOMAIN: config})
+
+        flow.async_init.assert_not_called()
+        hass.config_entries.async_entries.assert_not_called()
+        hass.config.path.assert_not_called()
+        hass.async_create_task.assert_not_called()
+        discovery.assert_not_called()
+        services.assert_awaited_once_with(hass)
+        assert hass.data[DOMAIN][DATA_CONFIG] == config
+        hass.http.register_view.assert_called_once()
+
+    asyncio.run(test())

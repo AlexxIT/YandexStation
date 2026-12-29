@@ -72,7 +72,7 @@ class LoginResponse:
 
 # noinspection PyPep8
 class YandexSession(BasicSession):
-    """Class for login in yandex via username, token, capcha."""
+    """Yandex session with QR-code, cookie and token authentication."""
 
     auth_headers: dict = None
     auth_json: dict = None

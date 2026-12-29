@@ -1,13 +1,3 @@
-"""
-1. User can enter login/pass from GUI
-2. User can set login/pass in YAML
-3. If the password requires updating, user need to configure another component
-   with the same login.
-4. Captcha will be requested if necessary
-5. If authorization through YAML does not work, user can continue it through
-   the GUI.
-"""
-
 import logging
 from functools import cached_property
 
@@ -41,19 +31,6 @@ class YandexStationFlowHandler(ConfigFlow, domain=DOMAIN):
     def yandex(self):
         session = async_create_clientsession(self.hass)
         return YandexSession(session)
-
-    async def async_step_import(self, data: dict):
-        """Init by component setup. Forward YAML login/pass to auth."""
-        await self.async_set_unique_id(data["username"])
-        self._abort_if_unique_id_configured()
-
-        if "x_token" in data:
-            return self.async_create_entry(
-                title=data["username"], data={"x_token": data["x_token"]}
-            )
-
-        else:
-            return await self.async_step_user()
 
     async def async_step_user(self, user_input=None):
         """Init by user via GUI"""
@@ -117,9 +94,7 @@ class YandexStationFlowHandler(ConfigFlow, domain=DOMAIN):
         return await self._check_yandex_response(resp)
 
     async def _check_yandex_response(self, resp: LoginResponse):
-        """Check Yandex response. Do not create entry for the same login. Show
-        captcha form if captcha required. Show auth form with error if error.
-        """
+        """Create or update an entry for the authenticated Yandex account."""
         if resp.ok:
             # set unique_id or return existing entry
             entry = await self.async_set_unique_id(resp.display_login)
