@@ -5,6 +5,7 @@ from unittest.mock import AsyncMock
 from custom_components.yandex_station.core import yandex_music
 from custom_components.yandex_station.core.yandex_quasar import YandexQuasar
 from custom_components.yandex_station.media import resolver
+from custom_components.yandex_station.station import hdmi
 
 from . import FakeYandexStation
 
@@ -39,7 +40,7 @@ def test_cancel_hdmi_requests():
         entity.quasar.get_device_config = AsyncMock(side_effect=asyncio.CancelledError)
 
         try:
-            await entity.init_hdmi_audio()
+            await hdmi.init_hdmi_audio(entity)
         except asyncio.CancelledError:
             pass
         else:
@@ -48,7 +49,7 @@ def test_cancel_hdmi_requests():
         entity.hdmi_audio = False
         entity._attr_source = "HDMI"
         try:
-            await entity.sync_hdmi_audio()
+            await hdmi.sync_hdmi_audio(entity)
         except asyncio.CancelledError:
             pass
         else:

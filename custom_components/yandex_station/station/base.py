@@ -5,7 +5,6 @@ import re
 from typing import Optional
 
 from homeassistant.components.media_player import (
-    MediaPlayerDeviceClass,
     MediaPlayerEntityFeature,
     MediaPlayerState,
     RepeatMode,
@@ -31,7 +30,7 @@ from ..hass import frontend, shopping_list, todo_list
 from ..media import commands, playback
 from ..media import source as station_source
 from ..media.browser import MediaBrowser
-from . import dialog, settings
+from . import dialog, hdmi, settings
 from . import volume as alice_volume
 from . import state as station_state
 
@@ -71,10 +70,6 @@ LOCAL_FEATURES = (
 
 SOUND_MODE1 = "Произнеси текст"
 SOUND_MODE2 = "Выполни команду"
-
-SOURCE_STATION = "Станция"
-SOURCE_HDMI = "HDMI"
-
 
 # noinspection PyAbstractClass
 class YandexStationBase(MediaBrowser, RestoreEntity):
@@ -202,55 +197,7 @@ class YandexStationBase(MediaBrowser, RestoreEntity):
 
         await self.glagol.start_or_restart()
 
-        await self.init_hdmi_audio()
-
-    async def init_hdmi_audio(self):
-        if self._attr_source_list:
-            return
-
-        if self.device_platform not in ("yandexstation", "yandexstation_2"):
-            return
-
-        try:
-            config, _ = await self.quasar.get_device_config(self.device)
-            self.hdmi_audio = config.get("hdmiAudio", False)
-        except Exception:
-            _LOGGER.warning("Не получается получить настройки HDMI")
-            return
-
-        # for HomeKit source list support
-        self._attr_device_class = MediaPlayerDeviceClass.TV
-        self._attr_source = SOURCE_HDMI if self.hdmi_audio else SOURCE_STATION
-        self._attr_source_list = [SOURCE_STATION, SOURCE_HDMI]
-
-    async def sync_hdmi_audio(self):
-        # if HDMI supported and state loaded
-        if self.hdmi_audio is None:
-            return
-
-        if self._attr_source == SOURCE_STATION:
-            enabled = False
-        elif self._attr_source == SOURCE_HDMI:
-            enabled = True
-        else:
-            return
-
-        # check if something changed
-        if self.hdmi_audio == enabled:
-            return
-
-        try:
-            config, version = await self.quasar.get_device_config(self.device)
-            if enabled:
-                config["hdmiAudio"] = True
-            else:
-                config.pop("hdmiAudio", None)
-            await self.quasar.set_device_config(self.device, config, version)
-        except Exception:
-            _LOGGER.warning("Не получается изменить настройки HDMI")
-            return
-
-        self.hdmi_audio = enabled
+        await hdmi.init_hdmi_audio(self)
 
     @callback
     def update_device_info(self, sw_version: str):
@@ -351,7 +298,7 @@ class YandexStationBase(MediaBrowser, RestoreEntity):
         self._attr_source = source
         self.async_write_ha_state()
 
-        await self.sync_hdmi_audio()
+        await hdmi.sync_hdmi_audio(self)
 
     async def async_mute_volume(self, mute: bool):
         volume = 0 if mute else self._attr_volume_level

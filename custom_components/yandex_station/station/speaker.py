@@ -12,7 +12,8 @@ from ..core import stream
 from ..core.yandex_music import get_file_info
 from ..hass import media as hass_media
 from ..media import commands
-from .base import SOURCE_STATION, YandexStationBase
+from .base import YandexStationBase
+from .hdmi import SOURCE_STATION
 
 
 class YandexStation(YandexStationBase):
