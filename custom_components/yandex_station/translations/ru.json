@@ -1,0 +1,31 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Авторизация",
+        "menu_options": {
+          "qr": "QR-код",
+          "tokens": "OAuth-токены"
+        }
+      },
+      "qr": {
+        "title": "QR-код",
+        "description": "Откройте [ссылку авторизации]({qr_url}) и подтвердите вход. Затем нажмите «Отправить».\n\n{qr_data}"
+      },
+      "tokens": {
+        "title": "OAuth-токены",
+        "description": "Укажите один или оба токена.",
+        "data": {
+          "x_token": "X-token",
+          "iot_token": "Токен умного дома"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Неверный токен",
+      "cannot_connect": "Ошибка подключения",
+      "qr_pending": "Вход ещё не подтверждён",
+      "token_required": "Укажите хотя бы один токен"
+    }
+  }
+}

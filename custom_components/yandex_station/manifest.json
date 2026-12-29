@@ -1,0 +1,11 @@
+{
+  "domain": "yandex_station",
+  "name": "Yandex.Station",
+  "codeowners": ["@AlexxIT"],
+  "config_flow": true,
+  "documentation": "https://github.com/AlexxIT/YandexStation",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/AlexxIT/YandexStation/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

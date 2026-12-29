@@ -1,0 +1,130 @@
+"""Configure full or restricted Yandex authorization."""
+
+import logging
+from functools import cached_property
+
+import voluptuous as vol
+from aiohttp import ClientError
+from homeassistant.auth.mfa_modules import totp
+from homeassistant.config_entries import ConfigFlow
+from homeassistant.helpers.aiohttp_client import async_create_clientsession
+from homeassistant.helpers.selector import (
+    TextSelector,
+    TextSelectorConfig,
+    TextSelectorType,
+)
+
+from .api.session import InvalidAuth, YandexSession
+
+_LOGGER = logging.getLogger(__name__)
+
+DOMAIN = "yandex_station"
+PASSWORD = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
+
+
+class YandexStationConfigFlow(ConfigFlow, domain=DOMAIN):
+    VERSION = 1
+
+    @cached_property
+    def yandex(self):
+        from homeassistant.util.ssl import SSLCipherList
+
+        session = async_create_clientsession(
+            self.hass, ssl_cipher=SSLCipherList.INTERMEDIATE
+        )
+        return YandexSession(session)
+
+    async def async_step_user(self, user_input=None):
+        return self.async_show_menu(
+            step_id="user",
+            menu_options=["qr", "tokens"],
+        )
+
+    async def async_step_qr(self, user_input=None):
+        errors = {}
+
+        if getattr(self, "qr_url", None) and user_input is not None:
+            try:
+                if token := await self.yandex.login_qr():
+                    return self.async_create_entry(
+                        title=await self.yandex.validate_full(token),
+                        data={"x_token": token},
+                    )
+
+                errors["base"] = "qr_pending"
+            except InvalidAuth:
+                errors["base"] = "invalid_auth"
+                self.qr_url = None
+            except (ClientError, TimeoutError, ValueError, KeyError) as err:
+                _LOGGER.debug("QR login failed: %s", type(err).__name__)
+                errors["base"] = "cannot_connect"
+                self.qr_url = None
+
+        if not getattr(self, "qr_url", None):
+            try:
+                self.qr_url = await self.yandex.get_qr()
+            except (
+                InvalidAuth,
+                ClientError,
+                TimeoutError,
+                ValueError,
+                KeyError,
+            ) as err:
+                _LOGGER.debug("QR creation failed: %s", type(err).__name__)
+                errors["base"] = "cannot_connect"
+                self.qr_url = None
+
+        description = (
+            {"qr_url": self.qr_url, "qr_data": totp._generate_qr_code(self.qr_url)}
+            if self.qr_url
+            else {"qr_url": "—", "qr_data": ""}
+        )
+
+        return self.async_show_form(
+            step_id="qr",
+            data_schema=vol.Schema({}),
+            errors=errors,
+            description_placeholders=description,
+        )
+
+    async def async_step_tokens(self, user_input=None):
+        errors = {}
+
+        if user_input is not None:
+            data = {k: v.strip() for k, v in user_input.items() if v.strip()}
+
+            if not data:
+                errors["base"] = "token_required"
+            else:
+                title = "Yandex IoT"
+
+                for key, validator in (
+                    ("x_token", self.yandex.validate_full),
+                    ("iot_token", self.yandex.validate_iot),
+                ):
+                    if key not in data:
+                        continue
+
+                    try:
+                        result = await validator(data[key])
+
+                        if key == "x_token":
+                            title = result
+                    except InvalidAuth:
+                        errors[key] = "invalid_auth"
+                    except (ClientError, TimeoutError, ValueError, KeyError):
+                        errors[key] = "cannot_connect"
+
+                if not errors:
+                    return self.async_create_entry(title=title, data=data)
+
+        return self.async_show_form(
+            step_id="tokens",
+            data_schema=vol.Schema(
+                {
+                    vol.Optional("x_token"): PASSWORD,
+                    vol.Optional("iot_token"): PASSWORD,
+                }
+            ),
+            errors=errors,
+        )

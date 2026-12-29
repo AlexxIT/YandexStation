@@ -1,0 +1,31 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Authorization",
+        "menu_options": {
+          "qr": "QR login",
+          "tokens": "OAuth tokens"
+        }
+      },
+      "qr": {
+        "title": "QR login",
+        "description": "Open the [authorization link]({qr_url}), confirm login, then submit.\n\n{qr_data}"
+      },
+      "tokens": {
+        "title": "OAuth tokens",
+        "description": "Enter one or both tokens.",
+        "data": {
+          "x_token": "X-token",
+          "iot_token": "Smart home token"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Invalid credentials",
+      "cannot_connect": "Unable to connect",
+      "qr_pending": "Login not confirmed yet",
+      "token_required": "Enter at least one token"
+    }
+  }
+}
