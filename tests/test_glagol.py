@@ -220,3 +220,77 @@ def test_stop_closes_connection():
         assert glagol.keep_task is None
 
     asyncio.run(test())
+
+
+def test_legacy_glagol_imports():
+    from custom_components.yandex_station.api.discovery import YandexIOListener
+    from custom_components.yandex_station.api.glagol import debug
+    from custom_components.yandex_station.core import yandex_glagol
+
+    assert yandex_glagol.YandexGlagol is YandexGlagol
+    assert yandex_glagol.YandexIOListener is YandexIOListener
+    assert yandex_glagol.debug is debug
+
+
+def test_get_device_token():
+    from unittest.mock import AsyncMock
+
+    async def test():
+        response = SimpleNamespace(
+            text=AsyncMock(return_value='{"status":"ok","token":"token"}')
+        )
+        session = SimpleNamespace(get=AsyncMock(return_value=response))
+        device = {
+            "name": "Station",
+            "quasar_info": {"device_id": "id", "platform": "yandexstation"},
+        }
+        glagol = YandexGlagol(session, device)
+        assert await glagol.get_device_token() == "token"
+        session.get.assert_awaited_once_with(
+            "https://quasar.yandex.net/glagol/token",
+            params={"device_id": "id", "platform": "yandexstation"},
+        )
+
+    asyncio.run(test())
+
+
+def test_ping_message():
+    from unittest.mock import AsyncMock
+    from uuid import UUID
+
+    async def test():
+        glagol = YandexGlagol(None, {"name": "Station"})
+        glagol.device_token = "token"
+        glagol.ws = SimpleNamespace(send_json=AsyncMock())
+        await glagol.ping("softwareVersion")
+
+        message = glagol.ws.send_json.call_args.args[0]
+        assert message["conversationToken"] == "token"
+        assert message["payload"] == {"command": "softwareVersion"}
+        assert isinstance(message["sentTime"], int)
+        assert UUID(message["id"]).version == 4
+
+    asyncio.run(test())
+
+
+def test_handle_response_variants():
+    async def test():
+        glagol = YandexGlagol(None, {"name": "Station"})
+        for response, expected in (
+            ({"cards": [{"text": "first"}, {"text": "second"}]}, {"text": "first"}),
+            ({"is_streaming": True}, {"is_streaming": True}),
+            ({"output_speech": {"text": "speech"}}, {"text": "speech"}),
+            ({}, {}),
+        ):
+            future = asyncio.get_running_loop().create_future()
+            glagol.waiters["request"] = future
+            glagol._handle_response(
+                {
+                    "requestId": "request",
+                    "status": "ok",
+                    "vinsResponse": {"response": response},
+                }
+            )
+            assert future.result() == {"status": "ok", **expected}
+
+    asyncio.run(test())
