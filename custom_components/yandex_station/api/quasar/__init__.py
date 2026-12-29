@@ -5,8 +5,8 @@ from datetime import datetime
 
 from aiohttp import WSMsgType
 
-from .quasar_info import has_quasar
-from .session import YandexSession
+from ..quasar_info import has_quasar
+from ..session import YandexSession
 
 # Keep existing logger configuration.
 _LOGGER = logging.getLogger("custom_components.yandex_station.core.yandex_quasar")
