@@ -2,7 +2,6 @@ import asyncio
 import json
 import logging
 import re
-import time
 from typing import Optional
 
 from homeassistant.components.media_player import (
@@ -33,6 +32,7 @@ from ..media import commands, playback
 from ..media import source as station_source
 from ..media.browser import MediaBrowser
 from . import dialog, settings
+from . import volume as alice_volume
 from . import state as station_state
 
 # Keep existing logger configuration.
@@ -252,44 +252,6 @@ class YandexStationBase(MediaBrowser, RestoreEntity):
 
         self.hdmi_audio = enabled
 
-    def _check_set_alice_volume(self, volume: int):
-        # если уже есть активная громкость, или громкость голоса равна текущей
-        # громкости колонки - ничего не делаем
-        if self.alice_volume or volume == self.volume_level:
-            return
-
-        self.alice_volume = {
-            "prev_volume": self.volume_level,
-            "wait_state": "SPEAKING",
-            "wait_ts": time.time() + 30,
-        }
-
-        self.hass.create_task(self.async_set_volume_level(volume))
-
-    def _process_alice_volume(self, alice_state: str):
-        volume = None
-
-        # Fix https://github.com/AlexxIT/YandexStation/issues/740
-        if alice_state == "NONE":
-            alice_state = "SPEAKING"
-
-        # если что-то пошло не так, через 30 секунд возвращаем громкость
-        if time.time() > self.alice_volume["wait_ts"]:
-            if "prev_volume" in self.alice_volume:
-                volume = self.alice_volume["prev_volume"]
-            self.alice_volume = None
-
-        elif self.alice_volume["wait_state"] == alice_state:
-            if alice_state == "SPEAKING":
-                self.alice_volume["wait_state"] = "IDLE"
-
-            elif alice_state == "IDLE":
-                volume = self.alice_volume["prev_volume"]
-                self.alice_volume = None
-
-        if volume:
-            self.hass.create_task(self.async_set_volume_level(volume))
-
     @callback
     def update_device_info(self, sw_version: str):
         try:
@@ -320,7 +282,7 @@ class YandexStationBase(MediaBrowser, RestoreEntity):
             self.update_device_info(sw_version)
 
         if self.alice_volume:
-            self._process_alice_volume(state["aliceState"])
+            alice_volume.process_alice_volume(self, state["aliceState"])
 
         # default attributes for local mode
         self._attr_assumed_state = False
@@ -600,7 +562,7 @@ class YandexStationBase(MediaBrowser, RestoreEntity):
 
         elif media_type == "text":
             if extra and extra.get("volume_level") is not None:
-                self._check_set_alice_volume(extra["volume_level"])
+                alice_volume.check_set_alice_volume(self, extra["volume_level"])
             payload = commands.update_form(
                 "personal_assistant.scenarios.quasar.iot.repeat_phrase",
                 phrase_to_repeat=media_id,
@@ -611,7 +573,7 @@ class YandexStationBase(MediaBrowser, RestoreEntity):
 
         elif media_type == "dialog":
             if extra and extra.get("volume_level") is not None:
-                self._check_set_alice_volume(extra["volume_level"])
+                alice_volume.check_set_alice_volume(self, extra["volume_level"])
             payload = commands.update_form(
                 "personal_assistant.scenarios.repeat_after_me",
                 request=commands.fix_dialog_text(media_id),
