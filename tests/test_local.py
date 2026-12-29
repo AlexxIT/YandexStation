@@ -12,6 +12,7 @@ from homeassistant.components.media_player import (
 from custom_components.yandex_station.core.yandex_station import YandexModule
 from custom_components.yandex_station.hass import media as hass_media
 from custom_components.yandex_station.media import commands, resolver
+from custom_components.yandex_station.station import state as station_state
 
 from . import FakeQuasar, FakeYandexStation
 
@@ -715,7 +716,7 @@ def test_clear_media_state_on_idle():
     entity._attr_repeat = RepeatMode.ALL
     entity._attr_shuffle = True
 
-    entity._update_player_state({"playing": False})
+    station_state.update_player_state(entity, {"playing": False})
 
     assert entity.media_artist is None
     assert entity.media_title is None

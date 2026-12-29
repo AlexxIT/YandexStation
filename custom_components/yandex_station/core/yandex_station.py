@@ -4,14 +4,12 @@ import json
 import logging
 import re
 import time
-from datetime import datetime, timezone
 from typing import Optional
 
 from homeassistant.components.media_player import (
     MediaPlayerDeviceClass,
     MediaPlayerEntityFeature,
     MediaPlayerState,
-    MediaType,
     RepeatMode,
 )
 from homeassistant.core import callback
@@ -39,6 +37,7 @@ from ..media import source as station_source
 from ..media import commands, playback
 from ..media.browser import MediaBrowser
 from ..station import settings
+from ..station import state as station_state
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -392,7 +391,7 @@ class YandexStationBase(MediaBrowser, RestoreEntity):
         self._attr_should_poll = False
         self._attr_supported_features = LOCAL_FEATURES
 
-        self._update_player_state(state)
+        station_state.update_player_state(self, state)
 
         volume = state.get("volume")
         if isinstance(volume, (int, float)) and not isinstance(volume, bool):
@@ -413,94 +412,11 @@ class YandexStationBase(MediaBrowser, RestoreEntity):
         self.local_state = None
 
         self._attr_assumed_state = True
-        self._clear_media_state()
+        station_state.clear_media_state(self)
         self._attr_should_poll = True
         self._attr_supported_features = CLOUD_FEATURES
 
         self.async_write_ha_state()
-
-    def _clear_media_state(self):
-        self._attr_media_artist = None
-        self._attr_media_channel = None
-        self._attr_media_content_id = None
-        self._attr_media_content_type = None
-        self._attr_media_duration = None
-        self._attr_media_image_url = None
-        self._attr_media_playlist = None
-        self._attr_media_position = None
-        self._attr_media_position_updated_at = None
-        self._attr_media_series_title = None
-        self._attr_media_title = None
-        self._attr_repeat = None
-        self._attr_shuffle = None
-
-    def _update_player_state(self, state: dict):
-        self._clear_media_state()
-
-        if player_state := state.get("playerState"):
-            if player_state["hasPrev"]:
-                self._attr_supported_features |= MediaPlayerEntityFeature.PREVIOUS_TRACK
-            if player_state["hasNext"]:
-                self._attr_supported_features |= MediaPlayerEntityFeature.NEXT_TRACK
-            if player_state["duration"]:
-                self._attr_supported_features |= MediaPlayerEntityFeature.SEEK
-
-            # https://github.com/home-assistant/frontend/blob/dev/src/data/media-player.ts
-            # supported computeMediaDescription: music/image/playlist/tvshow/channel
-            if player_state["type"] == "Track":
-                self._attr_media_artist = player_state["subtitle"] or None
-                self._attr_media_content_type = MediaType.MUSIC
-            elif player_state["type"] == "FmRadio":
-                self._attr_media_content_type = "radio"
-            elif player_state["liveStreamText"] == "Прямой эфир":
-                self._attr_media_channel = player_state["subtitle"] or None
-                self._attr_media_content_type = MediaType.CHANNEL
-            elif player_state["playerType"] == "ru.yandex.quasar.app":
-                self._attr_media_content_type = MediaType.TVSHOW
-                self._attr_media_series_title = player_state["subtitle"] or None
-
-            if player_state["playlistType"] == "Track":
-                self._attr_media_playlist = MediaType.TRACK
-            elif player_state["playlistType"] == "Artist":
-                self._attr_media_playlist = MediaType.ARTIST
-            elif player_state["playlistType"] == "Album":
-                self._attr_media_playlist = MediaType.ALBUM
-            elif player_state["playlistType"] == "Playlist":
-                self._attr_media_playlist = MediaType.PLAYLIST
-            elif player_state["playlistType"] == "FmRadio":
-                self._attr_media_playlist = "radio"
-
-            if extra := player_state["extra"]:
-                if url := extra.get("coverURI"):
-                    if "://" not in url:
-                        # link from YandexMusic without scheme
-                        url = "https://" + url.replace("%%", "400x400")
-                    self._attr_media_image_url = url
-
-            if repeat := player_state["entityInfo"].get("repeatMode"):
-                if repeat == "None":
-                    self._attr_repeat = RepeatMode.OFF
-                elif repeat == "All":
-                    self._attr_repeat = RepeatMode.ALL
-                elif repeat == "One":
-                    self._attr_repeat = RepeatMode.ONE
-
-            if "shuffled" in player_state["entityInfo"]:
-                self._attr_shuffle = player_state["entityInfo"]["shuffled"]
-
-            # main attributes for local mode
-            self._attr_media_content_id = player_state["id"]
-            self._attr_media_duration = player_state["duration"] or None
-            self._attr_media_position = player_state["progress"]
-            self._attr_media_position_updated_at = datetime.now(timezone.utc)
-            self._attr_media_title = player_state["title"]
-            self._attr_state = (
-                MediaPlayerState.PLAYING
-                if state["playing"]
-                else MediaPlayerState.PAUSED
-            )
-        else:
-            self._attr_state = MediaPlayerState.IDLE
 
     # BASE MEDIA PLAYER FUNCTIONS
 
