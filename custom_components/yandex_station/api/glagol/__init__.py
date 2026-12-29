@@ -1,15 +1,13 @@
 import asyncio
-import json
 import logging
-import time
-import uuid
 from asyncio import Future, Task
 from typing import Callable, Dict, Optional
 
 from aiohttp import ClientWebSocketResponse
 
 from ..session import YandexSession
-from . import connection
+from . import connection, protocol
+from .protocol import debug
 
 # Keep existing logger configuration.
 _LOGGER = logging.getLogger("custom_components.yandex_station.core.yandex_glagol")
@@ -66,128 +64,21 @@ class YandexGlagol:
         return await connection._connect(self, fails)
 
     def _handle_response(self, data: dict):
-        request_id = data.get("requestId")
-        future = self.waiters.get(request_id)
-        if future is None or future.done():
-            return
-
-        result = {"status": data["status"]}
-
-        if vinsResponse := data.get("vinsResponse"):
-            try:
-                # payload only in yandex module
-                if payload := vinsResponse.get("payload"):
-                    response = payload["response"]
-                else:
-                    response = vinsResponse["response"]
-
-                if card := response.get("card"):
-                    result.update(card)
-                elif cards := response.get("cards"):
-                    result.update(cards[0])
-                elif is_streaming := response.get("is_streaming"):
-                    result["is_streaming"] = is_streaming
-                elif output_speech := response.get("output_speech"):
-                    result.update(output_speech)
-
-            except Exception as e:
-                _LOGGER.debug(f"Response error: {e}")
-
-        future.set_result(result)
+        return protocol._handle_response(self, data)
 
     async def _keep_connection(self):
         return await connection._keep_connection(self)
 
     async def ping(self, command="ping"):
-        # _LOGGER.debug("ping")
-        try:
-            await self.ws.send_json(
-                {
-                    "conversationToken": self.device_token,
-                    "id": str(uuid.uuid4()),
-                    "payload": {"command": command},
-                    "sentTime": int(round(time.time() * 1000)),
-                }
-            )
-        except Exception:
-            pass
+        return await protocol.ping(self, command)
 
     async def send(self, payload: dict) -> Optional[dict]:
-        _LOGGER.debug(f"{self.name} => local | {payload}")
-
-        request_id = str(uuid.uuid4())
-        future = self.loop.create_future()
-        self.waiters[request_id] = future
-
-        try:
-            await self.ws.send_json(
-                {
-                    "conversationToken": self.device_token,
-                    "id": request_id,
-                    "payload": payload,
-                    "sentTime": int(round(time.time() * 1000)),
-                }
-            )
-
-            # limit future wait time
-            result = await asyncio.wait_for(future, 5)
-
-            self.next_ping_ts = time.time() + 0.5
-
-            return result
-
-        except asyncio.TimeoutError as e:
-            return {"error": repr(e)}
-
-        except Exception as e:
-            _LOGGER.error(f"{self.name} => local | {repr(e)}")
-            return {"error": repr(e)}
-
-        finally:
-            self.waiters.pop(request_id, None)
-            if not future.done():
-                future.cancel()
+        return await protocol.send(self, payload)
 
     async def reset_session(self):
-        payload = {
-            "command": "serverAction",
-            "serverActionEventPayload": {
-                "type": "server_action",
-                "name": "on_reset_session",
-            },
-        }
-        await self.send(payload)
+        return await protocol.reset_session(self)
 
     prev_msg = None
 
     def debug_msg(self, data: dict):
-        data.pop("id")
-        data.pop("sentTime")
-        data["state"].pop("timeSinceLastVoiceActivity")
-        if player := data["state"].get("playerState"):
-            player.pop("progress")
-
-        if data == self.prev_msg:
-            return
-
-        for k in sorted(data.keys()):
-            if self.prev_msg and k in self.prev_msg and data[k] == self.prev_msg[k]:
-                continue
-            self.debug(f"{k}: {data[k]}")
-
-        if vins := data.get("vinsResponse"):
-            with open(f"{time.time()}.json", "w") as f:
-                json.dump(vins, f, ensure_ascii=False, indent=2)
-
-        self.prev_msg = data
-
-
-def debug(data: bytes):
-    data: dict = json.loads(data)
-    if experiments := data.get("experiments"):
-        data["experiments"] = len(experiments)
-    if extra := data.get("extra"):
-        data["extra"] = {k: len(v) for k, v in extra.items()}
-    if features := data.get("supported_features"):
-        data["supported_features"] = len(features)
-    _LOGGER.debug(json.dumps(data, ensure_ascii=False))
+        return protocol.debug_msg(self, data)
