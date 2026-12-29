@@ -19,7 +19,7 @@ from homeassistant.data_entry_flow import AbortFlow
 
 from .const import DOMAIN
 from .core.yandex_quasar import YandexQuasar
-from .core.yandex_session import LoginResponse, YandexSession
+from .api.session import LoginResponse, YandexSession
 from .hass import network
 
 _LOGGER = logging.getLogger(__name__)

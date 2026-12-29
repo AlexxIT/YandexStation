@@ -6,7 +6,7 @@ from datetime import datetime
 from aiohttp import WSMsgType
 
 from .quasar_info import has_quasar
-from .yandex_session import YandexSession
+from ..api.session import YandexSession
 
 _LOGGER = logging.getLogger(__name__)
 

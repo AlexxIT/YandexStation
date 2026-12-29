@@ -2,7 +2,7 @@ import asyncio
 from types import SimpleNamespace
 from unittest.mock import Mock
 
-from custom_components.yandex_station.core.yandex_session import YandexSession
+from custom_components.yandex_station.api.session import YandexSession
 
 
 def test_request_releases_response_before_refresh():

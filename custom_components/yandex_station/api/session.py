@@ -10,7 +10,8 @@ from typing import Awaitable
 from aiohttp import ClientResponse, ClientSession
 from multidict import CIMultiDict
 
-_LOGGER = logging.getLogger(__name__)
+# Keep existing logger configuration.
+_LOGGER = logging.getLogger("custom_components.yandex_station.core.yandex_session")
 
 
 class LoginResponse:

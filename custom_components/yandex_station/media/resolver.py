@@ -1,7 +1,7 @@
 import re
 
 from ..core.yandex_music import get_playlist_by_uuid, get_playlist_uid
-from ..core.yandex_session import YandexSession
+from ..api.session import YandexSession
 from .commands import play_video_by_descriptor
 
 RE_MEDIA = {
