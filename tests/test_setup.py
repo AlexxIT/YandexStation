@@ -1,10 +1,10 @@
 import asyncio
 from types import SimpleNamespace
 
-from custom_components.yandex_station import (
-    _register_speakers,
-    _unregister_speakers,
-    async_unload_entry,
+from custom_components.yandex_station import async_unload_entry
+from custom_components.yandex_station.hass.discovery import (
+    register_speakers,
+    unregister_speakers,
 )
 from custom_components.yandex_station.hass.const import DATA_SPEAKERS, DOMAIN
 
@@ -16,7 +16,7 @@ def test_register_speakers():
     hass = SimpleNamespace(data={DOMAIN: {DATA_SPEAKERS: speakers}})
     quasar = SimpleNamespace(speakers=[fresh], modules=[])
 
-    _register_speakers(hass, quasar)
+    register_speakers(hass, quasar)
     assert speakers["id"] is fresh
     assert fresh["name"] == "New"
     assert fresh["host"] == "192.0.2.1"
@@ -24,7 +24,7 @@ def test_register_speakers():
     assert "entity" not in fresh
 
     fresh["entity"] = object()
-    _unregister_speakers(hass, quasar)
+    unregister_speakers(hass, quasar)
     assert speakers == {"id": {"host": "192.0.2.1", "port": 1961}}
     assert "entity" not in fresh
 

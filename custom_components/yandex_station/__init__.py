@@ -13,7 +13,6 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import (
     ATTR_ENTITY_ID,
     CONF_DOMAIN,
-    EVENT_HOMEASSISTANT_STOP,
 )
 from homeassistant.core import ServiceCall
 from homeassistant.exceptions import ConfigEntryNotReady
@@ -31,13 +30,12 @@ from .hass.const import (
     DATA_SPEAKERS,
     DOMAIN,
 )
-from .core.yandex_glagol import YandexIOListener
 from .api.quasar import YandexQuasar
 from .api.session import YandexSession
+from .hass.discovery import init_local_discovery, register_speakers, unregister_speakers
 from .hass import hass_utils, network
 from .hass import media as hass_media
 from .media import commands, stream
-from .station.base import YandexStationBase
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -80,7 +78,7 @@ async def async_setup(hass: HomeAssistant, hass_config: dict):
     YandexSession.ssl = config.get(CONF_SSL)
 
     if config.get(CONF_LOCAL_UPDATES, True):
-        await _init_local_discovery(hass)
+        await init_local_discovery(hass)
 
     await _init_services(hass)
     await setup_entry_from_config(hass)
@@ -131,7 +129,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
     hass.data[DOMAIN][entry.unique_id] = quasar
 
     try:
-        _register_speakers(hass, quasar)
+        register_speakers(hass, quasar)
         await setup_devices(hass, quasar)
 
         include_devices = bool(hass_utils.incluce_devices(hass, entry))
@@ -139,7 +137,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
         await hass.config_entries.async_forward_entry_setups(entry, quasar.platforms)
     except BaseException:
         # Don't retain a failed entry in the local discovery cache.
-        _unregister_speakers(hass, quasar)
+        unregister_speakers(hass, quasar)
         hass.data[DOMAIN].pop(entry.unique_id, None)
         raise
 
@@ -171,64 +169,9 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry):
         return False
 
     await quasar.stop()
-    _unregister_speakers(hass, quasar)
+    unregister_speakers(hass, quasar)
     data.pop(entry.unique_id)
     return True
-
-
-# Only local discovery data should survive a reload, not API state or entities.
-DISCOVERY_KEYS = ("device_id", "platform", "host", "port")
-
-
-def _register_speakers(hass: HomeAssistant, quasar: YandexQuasar):
-    speakers = hass.data[DOMAIN][DATA_SPEAKERS]
-    for device in quasar.speakers + quasar.modules:
-        did = device["quasar_info"]["device_id"]
-        old = speakers.get(did, {})
-        device.update({key: old[key] for key in DISCOVERY_KEYS if key in old})
-        speakers[did] = device
-
-
-def _unregister_speakers(hass: HomeAssistant, quasar: YandexQuasar):
-    speakers = hass.data[DOMAIN][DATA_SPEAKERS]
-    for device in quasar.speakers + quasar.modules:
-        device.pop("entity", None)
-        did = (device.get("quasar_info") or {}).get("device_id")
-        if did is None or speakers.get(did) is not device:
-            continue
-        if discovery := {key: device[key] for key in DISCOVERY_KEYS if key in device}:
-            speakers[did] = discovery
-        else:
-            speakers.pop(did)
-
-
-async def _init_local_discovery(hass: HomeAssistant):
-    """Init descovery local speakers with Zeroconf (mDNS)."""
-    speakers: dict = hass.data[DOMAIN][DATA_SPEAKERS]
-
-    async def found_local_speaker(info: dict):
-        speaker = speakers.setdefault(info["device_id"], {})
-        entity: YandexStationBase = speaker.get("entity")
-
-        # If speaker has active local connection - we are skipping this update
-        # because of bug https://github.com/AlexxIT/YandexStation/issues/568
-        if entity and entity.local_state:
-            return
-
-        speaker.update(info)
-
-        if entity and entity.hass:
-            await entity.init_local_mode()
-            entity.async_write_ha_state()
-
-    zeroconf = await network.get_zeroconf_singleton(hass)
-
-    listener = YandexIOListener(
-        lambda info: hass.create_task(found_local_speaker(info))
-    )
-    listener.start(zeroconf)
-
-    hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, listener.stop)
 
 
 async def _init_services(hass: HomeAssistant):
