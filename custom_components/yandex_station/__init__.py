@@ -1,7 +1,6 @@
 import logging
 from datetime import timedelta
 
-import voluptuous as vol
 from homeassistant.components import persistent_notification
 from homeassistant.components.binary_sensor import HomeAssistant  # important for tests
 from homeassistant.components.media_player import (
@@ -10,29 +9,32 @@ from homeassistant.components.media_player import (
     DOMAIN as MEDIA_DOMAIN,
     SERVICE_PLAY_MEDIA,
 )
-from homeassistant.config_entries import ConfigEntry, SOURCE_IMPORT
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import (
     ATTR_ENTITY_ID,
-    CONF_DEVICES,
     CONF_DOMAIN,
-    CONF_HOST,
-    CONF_INCLUDE,
-    CONF_PASSWORD,
-    CONF_PORT,
-    CONF_TOKEN,
-    CONF_USERNAME,
     EVENT_HOMEASSISTANT_STOP,
 )
 from homeassistant.core import ServiceCall
 from homeassistant.exceptions import ConfigEntryNotReady
-from homeassistant.helpers import config_validation as cv, device_registry as dr
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.event import async_track_time_interval
 
-from .hass.const import CONF_MEDIA_PLAYERS, DATA_CONFIG, DATA_SPEAKERS, DOMAIN
+from .hass.config import CONFIG_SCHEMA, setup_devices, setup_entry_from_config
+from .hass.const import (
+    CONF_CLOUD_UPDATES,
+    CONF_LOCAL_UPDATES,
+    CONF_PROXY,
+    CONF_SSL,
+    CONF_TTS_NAME,
+    DATA_CONFIG,
+    DATA_SPEAKERS,
+    DOMAIN,
+)
 from .core.yandex_glagol import YandexIOListener
 from .api.quasar import YandexQuasar
 from .api.session import YandexSession
-from .hass import hass_utils, migrations, network
+from .hass import hass_utils, network
 from .hass import media as hass_media
 from .media import commands, stream
 from .station.base import YandexStationBase
@@ -68,45 +70,6 @@ PLATFORMS = [
     "water_heater",
 ]
 
-CONF_TTS_NAME = "tts_service_name"
-CONF_PROXY = "proxy"
-CONF_SSL = "ssl"
-
-CONF_CLOUD_UPDATES = "cloud_updates"
-CONF_LOCAL_UPDATES = "local_updates"
-
-CONFIG_SCHEMA = vol.Schema(
-    {
-        DOMAIN: vol.Schema(
-            {
-                vol.Optional(CONF_USERNAME): cv.string,
-                vol.Optional(CONF_PASSWORD): cv.string,
-                vol.Optional(CONF_TOKEN): cv.string,
-                vol.Optional(CONF_TTS_NAME): cv.string,
-                vol.Optional(CONF_INCLUDE): cv.ensure_list,
-                vol.Optional(CONF_DEVICES): {
-                    cv.string: vol.Schema(
-                        {
-                            vol.Optional(CONF_HOST): cv.string,
-                            vol.Optional(CONF_PORT, default=1961): cv.port,
-                            vol.Optional("ping"): cv.boolean,
-                        },
-                        extra=vol.ALLOW_EXTRA,
-                    ),
-                },
-                vol.Optional(CONF_MEDIA_PLAYERS): vol.Any(dict, list),
-                vol.Optional(CONF_DOMAIN): cv.string,
-                vol.Optional(CONF_PROXY): cv.string,
-                vol.Optional(CONF_SSL): cv.boolean,
-                vol.Optional(CONF_CLOUD_UPDATES): cv.boolean,
-                vol.Optional(CONF_LOCAL_UPDATES): cv.boolean,
-            },
-            extra=vol.ALLOW_EXTRA,
-        ),
-    },
-    extra=vol.ALLOW_EXTRA,
-)
-
 
 async def async_setup(hass: HomeAssistant, hass_config: dict):
     config: dict = hass_config.get(DOMAIN) or {}
@@ -120,7 +83,7 @@ async def async_setup(hass: HomeAssistant, hass_config: dict):
         await _init_local_discovery(hass)
 
     await _init_services(hass)
-    await _setup_entry_from_config(hass)
+    await setup_entry_from_config(hass)
 
     def import_conversation():
         try:
@@ -169,7 +132,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
 
     try:
         _register_speakers(hass, quasar)
-        await _setup_devices(hass, quasar)
+        await setup_devices(hass, quasar)
 
         include_devices = bool(hass_utils.incluce_devices(hass, entry))
         quasar.platforms = list(PLATFORMS if include_devices else SPEAKER_PLATFORMS)
@@ -337,45 +300,6 @@ async def _init_services(hass: HomeAssistant):
     config = hass.data[DOMAIN][DATA_CONFIG]
     service_name = config.get(CONF_TTS_NAME, "yandex_station_say")
     hass.services.async_register("tts", service_name, yandex_station_say)
-
-
-async def _setup_entry_from_config(hass: HomeAssistant):
-    """Support legacy config from YAML."""
-    config = hass.data[DOMAIN][DATA_CONFIG]
-    if CONF_USERNAME not in config:
-        return
-
-    # check if already configured
-    for entry in hass.config_entries.async_entries(DOMAIN):
-        if entry.unique_id == config[CONF_USERNAME]:
-            return
-
-    if x_token := migrations.load_token_from_json(hass):
-        config["x_token"] = x_token
-
-    # need username and token or password
-    if "x_token" not in config and CONF_PASSWORD not in config:
-        return
-
-    hass.async_create_task(
-        hass.config_entries.flow.async_init(
-            DOMAIN, context={"source": SOURCE_IMPORT}, data=config
-        )
-    )
-
-
-async def _setup_devices(hass: HomeAssistant, quasar: YandexQuasar):
-    """Set speakers additional config from YAML."""
-    config = hass.data[DOMAIN][DATA_CONFIG]
-    if CONF_DEVICES not in config:
-        return
-
-    confdevices = config[CONF_DEVICES]
-
-    for device in quasar.speakers + quasar.modules:
-        did = device["quasar_info"]["device_id"]
-        if upd := confdevices.get(did) or confdevices.get(did.lower()):
-            device.update(upd)
 
 
 async def async_remove_config_entry_device(
