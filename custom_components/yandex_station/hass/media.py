@@ -6,7 +6,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.entity_component import EntityComponent
 
-from ..core.const import CONF_MEDIA_PLAYERS, DATA_CONFIG, DOMAIN
+from ..const import CONF_MEDIA_PLAYERS, DATA_CONFIG, DOMAIN
 
 # Keep the existing logger name.
 _LOGGER = logging.getLogger("custom_components.yandex_station.core.utils")

@@ -11,7 +11,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.util import slugify
 
-from .core.const import DOMAIN
+from .const import DOMAIN
 from .core.entity import YandexEntity
 from .core.image import draw_cover, draw_lyrics, draw_none
 from .core.yandex_music import get_lyrics

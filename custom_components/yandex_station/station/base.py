@@ -22,7 +22,7 @@ from homeassistant.helpers.restore_state import (
 from homeassistant.helpers.template import Template
 from homeassistant.util import slugify
 
-from ..core.const import DOMAIN
+from ..const import DOMAIN
 from ..core.quasar_info import QUASAR_INFO, is_tv
 from ..core.yandex_glagol import YandexGlagol
 from ..core.yandex_quasar import YandexQuasar

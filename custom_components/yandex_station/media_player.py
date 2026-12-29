@@ -9,7 +9,7 @@ from homeassistant.components.media_player import (
     MediaType,
 )
 
-from .core.const import DOMAIN
+from .const import DOMAIN
 from .core.device_types import MEDIA_PLAYER as INCLUDE_TYPES
 from .core.entity import YandexEntity
 from .core.yandex_quasar import YandexQuasar
