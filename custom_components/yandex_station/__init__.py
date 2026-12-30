@@ -44,17 +44,27 @@ class AccountData:
         return self.coordinator.data
 
     def get_devices(self, options):
-        households = set(options.get("households", []))
+        homes = set(options.get("include_homes", []))
+        rooms = set(options.get("include_rooms", []))
+        included = set(options.get("include_devices", []))
         excluded = set(options.get("exclude_devices", []))
 
         for device in self.user_info.get("devices", []):
-            if households and device.get("household_id") not in households:
-                continue
-
             if device["id"] in excluded:
                 continue
 
-            yield device
+            if (
+                device.get("household_id") in homes
+                or device.get("room") in rooms
+                or device["id"] in included
+                or (
+                    not device.get("sharing_info")
+                    and (info := device.get("quasar_info"))
+                    and info.get("platform")
+                    and info["platform"] not in {"saturn", "mike", "cherry"}
+                )
+            ):
+                yield device
 
 
 async def async_setup(hass, config):

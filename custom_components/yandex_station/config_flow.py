@@ -158,6 +158,12 @@ class YandexStationOptionsFlow(OptionsFlowWithReload):
         households = {
             house["id"]: house["name"] for house in data.get("households", [])
         }
+        rooms = {
+            room["id"]: " / ".join(
+                filter(None, (households.get(room.get("household_id")), room["name"]))
+            )
+            for room in data.get("rooms", [])
+        }
         devices = {}
 
         for device in data.get("devices", []):
@@ -175,7 +181,9 @@ class YandexStationOptionsFlow(OptionsFlowWithReload):
         schema = {}
 
         for key, choices in (
-            ("households", households),
+            ("include_homes", households),
+            ("include_rooms", rooms),
+            ("include_devices", devices),
             ("exclude_devices", devices),
         ):
             if not choices:

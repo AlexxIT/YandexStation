@@ -32,10 +32,12 @@
     "step": {
       "init": {
         "title": "Device selection",
-        "description": "Select the smart homes to import and exclude any unwanted devices. Leave the homes field empty to import from all homes.",
+        "description": "Owned Stations and Modules are imported automatically. Exclusions take precedence.",
         "data": {
-          "households": "Homes",
-          "exclude_devices": "Excluded devices"
+          "include_homes": "Include homes",
+          "include_rooms": "Include rooms",
+          "include_devices": "Include devices",
+          "exclude_devices": "Exclude devices"
         }
       }
     },
