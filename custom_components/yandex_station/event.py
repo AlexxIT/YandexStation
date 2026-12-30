@@ -68,7 +68,7 @@ class YandexEvent(YandexIoTPropertyEntity, EventEntity):
 
     @callback
     def _handle_coordinator_update(self):
-        prop = get_property(self.device or {}, EVENT, self.instance) or {}
+        prop = get_property(self.device, EVENT, self.instance) or {}
         timestamp = get_event_timestamp(prop)
 
         if timestamp is not None:

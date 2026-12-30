@@ -90,7 +90,7 @@ class YandexLight(YandexIoTEntity, LightEntity):
         if len(modes) == 1:
             return next(iter(modes))
 
-        capability = get_capability(self.device or {}, COLOR_SETTING) or {}
+        capability = get_capability(self.device, COLOR_SETTING) or {}
         instance = (capability.get("state") or {}).get("instance")
 
         if instance in ("rgb", "hsv"):

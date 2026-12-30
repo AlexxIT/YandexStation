@@ -136,7 +136,7 @@ class YandexClimate(YandexIoTEntity, ClimateEntity):
 
     @property
     def native_current_temperature(self):
-        prop = get_property(self.device or {}, FLOAT, "temperature") or {}
+        prop = get_property(self.device, FLOAT, "temperature") or {}
         value = (prop.get("state") or {}).get("value")
         offset = TEMPERATURE_OFFSETS.get((prop.get("parameters") or {}).get("unit"))
 

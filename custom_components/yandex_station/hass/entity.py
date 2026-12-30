@@ -129,14 +129,14 @@ class YandexIoTEntity(CoordinatorEntity):
 
     @property
     def device(self):
-        return self.coordinator.devices.get(self.device_id)
+        return self.coordinator.devices.get(self.device_id, {})
 
     @property
     def available(self):
-        return super().available and self.device is not None
+        return super().available and self.device_id in self.coordinator.devices
 
     def get_value(self, capability_type, instance=None):
-        capability = get_capability(self.device or {}, capability_type, instance) or {}
+        capability = get_capability(self.device, capability_type, instance) or {}
         state = capability.get("state") or {}
 
         if instance is None or state.get("instance") == instance:
@@ -175,5 +175,5 @@ class YandexIoTPropertyEntity(YandexIoTEntity):
 
     @property
     def property_value(self):
-        prop = get_property(self.device or {}, self.property_type, self.instance) or {}
+        prop = get_property(self.device, self.property_type, self.instance) or {}
         return (prop.get("state") or {}).get("value")

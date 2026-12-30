@@ -73,7 +73,7 @@ class YandexHumidifier(YandexIoTEntity, HumidifierEntity):
 
     @property
     def current_humidity(self):
-        prop = get_property(self.device or {}, FLOAT, "humidity") or {}
+        prop = get_property(self.device, FLOAT, "humidity") or {}
 
         return (prop.get("state") or {}).get("value")
 

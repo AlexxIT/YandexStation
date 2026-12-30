@@ -63,7 +63,7 @@ class YandexOpenable(YandexIoTEntity):
         if position is not None:
             return position == 0
 
-        prop = get_property(self.device or {}, EVENT, "open") or {}
+        prop = get_property(self.device, EVENT, "open") or {}
         value = (prop.get("state") or {}).get("value")
 
         if value in ("opened", "closed"):

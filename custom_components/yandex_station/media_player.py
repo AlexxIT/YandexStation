@@ -93,7 +93,7 @@ class YandexMediaPlayer(YandexIoTEntity, MediaPlayerEntity):
 
     @property
     def volume_parameters(self):
-        capability = get_capability(self.device or {}, RANGE, "volume") or {}
+        capability = get_capability(self.device, RANGE, "volume") or {}
 
         return capability.get("parameters") or {}
 
@@ -130,7 +130,7 @@ class YandexMediaPlayer(YandexIoTEntity, MediaPlayerEntity):
 
     @property
     def cloud_features(self):
-        device = self.device or {}
+        device = self.device
         features = MediaPlayerEntityFeature(0)
 
         if get_capability(device, ON_OFF) is not None:
@@ -206,7 +206,7 @@ class YandexMediaPlayer(YandexIoTEntity, MediaPlayerEntity):
 
     @property
     def source_list(self):
-        return get_modes(self.device or {}, "input_source")
+        return get_modes(self.device, "input_source")
 
     @property
     def source(self):
