@@ -2,6 +2,7 @@
 
 from colorsys import rgb_to_hsv
 from datetime import datetime
+from typing import Any
 
 PREFIX = "devices.capabilities."
 COLOR = PREFIX + "color_setting"
@@ -9,7 +10,7 @@ QUASAR = PREFIX + "quasar"
 SERVER_ACTION = QUASAR + ".server_action"
 
 
-def normalize_color(item):
+def normalize_color(item: dict[str, Any]) -> dict[str, Any]:
     parameters = item.get("parameters")
     state = item.get("state")
 
@@ -54,7 +55,7 @@ def normalize_color(item):
     return item
 
 
-def normalize_item(item):
+def normalize_item(item: dict[str, Any]) -> dict[str, Any]:
     result = dict(item)
 
     for key in ("last_updated", "state_changed_at", "last_activated"):
@@ -74,7 +75,7 @@ def normalize_item(item):
     return result
 
 
-def normalize_device(device):
+def normalize_device(device: dict[str, Any]) -> dict[str, Any]:
     """Adapt Quasar data to the public IoT entity schema."""
     result = dict(device)
 
@@ -93,7 +94,9 @@ def normalize_device(device):
     return result
 
 
-def normalize_user_info(data, scenarios):
+def normalize_user_info(
+    data: dict[str, Any], scenarios: list[dict[str, Any]]
+) -> dict[str, Any]:
     devices = {}
     rooms = []
     households = []

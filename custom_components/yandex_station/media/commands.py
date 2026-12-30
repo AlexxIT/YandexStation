@@ -2,11 +2,12 @@
 
 import base64
 import json
+from typing import Any
 
 from ..api import protobuf
 
 
-def update_form(name, **slots):
+def update_form(name: str, **slots: str) -> dict[str, Any]:
     return {
         "command": "serverAction",
         "serverActionEventPayload": {
@@ -26,12 +27,12 @@ def update_form(name, **slots):
     }
 
 
-def external_command(name, payload):
+def external_command(name: str, payload: dict[str, Any]) -> dict[str, Any]:
     data = protobuf.dumps({1: name, 2: json.dumps(payload)})
     return {"command": "externalCommandBypass", "data": base64.b64encode(data).decode()}
 
 
-def audio_play_command(url, hls, metadata):
+def audio_play_command(url: str, hls: bool, metadata: dict[str, Any]) -> dict[str, Any]:
     payload = {
         "stream": {
             "url": url,

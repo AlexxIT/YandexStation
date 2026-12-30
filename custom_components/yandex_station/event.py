@@ -1,10 +1,15 @@
 """Yandex Smart Home button and vibration events."""
 
 from math import isfinite
+from typing import Any
 
 from homeassistant.components.event import EventDeviceClass, EventEntity
-from homeassistant.core import callback
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
+from .hass.account import AccountData
+from .hass.coordinator import YandexCoordinator
 from .hass.entity import (
     EVENT,
     YandexIoTPropertyEntity,
@@ -18,7 +23,7 @@ EVENT_TYPES = {
 }
 
 
-def get_event_timestamp(prop):
+def get_event_timestamp(prop: dict[str, Any]) -> float | None:
     timestamp = prop.get("last_updated")
 
     if type(timestamp) in (int, float) and isfinite(timestamp) and timestamp > 0:
@@ -27,7 +32,11 @@ def get_event_timestamp(prop):
     return None
 
 
-async def async_setup_entry(hass, entry, async_add_entities):
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: ConfigEntry[AccountData],
+    async_add_entities: AddEntitiesCallback,
+) -> None:
     account = entry.runtime_data
     entities = []
 
@@ -55,7 +64,14 @@ async def async_setup_entry(hass, entry, async_add_entities):
 
 
 class YandexEvent(YandexIoTPropertyEntity, EventEntity):
-    def __init__(self, coordinator, device, prop, instance, event_types):
+    def __init__(
+        self,
+        coordinator: YandexCoordinator,
+        device: dict[str, Any],
+        prop: dict[str, Any],
+        instance: str,
+        event_types: list[str],
+    ) -> None:
         super().__init__(coordinator, device, EVENT, instance)
 
         self._attr_device_class = EVENT_TYPES[instance]
@@ -67,7 +83,7 @@ class YandexEvent(YandexIoTPropertyEntity, EventEntity):
             self.last_updated = 0
 
     @callback
-    def _handle_coordinator_update(self):
+    def _handle_coordinator_update(self) -> None:
         prop = get_property(self.device, EVENT, self.instance) or {}
         timestamp = get_event_timestamp(prop)
 

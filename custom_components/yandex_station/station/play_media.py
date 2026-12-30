@@ -2,14 +2,18 @@
 
 import json
 import re
+from typing import Any
 
 from homeassistant.components import media_source
 from homeassistant.exceptions import HomeAssistantError
 
+from .speaker import YandexStation
 from ..media import playback
 
 
-async def play_media(station, media_type, media_id, **kwargs):
+async def play_media(
+    station: YandexStation, media_type: str, media_id: str | int, **kwargs: Any
+) -> None:
     if type(media_id) is int:
         media_id = str(media_id)
 

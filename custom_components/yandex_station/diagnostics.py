@@ -1,9 +1,17 @@
 """Privacy-preserving diagnostics from the existing integration cache."""
 
+from typing import Any
+
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.device_registry import DeviceEntry
+
+from .hass.account import AccountData
 from .hass.const import DOMAIN
+from .hass.coordinator import YandexCoordinator
 
 
-def describe_item(item):
+def describe_item(item: dict[str, Any]) -> dict[str, Any]:
     parameters = item.get("parameters") or {}
     state = item.get("state") or {}
 
@@ -19,7 +27,9 @@ def describe_item(item):
     }
 
 
-def describe_device(coordinator, device, included):
+def describe_device(
+    coordinator: YandexCoordinator, device: dict[str, Any], included: bool
+) -> dict[str, Any]:
     info = device.get("quasar_info") or {}
 
     return {
@@ -43,7 +53,7 @@ def describe_device(coordinator, device, included):
     }
 
 
-def summarize(entry, included):
+def summarize(entry: ConfigEntry[AccountData], included: set[str]) -> dict[str, Any]:
     account = entry.runtime_data
     coordinator = account.coordinator
 
@@ -65,7 +75,9 @@ def summarize(entry, included):
     }
 
 
-async def async_get_config_entry_diagnostics(hass, config_entry):
+async def async_get_config_entry_diagnostics(
+    hass: HomeAssistant, config_entry: ConfigEntry[AccountData]
+) -> dict[str, Any]:
     account = config_entry.runtime_data
     coordinator = account.coordinator
     included = {device["id"] for device in account.get_devices(config_entry.options)}
@@ -79,7 +91,9 @@ async def async_get_config_entry_diagnostics(hass, config_entry):
     }
 
 
-async def async_get_device_diagnostics(hass, config_entry, device):
+async def async_get_device_diagnostics(
+    hass: HomeAssistant, config_entry: ConfigEntry[AccountData], device: DeviceEntry
+) -> dict[str, Any]:
     account = config_entry.runtime_data
     coordinator = account.coordinator
     included = {item["id"] for item in account.get_devices(config_entry.options)}

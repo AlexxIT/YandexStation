@@ -3,6 +3,8 @@
 import asyncio
 import json
 import re
+from collections.abc import AsyncIterator
+from typing import Any
 from urllib.parse import urlsplit
 
 from aiohttp import ClientTimeout, WSMsgType
@@ -39,7 +41,7 @@ ACCOUNT_SETTINGS = {
 }
 
 
-def validate_actions(result):
+def validate_actions(result: dict[str, Any]) -> None:
     for device in result.get("devices", []) or []:
         actions = [device.get("action_result") or {}]
         actions += [
@@ -51,7 +53,9 @@ def validate_actions(result):
             raise RuntimeError("Quasar device action failed")
 
 
-def apply_station_settings(config, platform, settings):
+def apply_station_settings(
+    config: dict[str, Any], platform: str, settings: dict[str, Any]
+) -> None:
     if "hdmi_audio" in settings:
         if platform not in ("yandexstation", "yandexstation_2"):
             raise ValueError("HDMI audio is unsupported")
@@ -107,7 +111,7 @@ def apply_station_settings(config, platform, settings):
 
 
 class YandexQuasar:
-    def __init__(self, session: YandexSession):
+    def __init__(self, session: YandexSession) -> None:
         self.session = session.session
         self.x_token = session.x_token
         self.csrf_token = None
@@ -117,10 +121,10 @@ class YandexQuasar:
         self.ws = None
 
     @property
-    def updates_connected(self):
+    def updates_connected(self) -> bool:
         return self.ws is not None and not self.ws.closed
 
-    async def authorize(self):
+    async def authorize(self) -> None:
         async with self.session.post(
             "https://mobileproxy.passport.yandex.net/1/bundle/auth/x_token/",
             data={"type": "x-token", "retpath": "https://www.yandex.ru"},
@@ -178,7 +182,7 @@ class YandexQuasar:
 
         self.csrf_token = match[1]
 
-    async def request(self, method, path, **kwargs):
+    async def request(self, method: str, path: str, **kwargs: Any) -> dict[str, Any]:
         async with self.lock:
             if self.csrf_token is None:
                 self.session.cookie_jar.clear()
@@ -192,7 +196,15 @@ class YandexQuasar:
 
             return await self._request(method, path, **kwargs)
 
-    async def _request(self, method, path, *, base=BASE, rpc=False, **kwargs):
+    async def _request(
+        self,
+        method: str,
+        path: str,
+        *,
+        base: str = BASE,
+        rpc: bool = False,
+        **kwargs: Any,
+    ) -> dict[str, Any]:
         url = f"{base}/{path}"
         headers = dict(kwargs.pop("headers", {}))
 
@@ -232,7 +244,7 @@ class YandexQuasar:
 
         return result
 
-    async def set_alice_settings(self, settings):
+    async def set_alice_settings(self, settings: dict[str, Any]) -> None:
         user_settings = {}
         account_settings = {}
 
@@ -271,7 +283,9 @@ class YandexQuasar:
             for key, value in user_settings.items():
                 await self.request("POST", "user/settings", json={key: value})
 
-    async def set_station_settings(self, device, settings):
+    async def set_station_settings(
+        self, device: dict[str, Any], settings: dict[str, Any]
+    ) -> None:
         device_id = device["id"]
         platform = device["quasar_info"]["platform"]
 
@@ -293,31 +307,31 @@ class YandexQuasar:
                 json={"config": config, "version": version},
             )
 
-    async def alarm_request(self, path, payload):
+    async def alarm_request(self, path: str, payload: dict[str, Any]) -> dict[str, Any]:
         return await self.request(
             "POST", path, base=ALARM_BASE, rpc=True, headers=ALARM_HEADERS, json=payload
         )
 
-    async def get_alarms(self, device_id):
+    async def get_alarms(self, device_id: str) -> list[dict[str, Any]]:
         result = await self.alarm_request("get_alarms", {"device_ids": [device_id]})
         return result["alarms"]
 
-    async def set_alarm(self, device, alarm):
+    async def set_alarm(self, device: dict[str, Any], alarm: dict[str, Any]) -> None:
         alarm = {**alarm, "device_id": device["quasar_info"]["device_id"]}
         path = "change_alarm" if alarm.get("alarm_id") else "create_alarm"
         await self.alarm_request(path, {"alarm": alarm, "device_type": device["type"]})
 
-    async def cancel_alarm(self, device_id, alarm_id):
+    async def cancel_alarm(self, device_id: str, alarm_id: str) -> None:
         await self.alarm_request(
             "cancel_alarms",
             {"device_alarm_ids": [{"device_id": device_id, "alarm_id": alarm_id}]},
         )
 
-    async def get_scenarios(self):
+    async def get_scenarios(self) -> list[dict[str, Any]]:
         result = await self.request("GET", "user/scenarios")
         return result["scenarios"]
 
-    async def get_user_info(self):
+    async def get_user_info(self) -> dict[str, Any]:
         result = await self.request("GET", "v3/user/devices")
         scenarios = await self.get_scenarios()
 
@@ -325,11 +339,11 @@ class YandexQuasar:
         self.updates_url = result.get("updates_url")
         return data
 
-    async def get_device(self, device_id):
+    async def get_device(self, device_id: str) -> dict[str, Any]:
         # The coordinator normalizes partial responses using cached device metadata.
         return await self.request("GET", f"user/devices/{device_id}")
 
-    async def get_stream(self, device_id):
+    async def get_stream(self, device_id: str) -> str:
         result = await self.request(
             "POST",
             f"user/devices/{device_id}/actions",
@@ -362,7 +376,9 @@ class YandexQuasar:
 
         raise RuntimeError("Quasar did not return an HLS stream")
 
-    async def device_action(self, device_id, capabilities):
+    async def device_action(
+        self, device_id: str, capabilities: list[dict[str, Any]]
+    ) -> None:
         actions = []
         colors = {}
 
@@ -393,10 +409,10 @@ class YandexQuasar:
             )
             validate_actions(result)
 
-    async def run_scenario(self, scenario_id):
+    async def run_scenario(self, scenario_id: str) -> None:
         await self.request("POST", f"user/scenarios/{scenario_id}/actions")
 
-    async def send(self, device_id, instance, text):
+    async def send(self, device_id: str, instance: str, text: str) -> None:
         await self.device_action(
             device_id,
             [
@@ -407,7 +423,7 @@ class YandexQuasar:
             ],
         )
 
-    async def updates(self):
+    async def updates(self) -> AsyncIterator[dict[str, Any]]:
         if not self.updates_url:
             raise RuntimeError("Quasar updates URL missing")
 

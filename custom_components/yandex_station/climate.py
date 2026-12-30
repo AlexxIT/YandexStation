@@ -1,6 +1,7 @@
 """Yandex Smart Home thermostats and air conditioners."""
 
 from math import isfinite
+from typing import Any
 
 from homeassistant.components.climate import (
     ATTR_HVAC_MODE,
@@ -8,8 +9,13 @@ from homeassistant.components.climate import (
     ClimateEntityFeature,
     HVACMode,
 )
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import ATTR_TEMPERATURE, UnitOfTemperature
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
+from .hass.account import AccountData
+from .hass.coordinator import YandexCoordinator
 from .hass.entity import (
     FLOAT,
     MODE,
@@ -42,7 +48,11 @@ SWING_MODES = {
 }
 
 
-async def async_setup_entry(hass, entry, async_add_entities):
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: ConfigEntry[AccountData],
+    async_add_entities: AddEntitiesCallback,
+) -> None:
     account = entry.runtime_data
     entities = []
 
@@ -61,7 +71,12 @@ class YandexClimate(YandexIoTEntity, ClimateEntity):
     _attr_name = None
     _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
 
-    def __init__(self, coordinator, device, default_mode):
+    def __init__(
+        self,
+        coordinator: YandexCoordinator,
+        device: dict[str, Any],
+        default_mode: HVACMode,
+    ) -> None:
         super().__init__(coordinator, device, "climate")
         self.default_mode = default_mode
 
@@ -119,7 +134,7 @@ class YandexClimate(YandexIoTEntity, ClimateEntity):
             self._attr_supported_features |= ClimateEntityFeature.SWING_MODE
 
     @property
-    def hvac_mode(self):
+    def hvac_mode(self) -> HVACMode | None:
         power = self.get_value(ON_OFF, "on")
 
         if power is False:
@@ -134,7 +149,7 @@ class YandexClimate(YandexIoTEntity, ClimateEntity):
         return HVAC_MODES.get(self.get_value(MODE, "thermostat"))
 
     @property
-    def native_current_temperature(self):
+    def native_current_temperature(self) -> float | None:
         prop = get_property(self.device, FLOAT, "temperature") or {}
         value = (prop.get("state") or {}).get("value")
         offset = TEMPERATURE_OFFSETS.get((prop.get("parameters") or {}).get("unit"))
@@ -145,7 +160,7 @@ class YandexClimate(YandexIoTEntity, ClimateEntity):
         return None
 
     @property
-    def native_target_temperature(self):
+    def native_target_temperature(self) -> float | None:
         value = self.get_value(RANGE, "temperature")
 
         if (
@@ -158,14 +173,14 @@ class YandexClimate(YandexIoTEntity, ClimateEntity):
         return None
 
     @property
-    def fan_mode(self):
+    def fan_mode(self) -> str | None:
         return self.get_value(MODE, "fan_speed")
 
     @property
-    def swing_mode(self):
+    def swing_mode(self) -> str | None:
         return SWING_MODES.get(self.get_value(MODE, "swing"))
 
-    def mode_actions(self, hvac_mode):
+    def mode_actions(self, hvac_mode: HVACMode) -> list[dict[str, Any]]:
         if hvac_mode == HVACMode.OFF:
             return [make_action(ON_OFF, "on", False)]
 
@@ -179,7 +194,7 @@ class YandexClimate(YandexIoTEntity, ClimateEntity):
 
         return actions
 
-    def temperature_action(self, temperature):
+    def temperature_action(self, temperature: float) -> dict[str, Any]:
         offset = self.temperature_offset
         limits = self.temperature_range
         minimum = limits.get("min", self.min_temp + offset)
@@ -192,11 +207,11 @@ class YandexClimate(YandexIoTEntity, ClimateEntity):
 
         return make_action(RANGE, "temperature", value)
 
-    async def async_set_hvac_mode(self, hvac_mode):
+    async def async_set_hvac_mode(self, hvac_mode: HVACMode) -> None:
         if actions := self.mode_actions(hvac_mode):
             await self.async_send(actions)
 
-    async def async_set_temperature(self, **kwargs):
+    async def async_set_temperature(self, **kwargs: Any) -> None:
         actions = []
 
         if (hvac_mode := kwargs.get(ATTR_HVAC_MODE)) is not None:
@@ -208,16 +223,16 @@ class YandexClimate(YandexIoTEntity, ClimateEntity):
         if actions:
             await self.async_send(actions)
 
-    async def async_set_fan_mode(self, fan_mode):
+    async def async_set_fan_mode(self, fan_mode: str) -> None:
         await self.async_send([make_action(MODE, "fan_speed", fan_mode)])
 
-    async def async_set_swing_mode(self, swing_mode):
+    async def async_set_swing_mode(self, swing_mode: str) -> None:
         await self.async_send(
             [make_action(MODE, "swing", self.swing_modes_map[swing_mode])]
         )
 
-    async def async_turn_on(self):
+    async def async_turn_on(self) -> None:
         await self.async_send([make_action(ON_OFF, "on", True)])
 
-    async def async_turn_off(self):
+    async def async_turn_off(self) -> None:
         await self.async_send([make_action(ON_OFF, "on", False)])

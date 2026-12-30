@@ -1,5 +1,8 @@
 """Common control for covers and valves."""
 
+from typing import Any
+
+from .coordinator import YandexCoordinator
 from .entity import (
     EVENT,
     ON_OFF,
@@ -18,7 +21,7 @@ OPENABLE_TYPES = {
 }
 
 
-def get_openable_controls(device):
+def get_openable_controls(device: dict[str, Any]) -> tuple[bool, dict[str, Any] | None]:
     capability = get_capability(device, RANGE, "open") or {}
     parameters = capability.get("parameters") or {}
 
@@ -40,7 +43,9 @@ def get_openable_controls(device):
 class YandexOpenable(YandexIoTEntity):
     _attr_name = None
 
-    def __init__(self, coordinator, device, suffix):
+    def __init__(
+        self, coordinator: YandexCoordinator, device: dict[str, Any], suffix: str
+    ) -> None:
         super().__init__(coordinator, device, suffix)
 
         self.on_off, self.position_range = get_openable_controls(device)
@@ -48,7 +53,7 @@ class YandexOpenable(YandexIoTEntity):
         self.stop_control = get_capability(device, TOGGLE, "pause") is not None
 
     @property
-    def current_position(self):
+    def current_position(self) -> int | None:
         value = self.get_value(RANGE, "open")
 
         if type(value) in (int, float):
@@ -57,7 +62,7 @@ class YandexOpenable(YandexIoTEntity):
         return None
 
     @property
-    def is_closed(self):
+    def is_closed(self) -> bool | None:
         position = self.current_position
 
         if position is not None:
@@ -73,7 +78,7 @@ class YandexOpenable(YandexIoTEntity):
 
         return not power if isinstance(power, bool) else None
 
-    def position_action(self, position):
+    def position_action(self, position: int) -> dict[str, Any]:
         limits = self.position_range
         minimum = limits.get("min", 0)
         maximum = limits.get("max", 100)
@@ -89,7 +94,7 @@ class YandexOpenable(YandexIoTEntity):
 
         return make_action(RANGE, "open", value)
 
-    async def async_open(self):
+    async def async_open(self) -> None:
         if self.on_off:
             action = make_action(ON_OFF, "on", True)
         else:
@@ -97,7 +102,7 @@ class YandexOpenable(YandexIoTEntity):
 
         await self.async_send([action])
 
-    async def async_close(self):
+    async def async_close(self) -> None:
         if self.on_off:
             action = make_action(ON_OFF, "on", False)
         else:
@@ -105,8 +110,8 @@ class YandexOpenable(YandexIoTEntity):
 
         await self.async_send([action])
 
-    async def async_set_position(self, position):
+    async def async_set_position(self, position: int) -> None:
         await self.async_send([self.position_action(position)])
 
-    async def async_stop(self):
+    async def async_stop(self) -> None:
         await self.async_send([make_action(TOGGLE, "pause", True)])

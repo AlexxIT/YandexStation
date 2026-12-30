@@ -3,6 +3,8 @@
 import asyncio
 import logging
 import re
+from collections.abc import Callable
+from typing import Any, Literal, overload
 
 from aiohttp import ClientSession, ClientTimeout
 
@@ -15,8 +17,12 @@ class InvalidAuth(Exception):
 
 class YandexSession:
     def __init__(
-        self, session: ClientSession, x_token=None, iot_token=None, save_token=None
-    ):
+        self,
+        session: ClientSession,
+        x_token: str | None = None,
+        iot_token: str | None = None,
+        save_token: Callable[[str], None] | None = None,
+    ) -> None:
         self.session = session
         self.headers = {}
         self.track = {}
@@ -26,7 +32,7 @@ class YandexSession:
         self.token_lock = asyncio.Lock()
         self.glagol_tokens = {}
 
-    async def get_iot_token(self):
+    async def get_iot_token(self) -> str:
         async with self.token_lock:
             if self.iot_token:
                 return self.iot_token
@@ -54,7 +60,37 @@ class YandexSession:
             self.iot_token = token
             return token
 
-    async def request(self, method, url, *, auth=None, raw=False, **kwargs):
+    @overload
+    async def request(
+        self,
+        method: str,
+        url: str,
+        *,
+        auth: str | None = None,
+        raw: Literal[False] = False,
+        **kwargs: Any,
+    ) -> dict[str, Any]: ...
+
+    @overload
+    async def request(
+        self,
+        method: str,
+        url: str,
+        *,
+        auth: str | None = None,
+        raw: Literal[True],
+        **kwargs: Any,
+    ) -> str: ...
+
+    async def request(
+        self,
+        method: str,
+        url: str,
+        *,
+        auth: str | None = None,
+        raw: bool = False,
+        **kwargs: Any,
+    ) -> dict[str, Any] | str:
         headers = dict(kwargs.pop("headers", {}))
 
         if auth:
@@ -81,7 +117,7 @@ class YandexSession:
 
             return await response.text() if raw else await response.json()
 
-    async def get_qr(self):
+    async def get_qr(self) -> str:
         base = "https://passport.yandex.ru/pwl-yandex"
         page = await self.request("GET", base, raw=True)
         match = re.search(r'__CSRF__ = "([^"]+)', page)
@@ -111,7 +147,7 @@ class YandexSession:
 
         return result["link"]
 
-    async def login_qr(self):
+    async def login_qr(self) -> str | None:
         base = "https://passport.yandex.ru/pwl-yandex/api/passport"
 
         result = await self.request(
@@ -158,7 +194,7 @@ class YandexSession:
 
         return token
 
-    async def validate_full(self, token):
+    async def validate_full(self, token: str) -> str:
         result = await self.request(
             "GET",
             "https://mobileproxy.passport.yandex.net/1/bundle/account/short_info/?avatar_size=islands-300",
@@ -175,7 +211,7 @@ class YandexSession:
 
         return result["display_login"]
 
-    async def validate_iot(self, token):
+    async def validate_iot(self, token: str) -> None:
         result = await self.request(
             "GET",
             "https://api.iot.yandex.net/v1.0/user/info",

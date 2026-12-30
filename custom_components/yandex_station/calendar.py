@@ -1,6 +1,7 @@
 """Station alarms exposed as a Home Assistant calendar."""
 
 from datetime import datetime, timedelta
+from typing import Any
 from zoneinfo import ZoneInfo
 
 from aiohttp import ClientError
@@ -9,9 +10,14 @@ from homeassistant.components.calendar import (
     CalendarEntityFeature,
     CalendarEvent,
 )
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .api.session import InvalidAuth
+from .hass.account import AccountData
+from .hass.coordinator import YandexCoordinator
 from .hass.entity import get_capability
 from .station.entity import is_station, station_device_info
 
@@ -22,7 +28,9 @@ DURATION = timedelta(minutes=1)
 ALARM = "devices.capabilities.alarm"
 
 
-def alarm_events(alarms, start, end, zone):
+def alarm_events(
+    alarms: list[dict[str, Any]], start: datetime, end: datetime, zone: ZoneInfo
+) -> list[CalendarEvent]:
     events = []
     start = start.astimezone(zone)
     end = end.astimezone(zone)
@@ -68,7 +76,9 @@ def alarm_events(alarms, start, end, zone):
     return sorted(events, key=lambda event: event.start)
 
 
-def event_to_alarm(event, zone, uid=""):
+def event_to_alarm(
+    event: dict[str, Any], zone: ZoneInfo, uid: str = ""
+) -> dict[str, Any]:
     start = event["dtstart"]
 
     if not isinstance(start, datetime):
@@ -109,7 +119,11 @@ def event_to_alarm(event, zone, uid=""):
     return alarm
 
 
-async def async_setup_entry(hass, entry, async_add_entities):
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: ConfigEntry[AccountData],
+    async_add_entities: AddEntitiesCallback,
+) -> None:
     account = entry.runtime_data
 
     if not account.coordinator.quasar:
@@ -132,7 +146,7 @@ class YandexAlarmCalendar(CalendarEntity):
         | CalendarEntityFeature.DELETE_EVENT
     )
 
-    def __init__(self, coordinator, device):
+    def __init__(self, coordinator: YandexCoordinator, device: dict[str, Any]) -> None:
         self.cloud = coordinator.cloud
         self.device = device
         self.device_id = device["quasar_info"]["device_id"]
@@ -141,11 +155,11 @@ class YandexAlarmCalendar(CalendarEntity):
         self._attr_device_info = station_device_info(coordinator, device)
 
     @property
-    def zone(self):
+    def zone(self) -> ZoneInfo:
         return ZoneInfo(self.hass.config.time_zone)
 
     @property
-    def event(self):
+    def event(self) -> CalendarEvent | None:
         now = datetime.now(self.zone)
         events = []
 
@@ -165,7 +179,7 @@ class YandexAlarmCalendar(CalendarEntity):
 
         return min(events, key=lambda event: event.start, default=None)
 
-    async def async_update(self):
+    async def async_update(self) -> None:
         try:
             self.alarms = await self.cloud.get_alarms(self.device_id)
             self._attr_available = True
@@ -179,19 +193,23 @@ class YandexAlarmCalendar(CalendarEntity):
         ):
             self._attr_available = False
 
-    async def async_get_events(self, hass, start_date, end_date):
+    async def async_get_events(
+        self, hass: HomeAssistant, start_date: datetime, end_date: datetime
+    ) -> list[CalendarEvent]:
         return alarm_events(self.alarms, start_date, end_date, self.zone)
 
-    async def async_create_event(self, **kwargs):
+    async def async_create_event(self, **kwargs: Any) -> None:
         await self._set_alarm(event_to_alarm(kwargs, self.zone))
 
-    async def async_update_event(self, uid, event, **kwargs):
+    async def async_update_event(
+        self, uid: str, event: dict[str, Any], **kwargs: Any
+    ) -> None:
         if kwargs.get("recurrence_id"):
             raise ServiceValidationError("Edit the entire repeating alarm")
 
         await self._set_alarm(event_to_alarm(event, self.zone, uid))
 
-    async def async_delete_event(self, uid, **kwargs):
+    async def async_delete_event(self, uid: str, **kwargs: Any) -> None:
         if kwargs.get("recurrence_id"):
             raise ServiceValidationError("Delete the entire repeating alarm")
 
@@ -209,7 +227,7 @@ class YandexAlarmCalendar(CalendarEntity):
 
         await self.async_update_ha_state(force_refresh=True)
 
-    async def _set_alarm(self, alarm):
+    async def _set_alarm(self, alarm: dict[str, Any]) -> None:
         try:
             await self.cloud.set_alarm(self.device, alarm)
         except (

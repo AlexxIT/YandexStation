@@ -1,5 +1,6 @@
 """Play audio URLs on a locally connected station."""
 
+from typing import Any
 from urllib.parse import urlsplit
 
 from homeassistant.components import media_source
@@ -7,9 +8,17 @@ from homeassistant.components.media_player import async_process_play_media_url
 from homeassistant.exceptions import HomeAssistantError
 
 from . import commands
+from ..station.speaker import YandexStation
 
 
-async def play_audio(station, media_type, url, extra=None, *, media_id=None):
+async def play_audio(
+    station: YandexStation,
+    media_type: str,
+    url: str,
+    extra: dict[str, Any] | None = None,
+    *,
+    media_id: str | None = None,
+) -> None:
     if not station.local:
         raise HomeAssistantError("Audio playback requires a local station connection")
 
@@ -42,7 +51,9 @@ async def play_audio(station, media_type, url, extra=None, *, media_id=None):
     await station.send(**commands.audio_play_command(url, hls, metadata))
 
 
-async def play_media_source(station, media_id, extra=None):
+async def play_media_source(
+    station: YandexStation, media_id: str, extra: dict[str, Any] | None = None
+) -> None:
     if not station.local:
         raise HomeAssistantError("Audio playback requires a local station connection")
 

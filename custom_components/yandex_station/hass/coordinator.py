@@ -3,12 +3,16 @@
 import asyncio
 import logging
 from datetime import timedelta
+from typing import Any
 
 from aiohttp import ClientError
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
+from ..api.iot import YandexIoT
 from ..api.quasar import YandexQuasar
 from ..api.quasar_data import normalize_device
 from ..api.session import InvalidAuth
@@ -16,7 +20,7 @@ from ..api.session import InvalidAuth
 _LOGGER = logging.getLogger(__name__)
 
 
-def item_identity(item):
+def item_identity(item: dict[str, Any]) -> tuple[str, str | None]:
     type_ = item["type"]
 
     if type_ in (
@@ -34,7 +38,9 @@ def item_identity(item):
     return type_, instance
 
 
-def merge_device(device, data, quasar=False):
+def merge_device(
+    device: dict[str, Any], data: dict[str, Any], quasar: bool = False
+) -> None:
     """Merge a partial update without losing discovery metadata."""
     if quasar:
         data = normalize_device(data)
@@ -90,7 +96,12 @@ def merge_device(device, data, quasar=False):
 
 
 class YandexCoordinator(DataUpdateCoordinator):
-    def __init__(self, hass, entry, cloud):
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        entry: ConfigEntry,
+        cloud: YandexIoT | YandexQuasar,
+    ) -> None:
         self.quasar = isinstance(cloud, YandexQuasar)
 
         super().__init__(
@@ -109,26 +120,26 @@ class YandexCoordinator(DataUpdateCoordinator):
         self.update_lock = asyncio.Lock()
         self.updates_task = None
 
-    def get_room(self, device):
+    def get_room(self, device: dict[str, Any]) -> str | None:
         return self.rooms.get(device.get("room"))
 
-    def device_available(self, device_id):
+    def device_available(self, device_id: str) -> bool:
         device = self.devices.get(device_id)
 
         return device is not None and (
             not self.quasar or device.get("state") in (None, "online", "unknown")
         )
 
-    def device_signal(self, device_id):
+    def device_signal(self, device_id: str) -> str:
         return f"yandex_station_{self.config_entry.entry_id}_{device_id}"
 
-    def station_signal(self, device_id):
+    def station_signal(self, device_id: str) -> str:
         return f"{self.device_signal(device_id)}_station"
 
-    def get_station_state(self, device_id):
+    def get_station_state(self, device_id: str) -> tuple[bool, str | None]:
         return self.station_states.get(device_id, (False, None))
 
-    def set_station_state(self, device_id, state):
+    def set_station_state(self, device_id: str, state: dict[str, Any] | None) -> None:
         alice_state = state.get("aliceState") if state is not None else None
         values = (
             state is not None,
@@ -141,7 +152,7 @@ class YandexCoordinator(DataUpdateCoordinator):
         self.station_states[device_id] = values
         async_dispatcher_send(self.hass, self.station_signal(device_id))
 
-    async def _async_update_data(self):
+    async def _async_update_data(self) -> dict[str, Any]:
         async with self.update_lock:
             try:
                 data = await self.cloud.get_user_info()
@@ -189,7 +200,7 @@ class YandexCoordinator(DataUpdateCoordinator):
 
             return data
 
-    async def async_refresh_device(self, device_id):
+    async def async_refresh_device(self, device_id: str) -> None:
         if self.quasar and self.cloud.updates_connected:
             return
 
@@ -220,7 +231,7 @@ class YandexCoordinator(DataUpdateCoordinator):
 
         async_dispatcher_send(self.hass, self.device_signal(device_id))
 
-    async def async_push_device(self, data):
+    async def async_push_device(self, data: dict[str, Any]) -> None:
         device_id = data["id"]
 
         async with self.update_lock:
@@ -232,7 +243,7 @@ class YandexCoordinator(DataUpdateCoordinator):
         async_dispatcher_send(self.hass, self.device_signal(device_id))
         async_dispatcher_send(self.hass, f"{self.device_signal(device_id)}_push", data)
 
-    async def run_updates(self):
+    async def run_updates(self) -> None:
         while True:
             try:
                 async for data in self.cloud.updates():
@@ -251,13 +262,13 @@ class YandexCoordinator(DataUpdateCoordinator):
             await asyncio.sleep(30)
             await self.async_refresh()
 
-    def start_updates(self):
+    def start_updates(self) -> None:
         if self.quasar and self.updates_task is None:
             self.updates_task = self.hass.async_create_background_task(
                 self.run_updates(), "Yandex Quasar updates"
             )
 
-    async def stop_updates(self):
+    async def stop_updates(self) -> None:
         if self.updates_task is not None:
             self.updates_task.cancel()
             await asyncio.gather(self.updates_task, return_exceptions=True)

@@ -5,17 +5,25 @@ import json
 import logging
 import time
 import uuid
+from collections.abc import Callable
+from typing import Any
 
 from aiohttp import ClientError, ClientResponseError, WSMsgType
 
-from .session import InvalidAuth
+from .session import InvalidAuth, YandexSession
 
 _LOGGER = logging.getLogger(__name__)
 _TOKEN_TTL = 24 * 60 * 60
 
 
 class YandexGlagol:
-    def __init__(self, session, device_id, platform, update):
+    def __init__(
+        self,
+        session: YandexSession,
+        device_id: str,
+        platform: str,
+        update: Callable[[dict[str, Any] | None], None],
+    ) -> None:
         self.session = session
         self.device_id = device_id
         self.platform = platform
@@ -24,7 +32,7 @@ class YandexGlagol:
         self.waiters = {}
         self.write_lock = asyncio.Lock()
 
-    async def device_token(self):
+    async def device_token(self) -> str:
         token = await self.session.get_iot_token()
 
         raw = await self.session.request(
@@ -41,7 +49,7 @@ class YandexGlagol:
 
         raise RuntimeError("Glagol token rejected")
 
-    async def run(self, host, port):
+    async def run(self, host: str, port: int) -> None:
         delay = 5
         while True:
             try:
@@ -107,7 +115,9 @@ class YandexGlagol:
             await asyncio.sleep(delay)
             delay = min(delay * 2, 300)
 
-    async def _write(self, payload, request_id=None):
+    async def _write(
+        self, payload: dict[str, Any], request_id: str | None = None
+    ) -> None:
         ws = self.ws
         if ws is None or ws.closed:
             raise RuntimeError("Station disconnected")
@@ -132,7 +142,7 @@ class YandexGlagol:
                 }
             )
 
-    async def send(self, payload):
+    async def send(self, payload: dict[str, Any]) -> dict[str, Any]:
         request_id = str(uuid.uuid4())
         future = asyncio.get_running_loop().create_future()
         self.waiters[request_id] = future

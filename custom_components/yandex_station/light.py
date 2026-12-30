@@ -1,6 +1,7 @@
 """Yandex Smart Home lights."""
 
 from colorsys import hsv_to_rgb, rgb_to_hsv
+from typing import Any
 
 from homeassistant.components.light import (
     ATTR_BRIGHTNESS,
@@ -9,7 +10,12 @@ from homeassistant.components.light import (
     ColorMode,
     LightEntity,
 )
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
+from .hass.account import AccountData
+from .hass.coordinator import YandexCoordinator
 from .hass.entity import (
     COLOR_SETTING,
     ON_OFF,
@@ -20,7 +26,11 @@ from .hass.entity import (
 )
 
 
-async def async_setup_entry(hass, entry, async_add_entities):
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: ConfigEntry[AccountData],
+    async_add_entities: AddEntitiesCallback,
+) -> None:
     account = entry.runtime_data
     entities = []
 
@@ -44,7 +54,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
 class YandexLight(YandexIoTEntity, LightEntity):
     _attr_name = None
 
-    def __init__(self, coordinator, device):
+    def __init__(self, coordinator: YandexCoordinator, device: dict[str, Any]) -> None:
         super().__init__(coordinator, device, "light")
         modes = set()
 
@@ -78,13 +88,13 @@ class YandexLight(YandexIoTEntity, LightEntity):
         self._attr_supported_color_modes = modes
 
     @property
-    def is_on(self):
+    def is_on(self) -> bool | None:
         value = self.get_value(ON_OFF, "on")
 
         return value if isinstance(value, bool) else None
 
     @property
-    def color_mode(self):
+    def color_mode(self) -> ColorMode:
         modes = self.supported_color_modes
 
         if len(modes) == 1:
@@ -101,7 +111,7 @@ class YandexLight(YandexIoTEntity, LightEntity):
 
         return ColorMode.UNKNOWN
 
-    def get_hsv(self):
+    def get_hsv(self) -> tuple[float, float, float] | None:
         if self.color_model == "hsv":
             value = self.get_value(COLOR_SETTING, "hsv")
 
@@ -122,14 +132,14 @@ class YandexLight(YandexIoTEntity, LightEntity):
         return None
 
     @property
-    def hs_color(self):
+    def hs_color(self) -> tuple[float, float] | None:
         if hsv := self.get_hsv():
             return hsv[:2]
 
         return None
 
     @property
-    def brightness(self):
+    def brightness(self) -> int | None:
         value = self.get_value(RANGE, "brightness")
 
         if value is None and (hsv := self.get_hsv()):
@@ -141,10 +151,10 @@ class YandexLight(YandexIoTEntity, LightEntity):
         return None
 
     @property
-    def color_temp_kelvin(self):
+    def color_temp_kelvin(self) -> int | None:
         return self.get_value(COLOR_SETTING, "temperature_k")
 
-    def brightness_action(self, brightness):
+    def brightness_action(self, brightness: int) -> dict[str, Any]:
         limits = self.brightness_range
         minimum = limits.get("min", 0)
         maximum = limits.get("max", 100)
@@ -156,7 +166,9 @@ class YandexLight(YandexIoTEntity, LightEntity):
 
         return make_action(RANGE, "brightness", value)
 
-    def color_action(self, hs_color, brightness):
+    def color_action(
+        self, hs_color: tuple[float, float], brightness: int | None
+    ) -> dict[str, Any]:
         hue, saturation = hs_color
         level = brightness if brightness is not None else self.brightness
 
@@ -179,7 +191,7 @@ class YandexLight(YandexIoTEntity, LightEntity):
 
         return make_action(COLOR_SETTING, self.color_model, value)
 
-    async def async_turn_on(self, **kwargs):
+    async def async_turn_on(self, **kwargs: Any) -> None:
         brightness = kwargs.get(ATTR_BRIGHTNESS)
 
         if brightness == 0:
@@ -211,5 +223,5 @@ class YandexLight(YandexIoTEntity, LightEntity):
 
         await self.async_send(actions)
 
-    async def async_turn_off(self, **kwargs):
+    async def async_turn_off(self, **kwargs: Any) -> None:
         await self.async_send([make_action(ON_OFF, "on", False)])

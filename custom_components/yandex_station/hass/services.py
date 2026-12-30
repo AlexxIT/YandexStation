@@ -3,13 +3,14 @@
 import voluptuous as vol
 from aiohttp import ClientError
 from homeassistant.config_entries import ConfigEntryState
+from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import config_validation as cv, device_registry as dr
 from homeassistant.helpers.service import async_register_admin_service
 
+from .const import DOMAIN
 from ..api.quasar import YandexQuasar
 from ..api.session import InvalidAuth
-from .const import DOMAIN
 from ..station.entity import is_station
 
 ALICE_SETTINGS_SCHEMA = vol.Schema(
@@ -49,8 +50,8 @@ STATION_SETTINGS_SCHEMA = vol.Schema(
 )
 
 
-def async_setup_services(hass):
-    async def set_alice_settings(call):
+def async_setup_services(hass: HomeAssistant) -> None:
+    async def set_alice_settings(call: ServiceCall) -> None:
         entry = hass.config_entries.async_get_entry(call.data["config_entry_id"])
 
         if (
@@ -83,7 +84,7 @@ def async_setup_services(hass):
         hass, DOMAIN, "set_alice_settings", set_alice_settings, ALICE_SETTINGS_SCHEMA
     )
 
-    async def set_station_settings(call):
+    async def set_station_settings(call: ServiceCall) -> None:
         registry_device = dr.async_get(hass).async_get(call.data["device_id"])
         if registry_device is None:
             raise ServiceValidationError("Select a Yandex Station")
@@ -116,7 +117,9 @@ def async_setup_services(hass):
                 "Select a Station from a loaded, fully authorized Yandex account"
             )
 
-        settings = {key: value for key, value in call.data.items() if key != "device_id"}
+        settings = {
+            key: value for key, value in call.data.items() if key != "device_id"
+        }
         if not settings:
             raise ServiceValidationError("Select at least one Station setting")
 

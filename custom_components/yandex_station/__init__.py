@@ -1,20 +1,22 @@
 """Yandex.Station integration."""
 
-from dataclasses import dataclass
+from typing import Any
 
 from aiohttp import CookieJar
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
+from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
 
 from .api.iot import YandexIoT
 from .api.quasar import YandexQuasar
 from .api.session import YandexSession
+from .hass.account import AccountData
 from .hass.const import DOMAIN
 from .hass.coordinator import YandexCoordinator
 from .hass.discovery import StationDiscovery
 from .hass.services import async_setup_services
-from .station.entity import is_station
 
 PLATFORMS = [
     Platform.BINARY_SENSOR,
@@ -39,36 +41,7 @@ PLATFORMS = [
 ]
 
 
-@dataclass
-class AccountData:
-    session: YandexSession
-    cloud: YandexIoT | YandexQuasar
-    coordinator: YandexCoordinator
-
-    @property
-    def user_info(self):
-        return self.coordinator.data
-
-    def get_devices(self, options):
-        homes = set(options.get("include_homes", []))
-        rooms = set(options.get("include_rooms", []))
-        included = set(options.get("include_devices", []))
-        excluded = set(options.get("exclude_devices", []))
-
-        for device in self.user_info.get("devices", []):
-            if device["id"] in excluded:
-                continue
-
-            if (
-                device.get("household_id") in homes
-                or device.get("room") in rooms
-                or device["id"] in included
-                or (not device.get("sharing_info") and is_station(device))
-            ):
-                yield device
-
-
-async def async_setup(hass, config):
+async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
     discovery = StationDiscovery(hass)
     await discovery.async_start()
     hass.data[DOMAIN] = discovery
@@ -78,8 +51,10 @@ async def async_setup(hass, config):
     return True
 
 
-async def async_setup_entry(hass, entry):
-    def save_token(token):
+async def async_setup_entry(
+    hass: HomeAssistant, entry: ConfigEntry[AccountData]
+) -> bool:
+    def save_token(token: str) -> None:
         hass.config_entries.async_update_entry(
             entry, data={**entry.data, "iot_token": token}
         )
@@ -105,7 +80,9 @@ async def async_setup_entry(hass, entry):
     return True
 
 
-def async_remove_stale_devices(hass, entry):
+def async_remove_stale_devices(
+    hass: HomeAssistant, entry: ConfigEntry[AccountData]
+) -> None:
     identifiers = set()
 
     for device in entry.runtime_data.get_devices(entry.options):
@@ -123,7 +100,9 @@ def async_remove_stale_devices(hass, entry):
             )
 
 
-async def async_unload_entry(hass, entry):
+async def async_unload_entry(
+    hass: HomeAssistant, entry: ConfigEntry[AccountData]
+) -> bool:
     await entry.runtime_data.coordinator.stop_updates()
 
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)

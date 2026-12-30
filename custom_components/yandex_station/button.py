@@ -1,13 +1,19 @@
 """Yandex Smart Home stateless controls and scenarios."""
 
 from math import isfinite
+from typing import Any
 
 from aiohttp import ClientError
 from homeassistant.components.button import ButtonEntity
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .api.session import InvalidAuth
+from .hass.account import AccountData
+from .hass.coordinator import YandexCoordinator
 from .hass.entity import (
     ON_OFF,
     RANGE,
@@ -25,7 +31,11 @@ SWITCH_TYPES = {
 }
 
 
-async def async_setup_entry(hass, entry, async_add_entities):
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: ConfigEntry[AccountData],
+    async_add_entities: AddEntitiesCallback,
+) -> None:
     account = entry.runtime_data
     coordinator = account.coordinator
     entities = []
@@ -74,22 +84,29 @@ async def async_setup_entry(hass, entry, async_add_entities):
 class YandexButton(YandexIoTEntity, ButtonEntity):
     _attr_name = None
 
-    def __init__(self, coordinator, device):
+    def __init__(self, coordinator: YandexCoordinator, device: dict[str, Any]) -> None:
         super().__init__(coordinator, device, "button")
 
-    async def async_press(self):
+    async def async_press(self) -> None:
         await self.async_send([make_action(ON_OFF, "on", True)])
 
 
 class YandexRangeButton(YandexIoTEntity, ButtonEntity):
-    def __init__(self, coordinator, device, instance, direction, step):
+    def __init__(
+        self,
+        coordinator: YandexCoordinator,
+        device: dict[str, Any],
+        instance: str,
+        direction: str,
+        step: float,
+    ) -> None:
         super().__init__(coordinator, device, f"range_{instance}_{direction}")
 
         self.instance = instance
         self.step = step
         self._attr_translation_key = f"{instance}_{direction}"
 
-    async def async_press(self):
+    async def async_press(self) -> None:
         action = make_action(RANGE, self.instance, self.step)
         action["state"]["relative"] = True
 
@@ -97,7 +114,9 @@ class YandexRangeButton(YandexIoTEntity, ButtonEntity):
 
 
 class YandexScenario(CoordinatorEntity, ButtonEntity):
-    def __init__(self, coordinator, scenario):
+    def __init__(
+        self, coordinator: YandexCoordinator, scenario: dict[str, Any]
+    ) -> None:
         super().__init__(coordinator)
 
         self.scenario_id = scenario["id"]
@@ -106,7 +125,7 @@ class YandexScenario(CoordinatorEntity, ButtonEntity):
         self._attr_icon = "mdi:play"
 
     @property
-    def available(self):
+    def available(self) -> bool:
         if not super().available:
             return False
 
@@ -115,7 +134,7 @@ class YandexScenario(CoordinatorEntity, ButtonEntity):
             for scenario in self.coordinator.data.get("scenarios", [])
         )
 
-    async def async_press(self):
+    async def async_press(self) -> None:
         try:
             await self.coordinator.cloud.run_scenario(self.scenario_id)
         except InvalidAuth as exc:

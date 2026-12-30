@@ -1,10 +1,17 @@
 """Binary properties of Yandex Smart Home devices."""
 
+from typing import Any
+
 from homeassistant.components.binary_sensor import (
     BinarySensorDeviceClass,
     BinarySensorEntity,
 )
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
+from .hass.account import AccountData
+from .hass.coordinator import YandexCoordinator
 from .hass.entity import EVENT, YandexIoTPropertyEntity, get_property_instance
 from .station.entity import StationDiagnosticEntity, is_station
 
@@ -21,7 +28,11 @@ SENSOR_TYPES = {
 }
 
 
-async def async_setup_entry(hass, entry, async_add_entities):
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: ConfigEntry[AccountData],
+    async_add_entities: AddEntitiesCallback,
+) -> None:
     account = entry.runtime_data
     entities = []
 
@@ -49,12 +60,18 @@ async def async_setup_entry(hass, entry, async_add_entities):
 
 
 class YandexBinarySensor(YandexIoTPropertyEntity, BinarySensorEntity):
-    def __init__(self, coordinator, device, instance, description):
+    def __init__(
+        self,
+        coordinator: YandexCoordinator,
+        device: dict[str, Any],
+        instance: str,
+        description: tuple[BinarySensorDeviceClass, tuple[str, ...], tuple[str, ...]],
+    ) -> None:
         super().__init__(coordinator, device, EVENT, instance)
         self._attr_device_class, self.on_values, self.off_values = description
 
     @property
-    def is_on(self):
+    def is_on(self) -> bool | None:
         value = self.property_value
 
         if value in self.on_values:
@@ -70,5 +87,5 @@ class YandexLocalConnection(StationDiagnosticEntity, BinarySensorEntity):
     _attr_device_class = BinarySensorDeviceClass.CONNECTIVITY
 
     @property
-    def is_on(self):
+    def is_on(self) -> bool:
         return self.station_state[0]

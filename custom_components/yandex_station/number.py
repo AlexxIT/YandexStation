@@ -1,9 +1,15 @@
 """Additional numeric controls for Yandex Smart Home devices."""
 
 from math import isfinite
+from typing import Any
 
 from homeassistant.components.number import NumberEntity
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
+from .hass.account import AccountData
+from .hass.coordinator import YandexCoordinator
 from .hass.entity import (
     KETTLE,
     ON_OFF,
@@ -25,7 +31,7 @@ UNITS = {
 }
 
 
-def get_native_ranges(device):
+def get_native_ranges(device: dict[str, Any]) -> set[str]:
     native = set()
     device_type = device.get("type") or ""
     quasar = device.get("quasar_info") or {}
@@ -61,7 +67,7 @@ def get_native_ranges(device):
     return native
 
 
-def get_range_limits(parameters):
+def get_range_limits(parameters: dict[str, Any]) -> tuple[float, float, float] | None:
     limits = parameters.get("range") or {}
     minimum = limits.get("min")
     maximum = limits.get("max")
@@ -87,7 +93,11 @@ def get_range_limits(parameters):
     return minimum, maximum, precision
 
 
-async def async_setup_entry(hass, entry, async_add_entities):
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: ConfigEntry[AccountData],
+    async_add_entities: AddEntitiesCallback,
+) -> None:
     account = entry.runtime_data
     entities = []
 
@@ -118,7 +128,14 @@ async def async_setup_entry(hass, entry, async_add_entities):
 
 
 class YandexNumber(YandexIoTEntity, NumberEntity):
-    def __init__(self, coordinator, device, instance, parameters, limits):
+    def __init__(
+        self,
+        coordinator: YandexCoordinator,
+        device: dict[str, Any],
+        instance: str,
+        parameters: dict[str, Any],
+        limits: tuple[float, float, float],
+    ) -> None:
         super().__init__(coordinator, device, f"range_{instance}")
 
         self.instance = instance
@@ -137,7 +154,7 @@ class YandexNumber(YandexIoTEntity, NumberEntity):
         ) = limits
 
     @property
-    def native_value(self):
+    def native_value(self) -> float | None:
         value = self.get_value(RANGE, self.instance)
 
         if type(value) in (int, float) and isfinite(value):
@@ -145,7 +162,7 @@ class YandexNumber(YandexIoTEntity, NumberEntity):
 
         return None
 
-    async def async_set_native_value(self, value):
+    async def async_set_native_value(self, value: float) -> None:
         minimum = self.native_min_value
         maximum = self.native_max_value
         precision = self.native_step

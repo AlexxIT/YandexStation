@@ -1,13 +1,19 @@
 """Numeric properties of Yandex Smart Home devices."""
 
 from math import isfinite
+from typing import Any
 
 from homeassistant.components.sensor import (
     SensorDeviceClass,
     SensorEntity,
     SensorStateClass,
 )
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
+from .hass.account import AccountData
+from .hass.coordinator import YandexCoordinator
 from .hass.entity import FLOAT, YandexIoTPropertyEntity, get_property_instance
 from .station.entity import StationDiagnosticEntity, is_station
 
@@ -42,7 +48,11 @@ SENSOR_TYPES = {
 }
 
 
-async def async_setup_entry(hass, entry, async_add_entities):
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: ConfigEntry[AccountData],
+    async_add_entities: AddEntitiesCallback,
+) -> None:
     account = entry.runtime_data
     entities = []
 
@@ -69,7 +79,13 @@ async def async_setup_entry(hass, entry, async_add_entities):
 
 
 class YandexSensor(YandexIoTPropertyEntity, SensorEntity):
-    def __init__(self, coordinator, device, instance, description):
+    def __init__(
+        self,
+        coordinator: YandexCoordinator,
+        device: dict[str, Any],
+        instance: str,
+        description: tuple[SensorDeviceClass | None, str | None],
+    ) -> None:
         super().__init__(coordinator, device, FLOAT, instance)
 
         self._attr_device_class, self._attr_native_unit_of_measurement = description
@@ -80,7 +96,7 @@ class YandexSensor(YandexIoTPropertyEntity, SensorEntity):
         )
 
     @property
-    def native_value(self):
+    def native_value(self) -> float | None:
         value = self.property_value
 
         if type(value) in (int, float) and isfinite(value):
@@ -93,9 +109,9 @@ class YandexAliceState(StationDiagnosticEntity, SensorEntity):
     _attr_icon = "mdi:account-voice"
 
     @property
-    def available(self):
+    def available(self) -> bool:
         return self.station_state[0]
 
     @property
-    def native_value(self):
+    def native_value(self) -> str | None:
         return self.station_state[1]

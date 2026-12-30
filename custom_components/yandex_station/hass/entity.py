@@ -1,6 +1,7 @@
 """Common entities for cloud devices."""
 
 from math import isfinite
+from typing import Any
 
 from aiohttp import ClientError
 from homeassistant.exceptions import HomeAssistantError
@@ -8,8 +9,9 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from ..api.session import InvalidAuth
 from .const import DOMAIN
+from .coordinator import YandexCoordinator
+from ..api.session import InvalidAuth
 
 ON_OFF = "devices.capabilities.on_off"
 RANGE = "devices.capabilities.range"
@@ -35,7 +37,9 @@ FAN_DEVICE_TYPES = {
 }
 
 
-def get_capability(device, capability_type, instance=None):
+def get_capability(
+    device: dict[str, Any], capability_type: str, instance: str | None = None
+) -> dict[str, Any] | None:
     for capability in device.get("capabilities", []):
         if capability.get("type") != capability_type:
             continue
@@ -51,7 +55,7 @@ def get_capability(device, capability_type, instance=None):
     return None
 
 
-def is_media_device(device):
+def is_media_device(device: dict[str, Any]) -> bool:
     quasar = device.get("quasar_info") or {}
 
     if quasar.get("platform") in ("saturn", "mike", "cherry"):
@@ -70,7 +74,7 @@ def is_media_device(device):
     )
 
 
-def is_stateless_switch(device):
+def is_stateless_switch(device: dict[str, Any]) -> bool:
     capability = get_capability(device, ON_OFF) or {}
     parameters = capability.get("parameters") or {}
 
@@ -81,14 +85,16 @@ def is_stateless_switch(device):
     )
 
 
-def get_modes(device, instance):
+def get_modes(device: dict[str, Any], instance: str) -> list[str]:
     capability = get_capability(device, MODE, instance) or {}
     parameters = capability.get("parameters") or {}
 
     return list(dict.fromkeys(mode["value"] for mode in parameters.get("modes") or []))
 
 
-def get_kettle_temperature(device):
+def get_kettle_temperature(
+    device: dict[str, Any],
+) -> tuple[float, float, float, float] | None:
     capability = get_capability(device, RANGE, "temperature") or {}
     parameters = capability.get("parameters") or {}
     limits = parameters.get("range") or {}
@@ -112,21 +118,25 @@ def get_kettle_temperature(device):
     return None
 
 
-def get_speed_instance(device):
+def get_speed_instance(device: dict[str, Any]) -> str:
     return "fan_speed" if get_modes(device, "fan_speed") else "work_speed"
 
 
-def make_action(capability_type, instance, value):
+def make_action(
+    capability_type: str, instance: str | None, value: Any
+) -> dict[str, Any]:
     return {"type": capability_type, "state": {"instance": instance, "value": value}}
 
 
-def get_property_instance(prop):
+def get_property_instance(prop: dict[str, Any]) -> str | None:
     return (prop.get("parameters") or {}).get("instance") or (
         prop.get("state") or {}
     ).get("instance")
 
 
-def get_property(device, property_type, instance):
+def get_property(
+    device: dict[str, Any], property_type: str, instance: str
+) -> dict[str, Any] | None:
     for prop in device.get("properties", []):
         if (
             prop.get("type") == property_type
@@ -137,7 +147,7 @@ def get_property(device, property_type, instance):
     return None
 
 
-def get_device_metadata(device):
+def get_device_metadata(device: dict[str, Any]) -> dict[str, str]:
     info = (device.get("parameters") or {}).get("device_info") or {}
 
     return {
@@ -150,7 +160,9 @@ def get_device_metadata(device):
 class YandexIoTEntity(CoordinatorEntity):
     _attr_has_entity_name = True
 
-    def __init__(self, coordinator, device, suffix):
+    def __init__(
+        self, coordinator: YandexCoordinator, device: dict[str, Any], suffix: str
+    ) -> None:
         super().__init__(coordinator)
         self.device_id = device["id"]
 
@@ -165,7 +177,7 @@ class YandexIoTEntity(CoordinatorEntity):
             **get_device_metadata(device),
         )
 
-    async def async_added_to_hass(self):
+    async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
 
         self.async_on_remove(
@@ -177,14 +189,14 @@ class YandexIoTEntity(CoordinatorEntity):
         )
 
     @property
-    def device(self):
+    def device(self) -> dict[str, Any]:
         return self.coordinator.devices.get(self.device_id, {})
 
     @property
-    def available(self):
+    def available(self) -> bool:
         return super().available and self.coordinator.device_available(self.device_id)
 
-    def get_value(self, capability_type, instance=None):
+    def get_value(self, capability_type: str, instance: str | None = None) -> Any:
         capability = get_capability(self.device, capability_type, instance) or {}
         state = capability.get("state") or {}
 
@@ -193,7 +205,7 @@ class YandexIoTEntity(CoordinatorEntity):
 
         return None
 
-    async def async_send(self, capabilities):
+    async def async_send(self, capabilities: list[dict[str, Any]]) -> None:
         if self.device_id not in self.coordinator.devices:
             raise HomeAssistantError("Device no longer exists in the Yandex account")
 
@@ -225,7 +237,13 @@ class YandexIoTEntity(CoordinatorEntity):
 
 
 class YandexIoTPropertyEntity(YandexIoTEntity):
-    def __init__(self, coordinator, device, property_type, instance):
+    def __init__(
+        self,
+        coordinator: YandexCoordinator,
+        device: dict[str, Any],
+        property_type: str,
+        instance: str,
+    ) -> None:
         super().__init__(
             coordinator, device, f"{property_type.rsplit('.', 1)[-1]}_{instance}"
         )
@@ -234,6 +252,6 @@ class YandexIoTPropertyEntity(YandexIoTEntity):
         self._attr_translation_key = instance.replace(".", "_")
 
     @property
-    def property_value(self):
+    def property_value(self) -> Any:
         prop = get_property(self.device, self.property_type, self.instance) or {}
         return (prop.get("state") or {}).get("value")

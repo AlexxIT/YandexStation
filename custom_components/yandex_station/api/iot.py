@@ -1,13 +1,15 @@
 """Yandex Smart Home cloud API."""
 
+from typing import Any
+
 from .session import YandexSession
 
 
 class YandexIoT:
-    def __init__(self, session: YandexSession):
+    def __init__(self, session: YandexSession) -> None:
         self.session = session
 
-    async def request(self, method, path, **kwargs):
+    async def request(self, method: str, path: str, **kwargs: Any) -> dict[str, Any]:
         token = await self.session.get_iot_token()
 
         result = await self.session.request(
@@ -24,13 +26,15 @@ class YandexIoT:
 
         return result
 
-    async def get_user_info(self):
+    async def get_user_info(self) -> dict[str, Any]:
         return await self.request("GET", "user/info")
 
-    async def get_device(self, device_id):
+    async def get_device(self, device_id: str) -> dict[str, Any]:
         return await self.request("GET", f"devices/{device_id}")
 
-    async def device_action(self, device_id, capabilities):
+    async def device_action(
+        self, device_id: str, capabilities: list[dict[str, Any]]
+    ) -> dict[str, Any]:
         result = await self.request(
             "POST",
             "devices/actions",
@@ -53,5 +57,5 @@ class YandexIoT:
 
         return result
 
-    async def run_scenario(self, scenario_id):
+    async def run_scenario(self, scenario_id: str) -> dict[str, Any]:
         return await self.request("POST", f"scenarios/{scenario_id}/actions")

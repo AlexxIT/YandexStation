@@ -3,24 +3,27 @@
 import asyncio
 from datetime import datetime, timezone
 from math import isfinite
+from typing import Any
 
 from aiohttp import ClientError
 from homeassistant.components import media_source
 from homeassistant.components.media_player import (
+    BrowseMedia,
     MediaPlayerDeviceClass,
     MediaPlayerEntityFeature,
     MediaPlayerState,
     MediaType,
+    RepeatMode,
 )
 from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
 from .entity import station_device_info
-from .play_media import play_media
 from ..api.glagol import YandexGlagol
 from ..api.quasar_data import QUASAR, SERVER_ACTION
-from ..api.session import InvalidAuth
+from ..api.session import InvalidAuth, YandexSession
+from ..hass.coordinator import YandexCoordinator
 from ..hass.entity import get_capability, make_action
 from ..hass.media_player import YandexMediaPlayer
 from ..media import commands
@@ -47,7 +50,12 @@ LOCAL_FEATURES = (
 class YandexStation(YandexMediaPlayer):
     _attr_device_class = MediaPlayerDeviceClass.SPEAKER
 
-    def __init__(self, coordinator, device, session):
+    def __init__(
+        self,
+        coordinator: YandexCoordinator,
+        device: dict[str, Any],
+        session: YandexSession,
+    ) -> None:
         super().__init__(coordinator, device)
 
         quasar = device["quasar_info"]
@@ -70,23 +78,23 @@ class YandexStation(YandexMediaPlayer):
         self._attr_device_info = station_device_info(coordinator, device)
 
     @property
-    def cloud_voice(self):
+    def cloud_voice(self) -> bool:
         return get_capability(self.device, SERVER_ACTION, "text_action") is not None
 
     @property
-    def cloud_tts(self):
+    def cloud_tts(self) -> bool:
         return get_capability(self.device, SERVER_ACTION, "phrase_action") is not None
 
     @property
-    def quasar_volume(self):
+    def quasar_volume(self) -> dict[str, Any] | None:
         return get_capability(self.device, QUASAR, "volume")
 
     @property
-    def quasar_volume_max(self):
+    def quasar_volume_max(self) -> int:
         return 100 if self.platform in TV_PLATFORMS else 10
 
     @property
-    def cloud_features(self):
+    def cloud_features(self) -> MediaPlayerEntityFeature:
         features = super().cloud_features
 
         if self.cloud_voice:
@@ -113,7 +121,7 @@ class YandexStation(YandexMediaPlayer):
         return features
 
     @property
-    def cloud_audio(self):
+    def cloud_audio(self) -> dict[str, Any]:
         if not self.coordinator.quasar:
             return {}
 
@@ -126,7 +134,7 @@ class YandexStation(YandexMediaPlayer):
         return item.get("state") or {}
 
     @property
-    def media_title(self):
+    def media_title(self) -> str | None:
         return (
             self._attr_media_title
             if self.local
@@ -134,7 +142,7 @@ class YandexStation(YandexMediaPlayer):
         )
 
     @property
-    def media_artist(self):
+    def media_artist(self) -> str | None:
         return (
             self._attr_media_artist
             if self.local
@@ -142,11 +150,11 @@ class YandexStation(YandexMediaPlayer):
         )
 
     @property
-    def available(self):
+    def available(self) -> bool:
         return self.local or super().available
 
     @property
-    def supported_features(self):
+    def supported_features(self) -> MediaPlayerEntityFeature:
         if self.local:
             return self.local_features | (
                 self.cloud_features
@@ -157,7 +165,7 @@ class YandexStation(YandexMediaPlayer):
         return self.cloud_features
 
     @property
-    def state(self):
+    def state(self) -> MediaPlayerState | None:
         if self.local:
             return self._attr_state
 
@@ -177,7 +185,7 @@ class YandexStation(YandexMediaPlayer):
         return super().state
 
     @property
-    def volume_level(self):
+    def volume_level(self) -> float | None:
         if self.local:
             return self._attr_volume_level
 
@@ -193,13 +201,13 @@ class YandexStation(YandexMediaPlayer):
         return super().volume_level
 
     @property
-    def is_volume_muted(self):
+    def is_volume_muted(self) -> bool | None:
         if self.local and self._attr_volume_level is not None:
             return self._attr_volume_level == 0
 
         return super().is_volume_muted
 
-    async def async_added_to_hass(self):
+    async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
 
         self.async_on_remove(
@@ -214,7 +222,7 @@ class YandexStation(YandexMediaPlayer):
             self.start_connection()
 
     @callback
-    def on_cloud_push(self, data):
+    def on_cloud_push(self, data: dict[str, Any]) -> None:
         for item in data.get("capabilities", []):
             if item.get("type") != SERVER_ACTION:
                 continue
@@ -227,12 +235,12 @@ class YandexStation(YandexMediaPlayer):
                     {**state, "entity_id": self.entity_id, "name": self.name},
                 )
 
-    def start_connection(self):
+    def start_connection(self) -> None:
         previous = self.task
         if previous:
             previous.cancel()
 
-        async def connect():
+        async def connect() -> None:
             if previous:
                 await asyncio.gather(previous, return_exceptions=True)
             await self.glagol.run(self.host, self.port)
@@ -241,7 +249,7 @@ class YandexStation(YandexMediaPlayer):
             connect(), f"Glagol {self.unique_id}"
         )
 
-    def update_address(self, host, port):
+    def update_address(self, host: str, port: int) -> None:
         if (host, port) == (self.host, self.port):
             return
 
@@ -250,7 +258,7 @@ class YandexStation(YandexMediaPlayer):
         if self.hass is not None:
             self.start_connection()
 
-    async def async_will_remove_from_hass(self):
+    async def async_will_remove_from_hass(self) -> None:
         if self.task:
             self.task.cancel()
             await asyncio.gather(self.task, return_exceptions=True)
@@ -259,11 +267,11 @@ class YandexStation(YandexMediaPlayer):
         await super().async_will_remove_from_hass()
 
     @property
-    def extra_state_attributes(self):
+    def extra_state_attributes(self) -> dict[str, str] | None:
         _, alice_state = self.coordinator.get_station_state(self.device_id)
         return {"alice_state": alice_state} if alice_state is not None else None
 
-    def update_state(self, state):
+    def update_state(self, state: dict[str, Any] | None) -> None:
         self.local = state is not None
         self.coordinator.set_station_state(self.device_id, state)
 
@@ -391,7 +399,7 @@ class YandexStation(YandexMediaPlayer):
 
         self.async_write_ha_state()
 
-    async def send(self, command, **kwargs):
+    async def send(self, command: str, **kwargs: Any) -> None:
         if not self.local:
             raise HomeAssistantError("Local station connection is unavailable")
 
@@ -411,7 +419,7 @@ class YandexStation(YandexMediaPlayer):
         ) as exc:
             raise HomeAssistantError("Station command failed") from exc
 
-    async def send_cloud(self, text, is_tts=False):
+    async def send_cloud(self, text: str, is_tts: bool = False) -> None:
         if not self.cloud_available or not (
             self.cloud_tts if is_tts else self.cloud_voice
         ):
@@ -432,7 +440,7 @@ class YandexStation(YandexMediaPlayer):
 
         await self.coordinator.async_refresh_device(self.device_id)
 
-    async def async_media_play(self):
+    async def async_media_play(self) -> None:
         if self.local:
             await self.send("play")
         elif self.cloud_voice:
@@ -440,7 +448,7 @@ class YandexStation(YandexMediaPlayer):
         else:
             await super().async_media_play()
 
-    async def async_media_pause(self):
+    async def async_media_pause(self) -> None:
         if self.local:
             await self.send("stop")
         elif self.cloud_voice:
@@ -448,33 +456,33 @@ class YandexStation(YandexMediaPlayer):
         else:
             await super().async_media_pause()
 
-    async def async_media_stop(self):
+    async def async_media_stop(self) -> None:
         await self.async_media_pause()
 
-    async def async_media_next_track(self):
+    async def async_media_next_track(self) -> None:
         if self.local and self.local_features & MediaPlayerEntityFeature.NEXT_TRACK:
             await self.send("next")
         else:
             await self.send_cloud("следующий трек")
 
-    async def async_media_previous_track(self):
+    async def async_media_previous_track(self) -> None:
         if self.local and self.local_features & MediaPlayerEntityFeature.PREVIOUS_TRACK:
             await self.send("prev")
         else:
             await self.send_cloud("прошлый трек")
 
-    async def async_media_seek(self, position):
+    async def async_media_seek(self, position: float) -> None:
         await self.send("rewind", position=position)
 
-    async def async_set_repeat(self, repeat):
+    async def async_set_repeat(self, repeat: RepeatMode) -> None:
         await self.send(
             "repeat", mode={"all": "All", "one": "One", "off": "None"}[repeat]
         )
 
-    async def async_set_shuffle(self, shuffle):
+    async def async_set_shuffle(self, shuffle: bool) -> None:
         await self.send("shuffle", enable=shuffle)
 
-    async def async_set_volume_level(self, volume):
+    async def async_set_volume_level(self, volume: float) -> None:
         if self.local:
             await self.send("setVolume", volume=round(volume, 1))
         elif self.cloud_voice and self.quasar_volume is not None:
@@ -483,14 +491,14 @@ class YandexStation(YandexMediaPlayer):
         else:
             await super().async_set_volume_level(volume)
 
-    async def async_mute_volume(self, mute):
+    async def async_mute_volume(self, mute: bool) -> None:
         if self.local and self._attr_volume_level is not None:
             if mute != self.is_volume_muted:
                 await self.async_set_volume_level(0 if mute else self.last_volume)
         else:
             await super().async_mute_volume(mute)
 
-    async def async_change_volume(self, direction):
+    async def async_change_volume(self, direction: int) -> None:
         if self.local and self.volume_level is not None:
             volume = max(0, min(1, self.volume_level + direction * 0.1))
             await self.async_set_volume_level(volume)
@@ -503,10 +511,10 @@ class YandexStation(YandexMediaPlayer):
         else:
             await super().async_change_volume(direction)
 
-    async def update_form(self, name, **slots):
+    async def update_form(self, name: str, **slots: str) -> None:
         await self.send(**commands.update_form(name, **slots))
 
-    async def async_speak(self, form, volume, **slots):
+    async def async_speak(self, form: str, volume: float | None, **slots: str) -> None:
         if volume is None:
             await self.update_form(form, **slots)
             return
@@ -545,10 +553,16 @@ class YandexStation(YandexMediaPlayer):
                 if self.local:
                     await self.async_set_volume_level(previous)
 
-    async def async_play_media(self, media_type, media_id, **kwargs):
+    async def async_play_media(
+        self, media_type: str, media_id: str | int, **kwargs: Any
+    ) -> None:
+        from .play_media import play_media
+
         await play_media(self, media_type, media_id, **kwargs)
 
-    async def async_browse_media(self, media_content_type=None, media_content_id=None):
+    async def async_browse_media(
+        self, media_content_type: str | None = None, media_content_id: str | None = None
+    ) -> BrowseMedia:
         return await media_source.async_browse_media(
             self.hass,
             media_content_id,

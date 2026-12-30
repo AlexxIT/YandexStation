@@ -1,11 +1,21 @@
 """Yandex Smart Home locks."""
 
-from homeassistant.components.lock import LockEntity
+from typing import Any
 
+from homeassistant.components.lock import LockEntity
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity_platform import AddEntitiesCallback
+
+from .hass.account import AccountData
 from .hass.entity import LOCK, YandexIoTEntity, get_capability, make_action
 
 
-async def async_setup_entry(hass, entry, async_add_entities):
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: ConfigEntry[AccountData],
+    async_add_entities: AddEntitiesCallback,
+) -> None:
     account = entry.runtime_data
 
     async_add_entities(
@@ -19,7 +29,7 @@ class YandexLock(YandexIoTEntity, LockEntity):
     _attr_name = None
 
     @property
-    def is_locked(self):
+    def is_locked(self) -> bool | None:
         value = self.get_value(LOCK)
 
         if value in ("closed", "open"):
@@ -27,8 +37,8 @@ class YandexLock(YandexIoTEntity, LockEntity):
 
         return None
 
-    async def async_lock(self, **kwargs):
+    async def async_lock(self, **kwargs: Any) -> None:
         await self.async_send([make_action(LOCK, "lock", "closed")])
 
-    async def async_unlock(self, **kwargs):
+    async def async_unlock(self, **kwargs: Any) -> None:
         await self.async_send([make_action(LOCK, "lock", "open")])

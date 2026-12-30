@@ -1,7 +1,14 @@
 """Yandex Smart Home switches, sockets and additional toggles."""
 
-from homeassistant.components.switch import SwitchDeviceClass, SwitchEntity
+from typing import Any
 
+from homeassistant.components.switch import SwitchDeviceClass, SwitchEntity
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity_platform import AddEntitiesCallback
+
+from .hass.account import AccountData
+from .hass.coordinator import YandexCoordinator
 from .hass.entity import (
     FAN_DEVICE_TYPES,
     ON_OFF,
@@ -30,7 +37,7 @@ TOGGLE_INSTANCES = {
 }
 
 
-def get_native_toggles(device):
+def get_native_toggles(device: dict[str, Any]) -> set[str]:
     device_type = device.get("type")
     if is_media_device(device):
         return {"pause", "mute"}
@@ -51,7 +58,11 @@ def get_native_toggles(device):
     return set()
 
 
-async def async_setup_entry(hass, entry, async_add_entities):
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: ConfigEntry[AccountData],
+    async_add_entities: AddEntitiesCallback,
+) -> None:
     account = entry.runtime_data
     entities = []
 
@@ -85,41 +96,48 @@ async def async_setup_entry(hass, entry, async_add_entities):
 class YandexSwitch(YandexIoTEntity, SwitchEntity):
     _attr_name = None
 
-    def __init__(self, coordinator, device, device_class):
+    def __init__(
+        self,
+        coordinator: YandexCoordinator,
+        device: dict[str, Any],
+        device_class: SwitchDeviceClass,
+    ) -> None:
         super().__init__(coordinator, device, "on")
         self._attr_device_class = device_class
 
     @property
-    def is_on(self):
+    def is_on(self) -> bool | None:
         value = self.get_value(ON_OFF, "on")
 
         return value if isinstance(value, bool) else None
 
-    async def async_turn_on(self, **kwargs):
+    async def async_turn_on(self, **kwargs: Any) -> None:
         await self.async_set_on(True)
 
-    async def async_turn_off(self, **kwargs):
+    async def async_turn_off(self, **kwargs: Any) -> None:
         await self.async_set_on(False)
 
-    async def async_set_on(self, value):
+    async def async_set_on(self, value: bool) -> None:
         await self.async_send([make_action(ON_OFF, "on", value)])
 
 
 class YandexToggle(YandexIoTEntity, SwitchEntity):
-    def __init__(self, coordinator, device, instance):
+    def __init__(
+        self, coordinator: YandexCoordinator, device: dict[str, Any], instance: str
+    ) -> None:
         super().__init__(coordinator, device, f"toggle_{instance}")
 
         self.instance = instance
         self._attr_translation_key = instance
 
     @property
-    def is_on(self):
+    def is_on(self) -> bool | None:
         value = self.get_value(TOGGLE, self.instance)
 
         return value if isinstance(value, bool) else None
 
-    async def async_turn_on(self, **kwargs):
+    async def async_turn_on(self, **kwargs: Any) -> None:
         await self.async_send([make_action(TOGGLE, self.instance, True)])
 
-    async def async_turn_off(self, **kwargs):
+    async def async_turn_off(self, **kwargs: Any) -> None:
         await self.async_send([make_action(TOGGLE, self.instance, False)])

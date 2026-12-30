@@ -1,14 +1,20 @@
 """Yandex Smart Home kettles."""
 
 from math import isfinite
+from typing import Any
 
 from homeassistant.components.water_heater import (
     WaterHeaterEntity,
     WaterHeaterEntityFeature,
 )
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import MAJOR_VERSION, MINOR_VERSION, UnitOfTemperature
+from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
+from .hass.account import AccountData
+from .hass.coordinator import YandexCoordinator
 from .hass.entity import (
     FLOAT,
     KETTLE,
@@ -25,7 +31,11 @@ from .hass.entity import (
 )
 
 
-async def async_setup_entry(hass, entry, async_add_entities):
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: ConfigEntry[AccountData],
+    async_add_entities: AddEntitiesCallback,
+) -> None:
     account = entry.runtime_data
 
     async_add_entities(
@@ -47,7 +57,7 @@ class YandexKettle(YandexIoTEntity, WaterHeaterEntity):
     if (MAJOR_VERSION, MINOR_VERSION) < (2026, 11):
         _attr_temperature_unit = UnitOfTemperature.CELSIUS
 
-    def __init__(self, coordinator, device):
+    def __init__(self, coordinator: YandexCoordinator, device: dict[str, Any]) -> None:
         super().__init__(coordinator, device, "water_heater")
 
         self.power = get_capability(device, ON_OFF) is not None
@@ -74,7 +84,7 @@ class YandexKettle(YandexIoTEntity, WaterHeaterEntity):
             self._attr_supported_features |= WaterHeaterEntityFeature.TARGET_TEMPERATURE
 
     @property
-    def current_operation(self):
+    def current_operation(self) -> str | None:
         power = self.get_value(ON_OFF, "on")
         mode = self.get_value(MODE, "tea_mode")
 
@@ -90,7 +100,7 @@ class YandexKettle(YandexIoTEntity, WaterHeaterEntity):
         return None
 
     @property
-    def native_current_temperature(self):
+    def native_current_temperature(self) -> float | None:
         prop = get_property(self.device, FLOAT, "temperature") or {}
         parameters = prop.get("parameters") or {}
         value = (prop.get("state") or {}).get("value")
@@ -105,7 +115,7 @@ class YandexKettle(YandexIoTEntity, WaterHeaterEntity):
         return None
 
     @property
-    def native_target_temperature(self):
+    def native_target_temperature(self) -> float | None:
         value = self.get_value(RANGE, "temperature")
 
         if (
@@ -121,7 +131,7 @@ class YandexKettle(YandexIoTEntity, WaterHeaterEntity):
         current_temperature = native_current_temperature
         target_temperature = native_target_temperature
 
-    async def async_set_operation_mode(self, operation_mode):
+    async def async_set_operation_mode(self, operation_mode: str) -> None:
         if self.power and operation_mode in ("on", "off"):
             await self.async_send([make_action(ON_OFF, "on", operation_mode == "on")])
         elif operation_mode in self.tea_modes:
@@ -129,13 +139,15 @@ class YandexKettle(YandexIoTEntity, WaterHeaterEntity):
         else:
             raise HomeAssistantError("Unsupported kettle mode")
 
-    async def async_turn_on(self, **kwargs):
+    async def async_turn_on(self, **kwargs: Any) -> None:
         await self.async_set_operation_mode("on")
 
-    async def async_turn_off(self, **kwargs):
+    async def async_turn_off(self, **kwargs: Any) -> None:
         await self.async_set_operation_mode("off")
 
-    async def async_set_temperature(self, temperature=None, **kwargs):
+    async def async_set_temperature(
+        self, temperature: float | None = None, **kwargs: Any
+    ) -> None:
         if self.temperature_range is None or temperature is None:
             raise HomeAssistantError("Target temperature is unavailable")
 

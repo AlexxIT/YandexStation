@@ -1,12 +1,19 @@
 """Yandex Smart Home curtains, windows and gates."""
 
+from typing import Any
+
 from homeassistant.components.cover import (
     ATTR_POSITION,
     CoverDeviceClass,
     CoverEntity,
     CoverEntityFeature,
 )
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
+from .hass.account import AccountData
+from .hass.coordinator import YandexCoordinator
 from .hass.openable import YandexOpenable
 
 DEVICE_TYPES = {
@@ -15,7 +22,11 @@ DEVICE_TYPES = {
 }
 
 
-async def async_setup_entry(hass, entry, async_add_entities):
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: ConfigEntry[AccountData],
+    async_add_entities: AddEntitiesCallback,
+) -> None:
     account = entry.runtime_data
     entities = []
 
@@ -34,7 +45,12 @@ async def async_setup_entry(hass, entry, async_add_entities):
 
 
 class YandexCover(YandexOpenable, CoverEntity):
-    def __init__(self, coordinator, device, device_class):
+    def __init__(
+        self,
+        coordinator: YandexCoordinator,
+        device: dict[str, Any],
+        device_class: CoverDeviceClass,
+    ) -> None:
         super().__init__(coordinator, device, "cover")
         self._attr_device_class = device_class
         self._attr_supported_features = (
@@ -48,17 +64,17 @@ class YandexCover(YandexOpenable, CoverEntity):
             self._attr_supported_features |= CoverEntityFeature.STOP
 
     @property
-    def current_cover_position(self):
+    def current_cover_position(self) -> int | None:
         return self.current_position
 
-    async def async_open_cover(self, **kwargs):
+    async def async_open_cover(self, **kwargs: Any) -> None:
         await self.async_open()
 
-    async def async_close_cover(self, **kwargs):
+    async def async_close_cover(self, **kwargs: Any) -> None:
         await self.async_close()
 
-    async def async_set_cover_position(self, **kwargs):
+    async def async_set_cover_position(self, **kwargs: Any) -> None:
         await self.async_set_position(kwargs[ATTR_POSITION])
 
-    async def async_stop_cover(self, **kwargs):
+    async def async_stop_cover(self, **kwargs: Any) -> None:
         await self.async_stop()

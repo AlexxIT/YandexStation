@@ -1,12 +1,19 @@
 """Yandex Smart Home humidifiers."""
 
+from typing import Any
+
 from homeassistant.components.humidifier import (
     HumidifierDeviceClass,
     HumidifierEntity,
     HumidifierEntityFeature,
 )
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
+from .hass.account import AccountData
+from .hass.coordinator import YandexCoordinator
 from .hass.entity import (
     FLOAT,
     MODE,
@@ -21,7 +28,11 @@ from .hass.entity import (
 )
 
 
-async def async_setup_entry(hass, entry, async_add_entities):
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: ConfigEntry[AccountData],
+    async_add_entities: AddEntitiesCallback,
+) -> None:
     account = entry.runtime_data
     entities = []
 
@@ -41,7 +52,7 @@ class YandexHumidifier(YandexIoTEntity, HumidifierEntity):
     _attr_name = None
     _attr_device_class = HumidifierDeviceClass.HUMIDIFIER
 
-    def __init__(self, coordinator, device):
+    def __init__(self, coordinator: YandexCoordinator, device: dict[str, Any]) -> None:
         super().__init__(coordinator, device, "humidifier")
 
         self._attr_supported_features = HumidifierEntityFeature(0)
@@ -66,32 +77,32 @@ class YandexHumidifier(YandexIoTEntity, HumidifierEntity):
             self._attr_target_humidity_step = limits.get("precision") or 1
 
     @property
-    def is_on(self):
+    def is_on(self) -> bool | None:
         value = self.get_value(ON_OFF, "on")
 
         return value if isinstance(value, bool) else None
 
     @property
-    def current_humidity(self):
+    def current_humidity(self) -> float | None:
         prop = get_property(self.device, FLOAT, "humidity") or {}
 
         return (prop.get("state") or {}).get("value")
 
     @property
-    def target_humidity(self):
+    def target_humidity(self) -> float | None:
         return self.get_value(RANGE, "humidity")
 
     @property
-    def mode(self):
+    def mode(self) -> str | None:
         return self.get_value(MODE, self.mode_instance)
 
-    async def async_turn_on(self, **kwargs):
+    async def async_turn_on(self, **kwargs: Any) -> None:
         await self.async_send([make_action(ON_OFF, "on", True)])
 
-    async def async_turn_off(self, **kwargs):
+    async def async_turn_off(self, **kwargs: Any) -> None:
         await self.async_send([make_action(ON_OFF, "on", False)])
 
-    async def async_set_humidity(self, humidity):
+    async def async_set_humidity(self, humidity: float) -> None:
         if not self.humidity_control:
             raise HomeAssistantError("Target humidity control is not supported")
 
@@ -104,5 +115,5 @@ class YandexHumidifier(YandexIoTEntity, HumidifierEntity):
 
         await self.async_send([make_action(RANGE, "humidity", value)])
 
-    async def async_set_mode(self, mode):
+    async def async_set_mode(self, mode: str) -> None:
         await self.async_send([make_action(MODE, self.mode_instance, mode)])

@@ -1,13 +1,25 @@
 """Set up Yandex Smart Home media players."""
 
+from typing import Any
+
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity_platform import AddEntitiesCallback
+
+from .hass.account import AccountData
 from .hass.const import DOMAIN
 from .hass.entity import is_media_device
 from .hass.media_player import YandexMediaPlayer
+from .station import play_media  # noqa: F401 - preload before async playback
 from .station.entity import is_station
 from .station.speaker import YandexStation
 
 
-async def async_setup_entry(hass, entry, async_add_entities):
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: ConfigEntry[AccountData],
+    async_add_entities: AddEntitiesCallback,
+) -> None:
     account = entry.runtime_data
     coordinator = account.coordinator
     entities = []
@@ -30,7 +42,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
 
     async_add_entities(entities)
 
-    def discovered(info):
+    def discovered(info: dict[str, Any]) -> None:
         if station := stations.get(info["device_id"]):
             station.update_address(info["host"], info["port"])
 

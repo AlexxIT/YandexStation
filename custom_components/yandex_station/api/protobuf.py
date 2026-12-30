@@ -1,14 +1,14 @@
 """Encode length-delimited Protobuf fields for station directives."""
 
 
-def append_varint(data, value):
+def append_varint(data: bytearray, value: int) -> None:
     while value >= 0x80:
         data.append((value & 0x7F) | 0x80)
         value >>= 7
     data.append(value)
 
 
-def dumps(fields):
+def dumps(fields: dict[int, str]) -> bytes:
     data = bytearray()
 
     for tag, value in fields.items():

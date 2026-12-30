@@ -1,7 +1,14 @@
 """Additional operating modes of Yandex Smart Home devices."""
 
-from homeassistant.components.select import SelectEntity
+from typing import Any
 
+from homeassistant.components.select import SelectEntity
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity_platform import AddEntitiesCallback
+
+from .hass.account import AccountData
+from .hass.coordinator import YandexCoordinator
 from .hass.entity import (
     FAN_DEVICE_TYPES,
     KETTLE,
@@ -31,7 +38,7 @@ MODE_INSTANCES = {
 }
 
 
-def get_native_modes(device):
+def get_native_modes(device: dict[str, Any]) -> set[str]:
     if is_media_device(device):
         return {"input_source"}
 
@@ -55,7 +62,11 @@ def get_native_modes(device):
     return set()
 
 
-async def async_setup_entry(hass, entry, async_add_entities):
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: ConfigEntry[AccountData],
+    async_add_entities: AddEntitiesCallback,
+) -> None:
     account = entry.runtime_data
     entities = []
 
@@ -80,7 +91,13 @@ async def async_setup_entry(hass, entry, async_add_entities):
 
 
 class YandexSelect(YandexIoTEntity, SelectEntity):
-    def __init__(self, coordinator, device, instance, options):
+    def __init__(
+        self,
+        coordinator: YandexCoordinator,
+        device: dict[str, Any],
+        instance: str,
+        options: list[str],
+    ) -> None:
         super().__init__(coordinator, device, f"mode_{instance}")
 
         self.instance = instance
@@ -88,10 +105,10 @@ class YandexSelect(YandexIoTEntity, SelectEntity):
         self._attr_options = options
 
     @property
-    def current_option(self):
+    def current_option(self) -> str | None:
         value = self.get_value(MODE, self.instance)
 
         return value if value in self.options else None
 
-    async def async_select_option(self, option):
+    async def async_select_option(self, option: str) -> None:
         await self.async_send([make_action(MODE, self.instance, option)])

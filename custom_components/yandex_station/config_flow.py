@@ -1,14 +1,19 @@
 """Configure full or restricted Yandex authorization."""
 
+from __future__ import annotations
+
 import logging
 from functools import cached_property
+from typing import Any
 
 import voluptuous as vol
 from aiohttp import ClientError, CookieJar
 from homeassistant.auth.mfa_modules import totp
 from homeassistant.config_entries import (
+    ConfigEntry,
     ConfigEntryState,
     ConfigFlow,
+    ConfigFlowResult,
     OptionsFlowWithReload,
 )
 from homeassistant.core import callback
@@ -23,6 +28,7 @@ from homeassistant.helpers.selector import (
 )
 
 from .api.session import InvalidAuth, YandexSession
+from .hass.account import AccountData
 from .hass.const import DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
@@ -35,11 +41,13 @@ class YandexStationConfigFlow(ConfigFlow, domain=DOMAIN):
 
     @staticmethod
     @callback
-    def async_get_options_flow(config_entry):
+    def async_get_options_flow(
+        config_entry: ConfigEntry[AccountData],
+    ) -> YandexStationOptionsFlow:
         return YandexStationOptionsFlow()
 
     @cached_property
-    def yandex(self):
+    def yandex(self) -> YandexSession:
         from homeassistant.util.ssl import SSLCipherList
 
         session = async_create_clientsession(
@@ -49,23 +57,27 @@ class YandexStationConfigFlow(ConfigFlow, domain=DOMAIN):
         )
         return YandexSession(session)
 
-    async def async_step_user(self, user_input=None):
+    async def async_step_user(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         return self.async_show_menu(
             step_id="user",
             menu_options=["qr", "tokens"],
         )
 
-    async def async_step_reauth(self, entry_data):
+    async def async_step_reauth(self, entry_data: dict[str, Any]) -> ConfigFlowResult:
         return await self.async_step_user()
 
-    def finish_auth(self, title, data):
+    def finish_auth(self, title: str, data: dict[str, str]) -> ConfigFlowResult:
         if self.context.get("source") == "reauth":
             entry = self._get_reauth_entry()
             return self.async_update_reload_and_abort(entry, data=data, title=title)
 
         return self.async_create_entry(title=title, data=data)
 
-    async def async_step_qr(self, user_input=None):
+    async def async_step_qr(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         errors = {}
 
         if getattr(self, "qr_url", None) and user_input is not None:
@@ -112,7 +124,9 @@ class YandexStationConfigFlow(ConfigFlow, domain=DOMAIN):
             description_placeholders=description,
         )
 
-    async def async_step_tokens(self, user_input=None):
+    async def async_step_tokens(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         errors = {}
 
         if user_input is not None:
@@ -156,7 +170,9 @@ class YandexStationConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class YandexStationOptionsFlow(OptionsFlowWithReload):
-    async def async_step_init(self, user_input=None):
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         entry = self.config_entry
 
         if entry.state != ConfigEntryState.LOADED:
