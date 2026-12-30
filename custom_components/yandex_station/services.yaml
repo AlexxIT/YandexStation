@@ -58,3 +58,41 @@ set_alice_settings:
           options:
             - alisa
             - yandex
+set_station_settings:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: yandex_station
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: yandex_station
+    hdmi_audio:
+      selector:
+        boolean:
+    brightness:
+      selector:
+        number:
+          min: 0
+          max: 100
+          unit_of_measurement: "%"
+    auto_brightness:
+      selector:
+        boolean:
+    visualization:
+      selector:
+        boolean:
+    do_not_disturb:
+      selector:
+        boolean:
+    locale:
+      selector:
+        select:
+          options:
+            - ru-RU
+            - en-US
+            - ar-SA
+            - kk-KZ
+            - tr-TR

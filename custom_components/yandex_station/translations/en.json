@@ -304,6 +304,36 @@
     }
   },
   "services": {
+    "set_station_settings": {
+      "name": "Set Station settings",
+      "description": "Change individual Station settings. Requires full authorization.",
+      "fields": {
+        "device_id": {
+          "name": "Station"
+        },
+        "config_entry_id": {
+          "name": "Yandex account (optional)"
+        },
+        "hdmi_audio": {
+          "name": "HDMI audio"
+        },
+        "brightness": {
+          "name": "Display brightness"
+        },
+        "auto_brightness": {
+          "name": "Automatic brightness"
+        },
+        "visualization": {
+          "name": "Music visualization"
+        },
+        "do_not_disturb": {
+          "name": "Do not disturb"
+        },
+        "locale": {
+          "name": "Alice language"
+        }
+      }
+    },
     "set_alice_settings": {
       "name": "Set Alice settings",
       "description": "Change selected settings for the entire Yandex account. Requires full authorization.",
