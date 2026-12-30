@@ -299,9 +299,6 @@
         "device_id": {
           "name": "Станция"
         },
-        "config_entry_id": {
-          "name": "Аккаунт Яндекса (необязательно)"
-        },
         "hdmi_audio": {
           "name": "Звук по HDMI"
         },

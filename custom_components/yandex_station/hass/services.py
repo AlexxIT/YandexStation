@@ -37,7 +37,6 @@ ALICE_SETTINGS_SCHEMA = vol.Schema(
 STATION_SETTINGS_SCHEMA = vol.Schema(
     {
         vol.Required("device_id"): cv.string,
-        vol.Optional("config_entry_id"): cv.string,
         vol.Optional("hdmi_audio"): cv.boolean,
         vol.Optional("brightness"): vol.All(
             vol.Coerce(float), vol.Range(min=0, max=100)
@@ -89,13 +88,9 @@ def async_setup_services(hass):
         if registry_device is None:
             raise ServiceValidationError("Select a Yandex Station")
 
-        requested_entry = call.data.get("config_entry_id")
         matches = []
 
-        for entry_id in registry_device.config_entries:
-            if requested_entry and entry_id != requested_entry:
-                continue
-
+        for entry_id in sorted(registry_device.config_entries):
             entry = hass.config_entries.async_get_entry(entry_id)
             if (
                 entry is None
@@ -116,23 +111,21 @@ def async_setup_services(hass):
                 ):
                     matches.append((account.cloud, device))
 
-        if len(matches) != 1:
+        if not matches:
             raise ServiceValidationError(
-                "Select a Station from one loaded, fully authorized Yandex account"
+                "Select a Station from a loaded, fully authorized Yandex account"
             )
 
-        settings = {
-            key: value
-            for key, value in call.data.items()
-            if key not in ("device_id", "config_entry_id")
-        }
+        settings = {key: value for key, value in call.data.items() if key != "device_id"}
         if not settings:
             raise ServiceValidationError("Select at least one Station setting")
 
         if settings.get("auto_brightness") is True and "brightness" in settings:
             raise ServiceValidationError("Choose automatic or manual brightness")
 
-        cloud, device = matches[0]
+        cloud, device = min(
+            matches, key=lambda match: bool(match[1].get("sharing_info"))
+        )
         try:
             await cloud.set_station_settings(device, settings)
         except InvalidAuth as exc:

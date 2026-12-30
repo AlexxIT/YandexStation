@@ -65,10 +65,6 @@ set_station_settings:
       selector:
         device:
           integration: yandex_station
-    config_entry_id:
-      selector:
-        config_entry:
-          integration: yandex_station
     hdmi_audio:
       selector:
         boolean:

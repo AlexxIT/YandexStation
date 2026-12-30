@@ -299,9 +299,6 @@
         "device_id": {
           "name": "Station"
         },
-        "config_entry_id": {
-          "name": "Yandex account (optional)"
-        },
         "hdmi_audio": {
           "name": "HDMI audio"
         },
