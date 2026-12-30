@@ -63,7 +63,7 @@ class YandexCamera(YandexIoTEntity, Camera):
         try:
             return await self.coordinator.cloud.get_stream(self.device_id)
         except InvalidAuth as exc:
-            raise HomeAssistantError("Quasar camera authorization failed") from exc
+            raise HomeAssistantError("Cloud command authorization failed") from exc
         except (
             ClientError,
             TimeoutError,
@@ -72,4 +72,4 @@ class YandexCamera(YandexIoTEntity, Camera):
             ValueError,
             KeyError,
         ) as exc:
-            raise HomeAssistantError("Unable to get camera stream") from exc
+            raise HomeAssistantError("Cloud command failed") from exc

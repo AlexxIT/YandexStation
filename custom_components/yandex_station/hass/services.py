@@ -76,9 +76,9 @@ def async_setup_services(hass: HomeAssistant) -> None:
         try:
             await cloud.settings.set_alice(settings)
         except InvalidAuth as exc:
-            raise HomeAssistantError("Quasar account authorization failed") from exc
+            raise HomeAssistantError("Cloud command authorization failed") from exc
         except (ClientError, TimeoutError, RuntimeError, ValueError, KeyError) as exc:
-            raise HomeAssistantError("Unable to update Alice settings") from exc
+            raise HomeAssistantError("Cloud command failed") from exc
 
     async_register_admin_service(
         hass, DOMAIN, "set_alice_settings", set_alice_settings, ALICE_SETTINGS_SCHEMA
@@ -132,11 +132,11 @@ def async_setup_services(hass: HomeAssistant) -> None:
         try:
             await cloud.settings.set_station(device, settings)
         except InvalidAuth as exc:
-            raise HomeAssistantError("Quasar account authorization failed") from exc
+            raise HomeAssistantError("Cloud command authorization failed") from exc
         except ValueError as exc:
             raise ServiceValidationError(str(exc)) from exc
         except (ClientError, TimeoutError, RuntimeError, KeyError) as exc:
-            raise HomeAssistantError("Unable to update Station settings") from exc
+            raise HomeAssistantError("Cloud command failed") from exc
 
     async_register_admin_service(
         hass,

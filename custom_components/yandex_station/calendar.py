@@ -215,29 +215,31 @@ class YandexAlarmCalendar(CalendarEntity):
 
         try:
             await self.cloud.alarm.cancel(self.device_id, uid)
+        except InvalidAuth as exc:
+            raise HomeAssistantError("Cloud command authorization failed") from exc
         except (
             ClientError,
-            InvalidAuth,
             TimeoutError,
             RuntimeError,
             ValueError,
             KeyError,
         ) as exc:
-            raise HomeAssistantError("Unable to delete alarm") from exc
+            raise HomeAssistantError("Cloud command failed") from exc
 
         await self.async_update_ha_state(force_refresh=True)
 
     async def _set_alarm(self, alarm: dict[str, Any]) -> None:
         try:
             await self.cloud.alarm.set(self.device, alarm)
+        except InvalidAuth as exc:
+            raise HomeAssistantError("Cloud command authorization failed") from exc
         except (
             ClientError,
-            InvalidAuth,
             TimeoutError,
             RuntimeError,
             ValueError,
             KeyError,
         ) as exc:
-            raise HomeAssistantError("Unable to save alarm") from exc
+            raise HomeAssistantError("Cloud command failed") from exc
 
         await self.async_update_ha_state(force_refresh=True)

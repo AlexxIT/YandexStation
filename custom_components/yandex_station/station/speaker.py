@@ -434,9 +434,9 @@ class YandexStation(YandexMediaPlayer):
         try:
             await self.coordinator.cloud.send(self.device_id, instance, text)
         except InvalidAuth as exc:
-            raise HomeAssistantError("Quasar command authorization failed") from exc
+            raise HomeAssistantError("Cloud command authorization failed") from exc
         except (ClientError, TimeoutError, RuntimeError, ValueError, KeyError) as exc:
-            raise HomeAssistantError("Cloud station command failed") from exc
+            raise HomeAssistantError("Cloud command failed") from exc
 
         await self.coordinator.async_refresh_device(self.device_id)
 

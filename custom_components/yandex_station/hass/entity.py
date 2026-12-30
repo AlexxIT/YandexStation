@@ -212,13 +212,7 @@ class YandexIoTEntity(CoordinatorEntity):
         try:
             await self.coordinator.cloud.device_action(self.device_id, capabilities)
         except InvalidAuth as exc:
-            message = (
-                "Quasar command authorization failed"
-                if self.coordinator.quasar
-                else "IoT command authorization failed: check that the token is valid "
-                "and has the iot:control scope"
-            )
-            raise HomeAssistantError(message) from exc
+            raise HomeAssistantError("Cloud command authorization failed") from exc
         except (
             ClientError,
             TimeoutError,
@@ -226,12 +220,7 @@ class YandexIoTEntity(CoordinatorEntity):
             ValueError,
             KeyError,
         ) as exc:
-            message = (
-                "Quasar device command failed"
-                if self.coordinator.quasar
-                else "IoT device command failed"
-            )
-            raise HomeAssistantError(message) from exc
+            raise HomeAssistantError("Cloud command failed") from exc
 
         await self.coordinator.async_refresh_device(self.device_id)
 

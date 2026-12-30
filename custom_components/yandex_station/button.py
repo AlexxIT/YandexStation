@@ -138,19 +138,8 @@ class YandexScenario(CoordinatorEntity, ButtonEntity):
         try:
             await self.coordinator.cloud.run_scenario(self.scenario_id)
         except InvalidAuth as exc:
-            message = (
-                "Quasar command authorization failed"
-                if self.coordinator.quasar
-                else "IoT command authorization failed: check that the token is valid "
-                "and has the iot:control scope"
-            )
-            raise HomeAssistantError(message) from exc
+            raise HomeAssistantError("Cloud command authorization failed") from exc
         except (ClientError, TimeoutError, RuntimeError, ValueError, KeyError) as exc:
-            message = (
-                "Quasar scenario command failed"
-                if self.coordinator.quasar
-                else "IoT scenario command failed"
-            )
-            raise HomeAssistantError(message) from exc
+            raise HomeAssistantError("Cloud command failed") from exc
 
         await self.coordinator.async_request_refresh()
