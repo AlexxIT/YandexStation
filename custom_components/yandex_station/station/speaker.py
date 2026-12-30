@@ -16,14 +16,14 @@ from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
+from .entity import station_device_info
+from .play_media import play_media
 from ..api.glagol import YandexGlagol
 from ..api.quasar_data import QUASAR, SERVER_ACTION
 from ..api.session import InvalidAuth
 from ..hass.entity import get_capability, make_action
 from ..hass.media_player import YandexMediaPlayer
 from ..media import commands
-from .entity import station_device_info
-from .play_media import play_media
 
 TV_PLATFORMS = {
     "goya",

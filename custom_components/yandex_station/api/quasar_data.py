@@ -88,9 +88,7 @@ def normalize_device(device):
     if "capabilities" not in device:
         return result
 
-    result["capabilities"] = [
-        normalize_item(item) for item in device["capabilities"]
-    ]
+    result["capabilities"] = [normalize_item(item) for item in device["capabilities"]]
 
     return result
 

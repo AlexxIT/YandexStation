@@ -7,8 +7,8 @@ from urllib.parse import urlsplit
 
 from aiohttp import ClientTimeout, WSMsgType
 
-from .session import InvalidAuth, YandexSession
 from .quasar_data import COLOR, SERVER_ACTION, normalize_user_info
+from .session import InvalidAuth, YandexSession
 
 BASE = "https://iot.quasar.yandex.ru/m"
 ACCOUNT_BASE = "https://quasar.yandex.ru"
