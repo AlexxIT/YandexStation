@@ -33,6 +33,8 @@ PLATFORMS = [
     Platform.EVENT,
     Platform.CALENDAR,
     Platform.CAMERA,
+    Platform.LOCK,
+    Platform.WATER_HEATER,
 ]
 
 

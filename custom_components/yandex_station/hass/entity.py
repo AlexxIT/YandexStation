@@ -1,5 +1,7 @@
 """Common entities for cloud devices."""
 
+from math import isfinite
+
 from aiohttp import ClientError
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.device_registry import DeviceInfo
@@ -16,6 +18,8 @@ TOGGLE = "devices.capabilities.toggle"
 COLOR_SETTING = "devices.capabilities.color_setting"
 FLOAT = "devices.properties.float"
 EVENT = "devices.properties.event"
+LOCK = "devices.capabilities.lock"
+KETTLE = "devices.types.cooking.kettle"
 
 RANGE_INSTANCES = {"brightness", "channel", "humidity", "open", "temperature", "volume"}
 
@@ -77,6 +81,32 @@ def get_modes(device, instance):
     parameters = capability.get("parameters") or {}
 
     return [mode["value"] for mode in parameters.get("modes", [])]
+
+
+def get_kettle_temperature(device):
+    capability = get_capability(device, RANGE, "temperature") or {}
+    parameters = capability.get("parameters") or {}
+    limits = parameters.get("range") or {}
+    offset = {"unit.temperature.celsius": 0, "unit.temperature.kelvin": 273.15}.get(
+        parameters.get("unit")
+    )
+    minimum = limits.get("min")
+    maximum = limits.get("max")
+    step = limits.get("precision") or 1
+
+    if (
+        parameters.get("random_access", True)
+        and offset is not None
+        and all(
+            type(value) in (int, float) and isfinite(value)
+            for value in (minimum, maximum, step)
+        )
+        and minimum < maximum
+        and step > 0
+    ):
+        return minimum - offset, maximum - offset, offset, step
+
+    return None
 
 
 def get_speed_instance(device):

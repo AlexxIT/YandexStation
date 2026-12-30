@@ -5,11 +5,13 @@ from math import isfinite
 from homeassistant.components.number import NumberEntity
 
 from .hass.entity import (
+    KETTLE,
     ON_OFF,
     RANGE,
     RANGE_INSTANCES,
     YandexIoTEntity,
     get_capability,
+    get_kettle_temperature,
     is_media_device,
     make_action,
 )
@@ -32,6 +34,9 @@ def get_native_ranges(device):
 
     if device_type in OPENABLE_TYPES:
         native.add("open")
+
+    if device_type == KETTLE and get_kettle_temperature(device) is not None:
+        native.add("temperature")
 
     if get_capability(device, ON_OFF) is None:
         return native
@@ -91,10 +96,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
             parameters = capability.get("parameters") or {}
             instance = parameters.get("instance")
 
-            if (
-                instance not in RANGE_INSTANCES
-                or instance in native_ranges
-            ):
+            if instance not in RANGE_INSTANCES or instance in native_ranges:
                 continue
 
             if not parameters.get("random_access", True):

@@ -4,6 +4,7 @@ from homeassistant.components.select import SelectEntity
 
 from .hass.entity import (
     FAN_DEVICE_TYPES,
+    KETTLE,
     MODE,
     ON_OFF,
     YandexIoTEntity,
@@ -33,6 +34,9 @@ MODE_INSTANCES = {
 def get_native_modes(device):
     if is_media_device(device):
         return {"input_source"}
+
+    if device.get("type") == KETTLE:
+        return {"tea_mode"}
 
     if get_capability(device, ON_OFF) is None:
         return set()
