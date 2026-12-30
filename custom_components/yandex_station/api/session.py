@@ -2,7 +2,7 @@
 
 import logging
 import re
-from typing import Any, Literal, overload
+from typing import Any
 
 from aiohttp import ClientSession, ClientTimeout
 
@@ -46,28 +46,6 @@ class YandexSession:
             raise InvalidAuth("IoT token exchange failed")
 
         return token
-
-    @overload
-    async def request(
-        self,
-        method: str,
-        url: str,
-        *,
-        auth: str | None = None,
-        raw: Literal[False] = False,
-        **kwargs: Any,
-    ) -> dict[str, Any]: ...
-
-    @overload
-    async def request(
-        self,
-        method: str,
-        url: str,
-        *,
-        auth: str | None = None,
-        raw: Literal[True],
-        **kwargs: Any,
-    ) -> str: ...
 
     async def request(
         self,
