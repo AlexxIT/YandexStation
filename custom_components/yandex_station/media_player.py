@@ -510,6 +510,18 @@ class YandexStation(YandexMediaPlayer):
 
         self.local_features = LOCAL_FEATURES
 
+        entity = player.get("entityInfo") or {}
+        self._attr_repeat = {"All": "all", "One": "one", "None": "off"}.get(
+            entity.get("repeatMode")
+        )
+        self._attr_shuffle = entity.get("shuffled")
+
+        if self._attr_repeat is not None:
+            self.local_features |= MediaPlayerEntityFeature.REPEAT_SET
+
+        if isinstance(self._attr_shuffle, bool):
+            self.local_features |= MediaPlayerEntityFeature.SHUFFLE_SET
+
         if player.get("hasNext"):
             self.local_features |= MediaPlayerEntityFeature.NEXT_TRACK
 
@@ -581,6 +593,12 @@ class YandexStation(YandexMediaPlayer):
 
     async def async_media_seek(self, position):
         await self.send("rewind", position=position)
+
+    async def async_set_repeat(self, repeat):
+        await self.send("repeat", mode={"all": "All", "one": "One", "off": "None"}[repeat])
+
+    async def async_set_shuffle(self, shuffle):
+        await self.send("shuffle", enable=shuffle)
 
     async def async_set_volume_level(self, volume):
         if self.local:
