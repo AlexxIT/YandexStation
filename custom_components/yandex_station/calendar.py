@@ -10,12 +10,10 @@ from homeassistant.components.calendar import (
     CalendarEvent,
 )
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
-from homeassistant.helpers.device_registry import DeviceInfo
 
-from . import DOMAIN
 from .api.session import InvalidAuth
 from .hass.entity import get_capability
-from .station.entity import is_station
+from .station.entity import is_station, station_device_info
 
 SCAN_INTERVAL = timedelta(minutes=5)
 DAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
@@ -115,7 +113,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
         return
 
     async_add_entities(
-        YandexAlarmCalendar(account.cloud, device)
+        YandexAlarmCalendar(account.coordinator, device)
         for device in account.get_devices(entry.options)
         if is_station(device) and get_capability(device, ALARM) is not None
     )
@@ -131,13 +129,13 @@ class YandexAlarmCalendar(CalendarEntity):
         | CalendarEntityFeature.DELETE_EVENT
     )
 
-    def __init__(self, cloud, device):
-        self.cloud = cloud
+    def __init__(self, coordinator, device):
+        self.cloud = coordinator.cloud
         self.device = device
         self.device_id = device["quasar_info"]["device_id"]
         self.alarms = []
         self._attr_unique_id = f"{self.device_id}_calendar"
-        self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, self.device_id)})
+        self._attr_device_info = station_device_info(coordinator, device)
 
     @property
     def zone(self):

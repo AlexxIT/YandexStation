@@ -3,6 +3,7 @@
 from . import DOMAIN
 from .hass.entity import is_media_device
 from .hass.media_player import YandexMediaPlayer
+from .station.entity import is_station
 from .station.speaker import YandexStation
 
 
@@ -16,13 +17,9 @@ async def async_setup_entry(hass, entry, async_add_entities):
         if not is_media_device(device):
             continue
 
-        quasar = device.get("quasar_info") or {}
-        device_id = quasar.get("device_id")
-        platform = quasar.get("platform")
-
-        if device_id and platform:
+        if is_station(device):
             station = YandexStation(coordinator, device, account.session)
-            stations[device_id] = station
+            stations[device["quasar_info"]["device_id"]] = station
             entities.append(station)
 
         else:

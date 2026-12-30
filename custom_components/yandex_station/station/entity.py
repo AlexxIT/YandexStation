@@ -15,6 +15,21 @@ def is_station(device):
     )
 
 
+def station_device_info(coordinator, device):
+    info = device["quasar_info"]
+    metadata = {
+        "manufacturer": "Yandex",
+        "model": info["platform"],
+        **get_device_metadata(device),
+    }
+    return DeviceInfo(
+        identifiers={(DOMAIN, info["device_id"])},
+        name=device["name"],
+        suggested_area=coordinator.get_room(device),
+        **metadata,
+    )
+
+
 class StationDiagnosticEntity(Entity):
     _attr_has_entity_name = True
     _attr_should_poll = False
@@ -27,17 +42,7 @@ class StationDiagnosticEntity(Entity):
         info = device["quasar_info"]
         self._attr_unique_id = f"{info['device_id']}_{key}"
         self._attr_translation_key = key
-        metadata = {
-            "manufacturer": "Yandex",
-            "model": info["platform"],
-            **get_device_metadata(device),
-        }
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, info["device_id"])},
-            name=device["name"],
-            suggested_area=coordinator.get_room(device),
-            **metadata,
-        )
+        self._attr_device_info = station_device_info(coordinator, device)
 
     @property
     def station_state(self):

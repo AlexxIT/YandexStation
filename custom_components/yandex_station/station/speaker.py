@@ -14,16 +14,15 @@ from homeassistant.components.media_player import (
 )
 from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
-from .. import DOMAIN
 from ..api.glagol import YandexGlagol
 from ..api.quasar_data import QUASAR, SERVER_ACTION
 from ..api.session import InvalidAuth
-from ..hass.entity import get_capability, get_device_metadata, make_action
+from ..hass.entity import get_capability, make_action
 from ..hass.media_player import YandexMediaPlayer
 from ..media import commands
+from .entity import station_device_info
 from .play_media import play_media
 
 TV_PLATFORMS = {
@@ -66,17 +65,7 @@ class YandexStation(YandexMediaPlayer):
         self.glagol = YandexGlagol(session, device_id, platform, self.update_state)
 
         self._attr_unique_id = device_id
-        metadata = {
-            "manufacturer": "Yandex",
-            "model": platform,
-            **get_device_metadata(device),
-        }
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, device_id)},
-            name=device["name"],
-            suggested_area=coordinator.get_room(device),
-            **metadata,
-        )
+        self._attr_device_info = station_device_info(coordinator, device)
 
     @property
     def cloud_voice(self):
