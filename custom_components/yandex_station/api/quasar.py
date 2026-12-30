@@ -267,28 +267,32 @@ class YandexQuasar:
         if not self.updates_url:
             raise RuntimeError("Quasar updates URL missing")
 
-        async with self.session.ws_connect(self.updates_url, heartbeat=60) as ws:
-            self.ws = ws
-            async for msg in ws:
-                if msg.type != WSMsgType.TEXT:
-                    if msg.type == WSMsgType.ERROR:
-                        raise RuntimeError("Quasar update connection failed")
-                    continue
+        try:
+            async with self.session.ws_connect(self.updates_url, heartbeat=60) as ws:
+                self.ws = ws
 
-                try:
-                    data = msg.json()
-
-                    if not isinstance(data, dict):
+                async for msg in ws:
+                    if msg.type != WSMsgType.TEXT:
+                        if msg.type == WSMsgType.ERROR:
+                            raise RuntimeError("Quasar update connection failed")
                         continue
 
-                    if data.get("operation") == "update_states":
-                        message = data["message"]
-                        if isinstance(message, str):
-                            message = json.loads(message)
+                    try:
+                        data = msg.json()
 
-                        for device in message["updated_devices"]:
-                            if isinstance(device, dict) and device.get("id"):
-                                yield device
+                        if not isinstance(data, dict):
+                            continue
 
-                except (ValueError, KeyError, TypeError):
-                    continue
+                        if data.get("operation") == "update_states":
+                            message = data["message"]
+                            if isinstance(message, str):
+                                message = json.loads(message)
+
+                            for device in message["updated_devices"]:
+                                if isinstance(device, dict) and device.get("id"):
+                                    yield device
+
+                    except (ValueError, KeyError, TypeError):
+                        continue
+        finally:
+            self.ws = None

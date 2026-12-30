@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+from contextlib import aclosing
 from datetime import timedelta
 
 from aiohttp import ClientError
@@ -34,9 +35,14 @@ def merge_device(device, data, quasar=False):
     """Merge a partial update without losing discovery metadata."""
     if quasar:
         data = normalize_device(data)
-        for key in ("state", "status_info"):
-            if key in data:
-                device[key] = data[key]
+        if "state" in data:
+            device["state"] = data["state"]
+
+        if "status_info" in data:
+            device["status_info"] = {
+                **(device.get("status_info") or {}),
+                **(data["status_info"] or {}),
+            }
 
     for key in ("capabilities", "properties"):
         if key not in data:

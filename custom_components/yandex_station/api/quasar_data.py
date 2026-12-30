@@ -32,20 +32,21 @@ def normalize_color(item):
             value = value.get("value")
 
             if isinstance(value, dict) and {"h", "s", "v"} <= value.keys():
-                item["state"] = {"instance": "hsv", "value": value}
+                item["state"] = {**state, "instance": "hsv", "value": value}
             elif type(value) is int:
-                item["state"] = {"instance": "temperature_k", "value": value}
+                item["state"] = {**state, "instance": "temperature_k", "value": value}
             else:
                 item["state"] = None
 
         elif state.get("instance") == "scene" and isinstance(value, dict):
-            item["state"] = {"instance": "scene", "value": value.get("id")}
+            item["state"] = {**state, "instance": "scene", "value": value.get("id")}
 
         elif state.get("instance") == "rgb" and type(value) is int:
             h, s, v = rgb_to_hsv(
                 (value >> 16 & 255) / 255, (value >> 8 & 255) / 255, (value & 255) / 255
             )
             item["state"] = {
+                **state,
                 "instance": "hsv",
                 "value": {"h": h * 360, "s": s * 100, "v": v * 100},
             }
