@@ -53,13 +53,23 @@ class YandexStationConfigFlow(ConfigFlow, domain=DOMAIN):
             menu_options=["qr", "tokens"],
         )
 
+    async def async_step_reauth(self, entry_data):
+        return await self.async_step_user()
+
+    def finish_auth(self, title, data):
+        if self.context.get("source") == "reauth":
+            entry = self._get_reauth_entry()
+            return self.async_update_reload_and_abort(entry, data=data, title=title)
+
+        return self.async_create_entry(title=title, data=data)
+
     async def async_step_qr(self, user_input=None):
         errors = {}
 
         if getattr(self, "qr_url", None) and user_input is not None:
             try:
                 if token := await self.yandex.login_qr():
-                    return self.async_create_entry(
+                    return self.finish_auth(
                         title=await self.yandex.validate_full(token),
                         data={"x_token": token},
                     )
@@ -129,7 +139,7 @@ class YandexStationConfigFlow(ConfigFlow, domain=DOMAIN):
                         errors[key] = "cannot_connect"
 
                 if not errors:
-                    return self.async_create_entry(title=title, data=data)
+                    return self.finish_auth(title=title, data=data)
 
         return self.async_show_form(
             step_id="tokens",
