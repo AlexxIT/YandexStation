@@ -13,7 +13,7 @@ async def play_media(station, media_type, media_id, **kwargs):
     extra = kwargs.get("extra") or {}
 
     if media_source.is_media_source_id(media_id):
-        await playback.play_media_source(station, media_id, kwargs.get("extra"))
+        await playback.play_media_source(station, media_id, extra)
 
     elif media_type in ("text", "tts"):
         if station.local:
@@ -51,7 +51,7 @@ async def play_media(station, media_type, media_id, **kwargs):
 
     elif media_id.startswith(("http://", "https://")):
         await playback.play_audio(
-            station, media_type, media_id, kwargs.get("extra"), media_id=media_id
+            station, media_type, media_id, extra, media_id=media_id
         )
 
     elif re.fullmatch(r"\d+(?::\d+)?", media_id):

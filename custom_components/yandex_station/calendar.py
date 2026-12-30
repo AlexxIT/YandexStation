@@ -38,6 +38,9 @@ def alarm_events(alarms, start, end, zone):
 
         if recurring:
             days = recurring["days_of_week"]
+            rule = "FREQ=WEEKLY;BYDAY=" + ",".join(
+                RRULE_DAYS[DAYS.index(day)] for day in days
+            )
             day = (start - DURATION).date()
 
             while day <= end.date():
@@ -46,7 +49,11 @@ def alarm_events(alarms, start, end, zone):
                     if dt < end and dt + DURATION > start:
                         events.append(
                             CalendarEvent(
-                                dt, dt + DURATION, "Alarm", uid=alarm["alarm_id"]
+                                dt,
+                                dt + DURATION,
+                                "Alarm",
+                                uid=alarm["alarm_id"],
+                                rrule=rule,
                             )
                         )
 
@@ -139,9 +146,23 @@ class YandexAlarmCalendar(CalendarEntity):
     @property
     def event(self):
         now = datetime.now(self.zone)
-        events = alarm_events(self.alarms, now, now + timedelta(days=8), self.zone)
+        events = []
 
-        return events[0] if events else None
+        for alarm in self.alarms:
+            if not alarm.get("enabled"):
+                continue
+
+            if alarm.get("recurring"):
+                end = now + timedelta(days=8)
+            else:
+                day = datetime.strptime(alarm["date"], "%Y-%m-%d").date()
+                end = datetime.combine(
+                    day + timedelta(days=1), datetime.min.time(), self.zone
+                )
+
+            events.extend(alarm_events([alarm], now, end, self.zone))
+
+        return min(events, key=lambda event: event.start, default=None)
 
     async def async_update(self):
         try:

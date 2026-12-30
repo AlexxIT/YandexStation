@@ -12,6 +12,7 @@ from homeassistant.components.media_player import (
     MediaPlayerState,
     MediaType,
 )
+from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
@@ -64,7 +65,6 @@ class YandexStation(YandexMediaPlayer):
         self.tts_speaking = False
         self.glagol = YandexGlagol(session, device_id, platform, self.update_state)
 
-        self._attr_device_class = MediaPlayerDeviceClass.SPEAKER
         self._attr_unique_id = device_id
         metadata = {
             "manufacturer": "Yandex",
@@ -212,6 +212,7 @@ class YandexStation(YandexMediaPlayer):
         if self.host and self.port:
             self.start_connection()
 
+    @callback
     def on_cloud_push(self, data):
         for item in data.get("capabilities", []):
             if item.get("type") != SERVER_ACTION:

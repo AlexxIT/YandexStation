@@ -2,7 +2,6 @@
 
 import asyncio
 import logging
-from contextlib import aclosing
 from datetime import timedelta
 
 from aiohttp import ClientError
