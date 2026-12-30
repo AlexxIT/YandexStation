@@ -1,0 +1,125 @@
+"""Yandex Smart Home switches, sockets and additional toggles."""
+
+from homeassistant.components.switch import SwitchDeviceClass, SwitchEntity
+
+from .hass.entity import (
+    FAN_DEVICE_TYPES,
+    ON_OFF,
+    TOGGLE,
+    YandexIoTEntity,
+    get_capability,
+    is_media_device,
+    is_stateless_switch,
+    make_action,
+)
+from .hass.openable import OPENABLE_TYPES, get_openable_controls
+
+DEVICE_CLASSES = {
+    "devices.types.switch": SwitchDeviceClass.SWITCH,
+    "devices.types.socket": SwitchDeviceClass.OUTLET,
+    "devices.types.switch.relay": SwitchDeviceClass.SWITCH,
+}
+TOGGLE_INSTANCES = {
+    "backlight",
+    "controls_locked",
+    "ionization",
+    "keep_warm",
+    "mute",
+    "oscillation",
+    "pause",
+}
+
+
+def get_native_toggles(device):
+    device_type = device.get("type")
+    if is_media_device(device):
+        return {"pause", "mute"}
+
+    if device_type in OPENABLE_TYPES:
+        on_off, position_range = get_openable_controls(device)
+
+        if on_off or position_range is not None:
+            return {"pause"}
+
+    if get_capability(device, ON_OFF) is not None:
+        if device_type in FAN_DEVICE_TYPES:
+            return {"oscillation"}
+
+        if device_type == "devices.types.vacuum_cleaner":
+            return {"pause"}
+
+    return set()
+
+
+async def async_setup_entry(hass, entry, async_add_entities):
+    account = entry.runtime_data
+    entities = []
+
+    for device in account.get_devices(entry.options):
+        device_class = DEVICE_CLASSES.get(device.get("type"))
+
+        if (
+            not device.get("quasar_info")
+            and device_class is not None
+            and get_capability(device, ON_OFF) is not None
+            and not is_stateless_switch(device)
+        ):
+            entities.append(YandexSwitch(account.coordinator, device, device_class))
+
+        native_toggles = get_native_toggles(device)
+
+        for capability in device.get("capabilities", []):
+            if capability.get("type") != TOGGLE:
+                continue
+
+            instance = (capability.get("parameters") or {}).get("instance")
+
+            if instance not in TOGGLE_INSTANCES or instance in native_toggles:
+                continue
+
+            entities.append(YandexToggle(account.coordinator, device, instance))
+
+    async_add_entities(entities)
+
+
+class YandexSwitch(YandexIoTEntity, SwitchEntity):
+    _attr_name = None
+
+    def __init__(self, coordinator, device, device_class):
+        super().__init__(coordinator, device, "on")
+        self._attr_device_class = device_class
+
+    @property
+    def is_on(self):
+        value = self.get_value(ON_OFF, "on")
+
+        return value if isinstance(value, bool) else None
+
+    async def async_turn_on(self, **kwargs):
+        await self.async_set_on(True)
+
+    async def async_turn_off(self, **kwargs):
+        await self.async_set_on(False)
+
+    async def async_set_on(self, value):
+        await self.async_send([make_action(ON_OFF, "on", value)])
+
+
+class YandexToggle(YandexIoTEntity, SwitchEntity):
+    def __init__(self, coordinator, device, instance):
+        super().__init__(coordinator, device, f"toggle_{instance}")
+
+        self.instance = instance
+        self._attr_translation_key = instance
+
+    @property
+    def is_on(self):
+        value = self.get_value(TOGGLE, self.instance)
+
+        return value if isinstance(value, bool) else None
+
+    async def async_turn_on(self, **kwargs):
+        await self.async_send([make_action(TOGGLE, self.instance, True)])
+
+    async def async_turn_off(self, **kwargs):
+        await self.async_send([make_action(TOGGLE, self.instance, False)])

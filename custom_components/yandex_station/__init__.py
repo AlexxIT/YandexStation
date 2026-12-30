@@ -3,23 +3,43 @@
 from dataclasses import dataclass
 
 from homeassistant.const import Platform
-from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api.iot import YandexIoT
-from .api.session import InvalidAuth, YandexSession
+from .api.session import YandexSession
+from .hass.coordinator import YandexIoTCoordinator
 from .hass.discovery import StationDiscovery
 
 DOMAIN = "yandex_station"
-PLATFORMS = [Platform.MEDIA_PLAYER]
+PLATFORMS = [
+    Platform.MEDIA_PLAYER,
+    Platform.SWITCH,
+    Platform.LIGHT,
+    Platform.SENSOR,
+    Platform.BINARY_SENSOR,
+    Platform.CLIMATE,
+    Platform.FAN,
+    Platform.HUMIDIFIER,
+    Platform.COVER,
+    Platform.VACUUM,
+    Platform.VALVE,
+    Platform.SELECT,
+    Platform.NUMBER,
+    Platform.BUTTON,
+    Platform.EVENT,
+]
 
 
 @dataclass
 class AccountData:
     session: YandexSession
     iot: YandexIoT
-    user_info: dict
+    coordinator: YandexIoTCoordinator
+
+    @property
+    def user_info(self):
+        return self.coordinator.data
 
     def get_devices(self, options):
         households = set(options.get("households", []))
@@ -57,17 +77,10 @@ async def async_setup_entry(hass, entry):
 
     iot = YandexIoT(session)
 
-    try:
-        user_info = await iot.get_user_info()
+    coordinator = YandexIoTCoordinator(hass, entry, iot)
+    await coordinator.async_config_entry_first_refresh()
 
-        if not isinstance(user_info.get("devices"), list):
-            raise ValueError("IoT response has no device list")
-    except InvalidAuth as exc:
-        raise ConfigEntryAuthFailed("IoT authorization failed") from exc
-    except Exception as exc:
-        raise ConfigEntryNotReady("Cannot discover cloud devices") from exc
-
-    entry.runtime_data = AccountData(session, iot, user_info)
+    entry.runtime_data = AccountData(session, iot, coordinator)
 
     async_remove_stale_devices(hass, entry)
 

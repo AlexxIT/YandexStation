@@ -32,15 +32,250 @@
     "step": {
       "init": {
         "title": "Выбор устройств",
-        "description": "Выберите дома для импорта и исключите ненужные колонки. Если не выбрано ни одного дома, будут импортированы устройства из всех домов.",
+        "description": "Выберите дома для импорта и исключите ненужные устройства. Если не выбрано ни одного дома, будут импортированы устройства из всех домов.",
         "data": {
           "households": "Дома",
-          "exclude_devices": "Исключённые колонки"
+          "exclude_devices": "Исключённые устройства"
         }
       }
     },
     "abort": {
       "not_loaded": "Для настройки устройств интеграция должна быть загружена."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "amperage": {
+        "name": "Ток"
+      },
+      "battery_level": {
+        "name": "Заряд батареи"
+      },
+      "co2_level": {
+        "name": "Углекислый газ"
+      },
+      "electricity_meter": {
+        "name": "Счётчик электроэнергии"
+      },
+      "food_level": {
+        "name": "Уровень корма"
+      },
+      "gas_meter": {
+        "name": "Счётчик газа"
+      },
+      "heat_meter": {
+        "name": "Счётчик тепла"
+      },
+      "humidity": {
+        "name": "Влажность"
+      },
+      "illumination": {
+        "name": "Освещённость"
+      },
+      "meter": {
+        "name": "Счётчик"
+      },
+      "pm1_density": {
+        "name": "PM1"
+      },
+      "pm2_5_density": {
+        "name": "PM2.5"
+      },
+      "pm10_density": {
+        "name": "PM10"
+      },
+      "power": {
+        "name": "Мощность"
+      },
+      "pressure": {
+        "name": "Давление"
+      },
+      "temperature": {
+        "name": "Температура"
+      },
+      "tvoc": {
+        "name": "Летучие органические соединения"
+      },
+      "voltage": {
+        "name": "Напряжение"
+      },
+      "water_level": {
+        "name": "Уровень воды"
+      },
+      "water_meter": {
+        "name": "Счётчик воды"
+      }
+    },
+    "binary_sensor": {
+      "open": {
+        "name": "Открытие"
+      },
+      "motion": {
+        "name": "Движение"
+      },
+      "smoke": {
+        "name": "Дым"
+      },
+      "gas": {
+        "name": "Газ"
+      },
+      "battery_level": {
+        "name": "Низкий заряд батареи"
+      },
+      "food_level": {
+        "name": "Низкий уровень корма"
+      },
+      "water_level": {
+        "name": "Низкий уровень воды"
+      },
+      "water_leak": {
+        "name": "Протечка воды"
+      }
+    },
+    "select": {
+      "cleanup_mode": {
+        "name": "Режим уборки"
+      },
+      "coffee_mode": {
+        "name": "Режим приготовления кофе"
+      },
+      "dishwashing": {
+        "name": "Режим мойки посуды"
+      },
+      "fan_speed": {
+        "name": "Скорость вентилятора"
+      },
+      "heat": {
+        "name": "Режим нагрева"
+      },
+      "input_source": {
+        "name": "Источник сигнала"
+      },
+      "program": {
+        "name": "Программа"
+      },
+      "swing": {
+        "name": "Направление воздуха"
+      },
+      "tea_mode": {
+        "name": "Режим приготовления чая"
+      },
+      "thermostat": {
+        "name": "Режим термостата"
+      },
+      "ventilation_mode": {
+        "name": "Режим вентиляции"
+      },
+      "work_speed": {
+        "name": "Скорость работы"
+      }
+    },
+    "switch": {
+      "backlight": {
+        "name": "Подсветка"
+      },
+      "controls_locked": {
+        "name": "Блокировка управления"
+      },
+      "ionization": {
+        "name": "Ионизация"
+      },
+      "keep_warm": {
+        "name": "Поддержание тепла"
+      },
+      "mute": {
+        "name": "Без звука"
+      },
+      "oscillation": {
+        "name": "Вращение"
+      },
+      "pause": {
+        "name": "Пауза"
+      }
+    },
+    "number": {
+      "brightness": {
+        "name": "Яркость"
+      },
+      "channel": {
+        "name": "Канал"
+      },
+      "humidity": {
+        "name": "Целевая влажность"
+      },
+      "open": {
+        "name": "Степень открытия"
+      },
+      "temperature": {
+        "name": "Целевая температура"
+      },
+      "volume": {
+        "name": "Громкость"
+      }
+    },
+    "button": {
+      "brightness_increase": {
+        "name": "Увеличить яркость"
+      },
+      "brightness_decrease": {
+        "name": "Уменьшить яркость"
+      },
+      "channel_increase": {
+        "name": "Следующий канал"
+      },
+      "channel_decrease": {
+        "name": "Предыдущий канал"
+      },
+      "humidity_increase": {
+        "name": "Увеличить влажность"
+      },
+      "humidity_decrease": {
+        "name": "Уменьшить влажность"
+      },
+      "open_increase": {
+        "name": "Открыть сильнее"
+      },
+      "open_decrease": {
+        "name": "Прикрыть"
+      },
+      "temperature_increase": {
+        "name": "Повысить температуру"
+      },
+      "temperature_decrease": {
+        "name": "Понизить температуру"
+      },
+      "volume_increase": {
+        "name": "Увеличить громкость"
+      },
+      "volume_decrease": {
+        "name": "Уменьшить громкость"
+      }
+    },
+    "event": {
+      "button": {
+        "name": "Кнопка",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "click": "Одиночное нажатие",
+              "double_click": "Двойное нажатие",
+              "long_press": "Долгое нажатие"
+            }
+          }
+        }
+      },
+      "vibration": {
+        "name": "Вибрация",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "vibration": "Вибрация",
+              "tilt": "Наклон",
+              "fall": "Падение"
+            }
+          }
+        }
+      }
     }
   }
 }

@@ -1,0 +1,150 @@
+"""Additional numeric controls for Yandex Smart Home devices."""
+
+from math import isfinite
+
+from homeassistant.components.number import NumberEntity
+
+from .hass.entity import (
+    ON_OFF,
+    RANGE,
+    RANGE_INSTANCES,
+    YandexIoTEntity,
+    get_capability,
+    is_media_device,
+    make_action,
+)
+from .hass.openable import OPENABLE_TYPES
+
+UNITS = {
+    "unit.percent": "%",
+    "unit.temperature.celsius": "°C",
+    "unit.temperature.kelvin": "K",
+}
+
+
+def get_native_ranges(device):
+    native = set()
+    device_type = device.get("type") or ""
+    quasar = device.get("quasar_info") or {}
+
+    if is_media_device(device):
+        native.add("volume")
+
+    if device_type in OPENABLE_TYPES:
+        native.add("open")
+
+    if get_capability(device, ON_OFF) is None:
+        return native
+
+    if not quasar and (
+        device_type == "devices.types.light"
+        or device_type.startswith("devices.types.light.")
+    ):
+        native.add("brightness")
+
+    if device_type in ("devices.types.thermostat", "devices.types.thermostat.ac"):
+        native.add("temperature")
+
+    if device_type == "devices.types.humidifier":
+        native.add("humidity")
+
+    return native
+
+
+def get_range_limits(parameters):
+    limits = parameters.get("range") or {}
+    minimum = limits.get("min")
+    maximum = limits.get("max")
+
+    if parameters.get("instance") in ("brightness", "humidity", "open"):
+        if minimum is None:
+            minimum = 0
+
+        if maximum is None:
+            maximum = 100
+
+    precision = limits.get("precision") or 1
+
+    if not all(
+        type(value) in (int, float) and isfinite(value)
+        for value in (minimum, maximum, precision)
+    ):
+        return None
+
+    if minimum >= maximum or precision <= 0:
+        return None
+
+    return minimum, maximum, precision
+
+
+async def async_setup_entry(hass, entry, async_add_entities):
+    account = entry.runtime_data
+    entities = []
+
+    for device in account.get_devices(entry.options):
+        native_ranges = get_native_ranges(device)
+
+        for capability in device.get("capabilities", []):
+            if capability.get("type") != RANGE:
+                continue
+
+            parameters = capability.get("parameters") or {}
+            instance = parameters.get("instance")
+
+            if instance not in RANGE_INSTANCES or instance in native_ranges:
+                continue
+
+            if not parameters.get("random_access", True):
+                continue
+
+            if limits := get_range_limits(parameters):
+                entities.append(
+                    YandexNumber(
+                        account.coordinator, device, instance, parameters, limits
+                    )
+                )
+
+    async_add_entities(entities)
+
+
+class YandexNumber(YandexIoTEntity, NumberEntity):
+    def __init__(self, coordinator, device, instance, parameters, limits):
+        super().__init__(coordinator, device, f"range_{instance}")
+
+        self.instance = instance
+        self._attr_translation_key = instance
+        unit = parameters.get("unit")
+
+        if unit is None and instance in ("brightness", "humidity", "open"):
+            unit = "unit.percent"
+
+        self._attr_native_unit_of_measurement = UNITS.get(unit)
+        (
+            self._attr_native_min_value,
+            self._attr_native_max_value,
+            self._attr_native_step,
+        ) = limits
+
+    @property
+    def native_value(self):
+        value = self.get_value(RANGE, self.instance)
+
+        if type(value) in (int, float) and isfinite(value):
+            return value
+
+        return None
+
+    async def async_set_native_value(self, value):
+        minimum = self.native_min_value
+        maximum = self.native_max_value
+        precision = self.native_step
+
+        if value <= minimum:
+            value = minimum
+        elif value >= maximum:
+            value = maximum
+        else:
+            value = minimum + round((value - minimum) / precision) * precision
+            value = round(max(minimum, min(maximum, value)), 6)
+
+        await self.async_send([make_action(RANGE, self.instance, value)])

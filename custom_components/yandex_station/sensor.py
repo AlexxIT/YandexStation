@@ -1,0 +1,83 @@
+"""Numeric properties of Yandex Smart Home devices."""
+
+from math import isfinite
+
+from homeassistant.components.sensor import (
+    SensorDeviceClass,
+    SensorEntity,
+    SensorStateClass,
+)
+
+from .hass.entity import FLOAT, YandexIoTPropertyEntity, get_property_instance
+
+SENSOR_TYPES = {
+    ("amperage", "unit.ampere"): (SensorDeviceClass.CURRENT, "A"),
+    ("battery_level", "unit.percent"): (SensorDeviceClass.BATTERY, "%"),
+    ("co2_level", "unit.ppm"): (SensorDeviceClass.CO2, "ppm"),
+    ("electricity_meter", "unit.kilowatt_hour"): (SensorDeviceClass.ENERGY, "kWh"),
+    ("food_level", "unit.percent"): (None, "%"),
+    ("gas_meter", "unit.cubic_meter"): (SensorDeviceClass.GAS, "m³"),
+    ("heat_meter", "unit.gigacalorie"): (SensorDeviceClass.ENERGY, "Gcal"),
+    ("humidity", "unit.percent"): (SensorDeviceClass.HUMIDITY, "%"),
+    ("illumination", "unit.illumination.lux"): (SensorDeviceClass.ILLUMINANCE, "lx"),
+    ("meter", None): (None, None),
+    ("pm1_density", "unit.density.mcg_m3"): (SensorDeviceClass.PM1, "μg/m³"),
+    ("pm2.5_density", "unit.density.mcg_m3"): (SensorDeviceClass.PM25, "μg/m³"),
+    ("pm10_density", "unit.density.mcg_m3"): (SensorDeviceClass.PM10, "μg/m³"),
+    ("power", "unit.watt"): (SensorDeviceClass.POWER, "W"),
+    ("pressure", "unit.pressure.atm"): (SensorDeviceClass.PRESSURE, "atm"),
+    ("pressure", "unit.pressure.pascal"): (SensorDeviceClass.PRESSURE, "Pa"),
+    ("pressure", "unit.pressure.bar"): (SensorDeviceClass.PRESSURE, "bar"),
+    ("pressure", "unit.pressure.mmhg"): (SensorDeviceClass.PRESSURE, "mmHg"),
+    ("temperature", "unit.temperature.celsius"): (SensorDeviceClass.TEMPERATURE, "°C"),
+    ("temperature", "unit.temperature.kelvin"): (SensorDeviceClass.TEMPERATURE, "K"),
+    ("tvoc", "unit.density.mcg_m3"): (
+        SensorDeviceClass.VOLATILE_ORGANIC_COMPOUNDS,
+        "μg/m³",
+    ),
+    ("voltage", "unit.volt"): (SensorDeviceClass.VOLTAGE, "V"),
+    ("water_level", "unit.percent"): (None, "%"),
+    ("water_meter", "unit.cubic_meter"): (SensorDeviceClass.WATER, "m³"),
+}
+
+
+async def async_setup_entry(hass, entry, async_add_entities):
+    account = entry.runtime_data
+    entities = []
+
+    for device in account.get_devices(entry.options):
+        for prop in device.get("properties", []):
+            if prop.get("type") != FLOAT:
+                continue
+
+            instance = get_property_instance(prop)
+            unit = (prop.get("parameters") or {}).get("unit")
+            description = SENSOR_TYPES.get((instance, unit))
+
+            if description is not None:
+                entities.append(
+                    YandexSensor(account.coordinator, device, instance, description)
+                )
+
+    async_add_entities(entities)
+
+
+class YandexSensor(YandexIoTPropertyEntity, SensorEntity):
+    def __init__(self, coordinator, device, instance, description):
+        super().__init__(coordinator, device, FLOAT, instance)
+
+        self._attr_device_class, self._attr_native_unit_of_measurement = description
+        self._attr_state_class = (
+            SensorStateClass.TOTAL_INCREASING
+            if instance == "meter" or instance.endswith("_meter")
+            else SensorStateClass.MEASUREMENT
+        )
+
+    @property
+    def native_value(self):
+        value = self.property_value
+
+        if type(value) in (int, float) and isfinite(value):
+            return value
+
+        return None

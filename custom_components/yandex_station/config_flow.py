@@ -153,24 +153,19 @@ class YandexStationOptionsFlow(OptionsFlowWithReload):
         if user_input is not None:
             return self.async_create_entry(title="", data=user_input)
 
-        data = entry.runtime_data.user_info
+        coordinator = entry.runtime_data.coordinator
+        data = coordinator.data
         households = {
             house["id"]: house["name"] for house in data.get("households", [])
         }
-        rooms = {room["id"]: room["name"] for room in data.get("rooms", [])}
         devices = {}
 
         for device in data.get("devices", []):
-            quasar = device.get("quasar_info") or {}
-
-            if not quasar.get("device_id") or not quasar.get("platform"):
-                continue
-
             label = " / ".join(
                 part
                 for part in (
                     households.get(device.get("household_id")),
-                    rooms.get(device.get("room")),
+                    coordinator.get_room(device),
                     device["name"],
                 )
                 if part

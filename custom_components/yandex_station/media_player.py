@@ -1,7 +1,8 @@
-"""Local Yandex Station media players."""
+"""Local and cloud Yandex Smart Home media players."""
 
 import asyncio
 from datetime import datetime, timezone
+from math import isfinite
 
 from homeassistant.components.media_player import (
     MediaPlayerDeviceClass,
@@ -15,6 +16,17 @@ from homeassistant.helpers.device_registry import DeviceInfo
 
 from . import DOMAIN
 from .api.glagol import YandexGlagol
+from .hass.entity import (
+    MODE,
+    ON_OFF,
+    RANGE,
+    TOGGLE,
+    YandexIoTEntity,
+    get_capability,
+    get_modes,
+    is_media_device,
+    make_action,
+)
 
 LOCAL_FEATURES = (
     MediaPlayerEntityFeature.PLAY
@@ -22,69 +34,309 @@ LOCAL_FEATURES = (
     | MediaPlayerEntityFeature.VOLUME_SET
     | MediaPlayerEntityFeature.PLAY_MEDIA
 )
+DEVICE_CLASSES = {
+    "devices.types.media_device.tv": MediaPlayerDeviceClass.TV,
+    "devices.types.media_device.tv_box": MediaPlayerDeviceClass.TV,
+    "devices.types.media_device.receiver": MediaPlayerDeviceClass.RECEIVER,
+}
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
     account = entry.runtime_data
-    session = account.session
-    data = account.user_info
+    coordinator = account.coordinator
+    entities = []
     stations = {}
 
-    rooms = {room["id"]: room["name"] for room in data.get("rooms", [])}
-
     for device in account.get_devices(entry.options):
+        if not is_media_device(device):
+            continue
+
         quasar = device.get("quasar_info") or {}
         device_id = quasar.get("device_id")
         platform = quasar.get("platform")
 
-        if not device_id or not platform:
-            continue
+        if device_id and platform:
+            station = YandexStation(coordinator, device, account.session)
+            stations[device_id] = station
+            entities.append(station)
 
-        stations[device_id] = YandexStation(
-            session,
-            device_id,
-            platform,
-            cloud=device,
-            room=rooms.get(device.get("room")),
-        )
+        else:
+            player = YandexMediaPlayer(coordinator, device)
 
-    async_add_entities(list(stations.values()))
+            if player.cloud_features:
+                entities.append(player)
+
+    async_add_entities(entities)
 
     def discovered(info):
-        device_id = info["device_id"]
-
-        if station := stations.get(device_id):
+        if station := stations.get(info["device_id"]):
             station.update_address(info["host"], info["port"])
 
     entry.async_on_unload(hass.data[DOMAIN].subscribe(discovered))
 
 
-class YandexStation(MediaPlayerEntity):
-    _attr_has_entity_name = True
+class YandexMediaPlayer(YandexIoTEntity, MediaPlayerEntity):
     _attr_name = None
-    _attr_should_poll = False
-    _attr_available = False
-    _attr_device_class = MediaPlayerDeviceClass.SPEAKER
-    _attr_supported_features = LOCAL_FEATURES
 
-    def __init__(
-        self, session, device_id, platform, host=None, port=None, cloud=None, room=None
-    ):
-        self.cloud = cloud
-        self.host = host
-        self.port = port
+    def __init__(self, coordinator, device):
+        super().__init__(coordinator, device, "media_player")
+
+        self._attr_device_class = DEVICE_CLASSES.get(device.get("type"))
+
+        if (device.get("type") or "").startswith("devices.types.smart_speaker"):
+            self._attr_device_class = MediaPlayerDeviceClass.SPEAKER
+
+    @property
+    def volume_parameters(self):
+        capability = get_capability(self.device or {}, RANGE, "volume") or {}
+
+        return capability.get("parameters") or {}
+
+    @property
+    def cloud_volume_step(self):
+        step = (self.volume_parameters.get("range") or {}).get("precision")
+
+        if type(step) in (int, float) and isfinite(step) and step > 0:
+            return step
+
+        return 1
+
+    @property
+    def volume_range(self):
+        parameters = self.volume_parameters
+        limits = parameters.get("range") or {}
+        minimum = limits.get("min")
+        maximum = limits.get("max")
+
+        if parameters.get("unit") == "unit.percent":
+            minimum = minimum if minimum is not None else 0
+            maximum = maximum if maximum is not None else 100
+
+        if not all(
+            type(value) in (int, float) and isfinite(value)
+            for value in (minimum, maximum)
+        ):
+            return None
+
+        if minimum >= maximum:
+            return None
+
+        return minimum, maximum
+
+    @property
+    def cloud_features(self):
+        device = self.device or {}
+        features = MediaPlayerEntityFeature(0)
+
+        if get_capability(device, ON_OFF) is not None:
+            features |= (
+                MediaPlayerEntityFeature.TURN_ON | MediaPlayerEntityFeature.TURN_OFF
+            )
+
+        if get_capability(device, TOGGLE, "pause") is not None:
+            features |= MediaPlayerEntityFeature.PLAY | MediaPlayerEntityFeature.PAUSE
+
+        if get_capability(device, TOGGLE, "mute") is not None:
+            features |= MediaPlayerEntityFeature.VOLUME_MUTE
+
+        if get_capability(device, RANGE, "volume") is not None:
+            features |= MediaPlayerEntityFeature.VOLUME_STEP
+
+            if self.volume_parameters.get("random_access", True) and self.volume_range:
+                features |= MediaPlayerEntityFeature.VOLUME_SET
+
+        if self.source_list:
+            features |= MediaPlayerEntityFeature.SELECT_SOURCE
+
+        return features
+
+    @property
+    def cloud_available(self):
+        return (
+            super().available
+            and self.device.get("state") != "offline"
+            and bool(self.cloud_features)
+        )
+
+    @property
+    def available(self):
+        return self.cloud_available
+
+    @property
+    def supported_features(self):
+        return self.cloud_features
+
+    @property
+    def state(self):
+        power = self.get_value(ON_OFF, "on")
+
+        if power is False:
+            return MediaPlayerState.OFF
+
+        pause = self.get_value(TOGGLE, "pause")
+
+        if pause is True:
+            return MediaPlayerState.PAUSED
+
+        if pause is False:
+            return MediaPlayerState.PLAYING
+
+        if power is True:
+            return MediaPlayerState.ON
+
+        return None
+
+    @property
+    def volume_level(self):
+        value = self.get_value(RANGE, "volume")
+        limits = self.volume_range
+
+        if type(value) not in (int, float) or not isfinite(value) or limits is None:
+            return None
+
+        minimum, maximum = limits
+        return max(0, min(1, (value - minimum) / (maximum - minimum)))
+
+    @property
+    def is_volume_muted(self):
+        value = self.get_value(TOGGLE, "mute")
+
+        return value if isinstance(value, bool) else None
+
+    @property
+    def source_list(self):
+        return get_modes(self.device or {}, "input_source")
+
+    @property
+    def source(self):
+        return self.get_value(MODE, "input_source")
+
+    async def async_cloud_action(self, feature, action):
+        if not self.cloud_available or not self.cloud_features & feature:
+            raise HomeAssistantError("Cloud media player command is unavailable")
+
+        await self.async_send([action])
+
+    async def async_turn_on(self):
+        await self.async_cloud_action(
+            MediaPlayerEntityFeature.TURN_ON, make_action(ON_OFF, "on", True)
+        )
+
+    async def async_turn_off(self):
+        await self.async_cloud_action(
+            MediaPlayerEntityFeature.TURN_OFF, make_action(ON_OFF, "on", False)
+        )
+
+    async def async_media_play(self):
+        await self.async_cloud_action(
+            MediaPlayerEntityFeature.PLAY, make_action(TOGGLE, "pause", False)
+        )
+
+    async def async_media_pause(self):
+        await self.async_cloud_action(
+            MediaPlayerEntityFeature.PAUSE, make_action(TOGGLE, "pause", True)
+        )
+
+    async def async_mute_volume(self, mute):
+        await self.async_cloud_action(
+            MediaPlayerEntityFeature.VOLUME_MUTE, make_action(TOGGLE, "mute", mute)
+        )
+
+    async def async_select_source(self, source):
+        await self.async_cloud_action(
+            MediaPlayerEntityFeature.SELECT_SOURCE,
+            make_action(MODE, "input_source", source),
+        )
+
+    async def async_set_volume_level(self, volume):
+        if self.volume_range is None or not self.volume_parameters.get(
+            "random_access", True
+        ):
+            raise HomeAssistantError("Cloud volume control is not supported")
+
+        minimum, maximum = self.volume_range
+        step = self.cloud_volume_step
+        value = minimum + (maximum - minimum) * volume
+
+        if value <= minimum:
+            value = minimum
+        elif value >= maximum:
+            value = maximum
+        else:
+            value = minimum + round((value - minimum) / step) * step
+            value = round(max(minimum, min(maximum, value)), 6)
+
+        await self.async_cloud_action(
+            MediaPlayerEntityFeature.VOLUME_SET, make_action(RANGE, "volume", value)
+        )
+
+    async def async_change_volume(self, direction):
+        step = self.cloud_volume_step
+        action = make_action(RANGE, "volume", direction * step)
+        action["state"]["relative"] = True
+
+        await self.async_cloud_action(MediaPlayerEntityFeature.VOLUME_STEP, action)
+
+    async def async_volume_up(self):
+        await self.async_change_volume(1)
+
+    async def async_volume_down(self):
+        await self.async_change_volume(-1)
+
+
+class YandexStation(YandexMediaPlayer):
+    _attr_device_class = MediaPlayerDeviceClass.SPEAKER
+
+    def __init__(self, coordinator, device, session):
+        super().__init__(coordinator, device)
+
+        quasar = device["quasar_info"]
+        device_id = quasar["device_id"]
+        platform = quasar["platform"]
+
+        self.host = None
+        self.port = None
         self.task = None
+        self.local = False
+        self.local_features = LOCAL_FEATURES
         self.glagol = YandexGlagol(session, device_id, platform, self.update_state)
+
+        self._attr_device_class = MediaPlayerDeviceClass.SPEAKER
         self._attr_unique_id = device_id
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, device_id)},
             manufacturer="Yandex",
             model=platform,
-            name=(cloud or {}).get("name") or f"Yandex Station {device_id[-6:]}",
-            suggested_area=room,
+            name=device["name"],
+            suggested_area=coordinator.get_room(device),
         )
 
+    @property
+    def available(self):
+        return self.local or super().available
+
+    @property
+    def supported_features(self):
+        if self.local:
+            return self.local_features | (
+                self.cloud_features
+                if self.cloud_available
+                else MediaPlayerEntityFeature(0)
+            )
+
+        return self.cloud_features
+
+    @property
+    def state(self):
+        return self._attr_state if self.local else super().state
+
+    @property
+    def volume_level(self):
+        return self._attr_volume_level if self.local else super().volume_level
+
     async def async_added_to_hass(self):
+        await super().async_added_to_hass()
+
         if self.host and self.port:
             self.start_connection()
 
@@ -105,7 +357,9 @@ class YandexStation(MediaPlayerEntity):
     def update_address(self, host, port):
         if (host, port) == (self.host, self.port):
             return
+
         self.host, self.port = host, port
+
         if self.hass is not None:
             self.start_connection()
 
@@ -115,50 +369,67 @@ class YandexStation(MediaPlayerEntity):
             await asyncio.gather(self.task, return_exceptions=True)
             self.task = None
 
-    def update_state(self, state):
-        self._attr_available = state is not None
-        if state is None:
-            self.async_write_ha_state()
-            return
+        await super().async_will_remove_from_hass()
 
-        self._attr_volume_level = state.get("volume")
-        player = state.get("playerState") or {}
+    def update_state(self, state):
+        self.local = state is not None
+        player = (state or {}).get("playerState") or {}
+
+        self._attr_volume_level = (state or {}).get("volume")
         self._attr_media_title = player.get("title")
         self._attr_media_artist = player.get("subtitle")
         self._attr_media_content_id = player.get("id")
         self._attr_media_content_type = MediaType.MUSIC if player else None
         self._attr_media_duration = player.get("duration") or None
         self._attr_media_position = player.get("progress")
-        self._attr_media_position_updated_at = datetime.now(timezone.utc)
+        self._attr_media_position_updated_at = (
+            datetime.now(timezone.utc) if player else None
+        )
+
         cover = (player.get("extra") or {}).get("coverURI")
         if cover and "://" not in cover:
             cover = "https://" + cover.replace("%%", "400x400")
         self._attr_media_image_url = cover
+
         self._attr_state = (
             MediaPlayerState.PLAYING
-            if state.get("playing")
+            if (state or {}).get("playing")
             else MediaPlayerState.PAUSED if player else MediaPlayerState.IDLE
         )
-        self._attr_supported_features = LOCAL_FEATURES
+
+        self.local_features = LOCAL_FEATURES
+
         if player.get("hasNext"):
-            self._attr_supported_features |= MediaPlayerEntityFeature.NEXT_TRACK
+            self.local_features |= MediaPlayerEntityFeature.NEXT_TRACK
+
         if player.get("hasPrev"):
-            self._attr_supported_features |= MediaPlayerEntityFeature.PREVIOUS_TRACK
+            self.local_features |= MediaPlayerEntityFeature.PREVIOUS_TRACK
+
         if player.get("duration"):
-            self._attr_supported_features |= MediaPlayerEntityFeature.SEEK
+            self.local_features |= MediaPlayerEntityFeature.SEEK
+
         self.async_write_ha_state()
 
     async def send(self, command, **kwargs):
+        if not self.local:
+            raise HomeAssistantError("Local station connection is unavailable")
+
         try:
             await self.glagol.send({"command": command, **kwargs})
         except (RuntimeError, OSError, asyncio.TimeoutError) as exc:
             raise HomeAssistantError("Station command failed") from exc
 
     async def async_media_play(self):
-        await self.send("play")
+        if self.local:
+            await self.send("play")
+        else:
+            await super().async_media_play()
 
     async def async_media_pause(self):
-        await self.send("stop")
+        if self.local:
+            await self.send("stop")
+        else:
+            await super().async_media_pause()
 
     async def async_media_next_track(self):
         await self.send("next")
@@ -170,7 +441,17 @@ class YandexStation(MediaPlayerEntity):
         await self.send("rewind", position=position)
 
     async def async_set_volume_level(self, volume):
-        await self.send("setVolume", volume=round(volume, 1))
+        if self.local:
+            await self.send("setVolume", volume=round(volume, 1))
+        else:
+            await super().async_set_volume_level(volume)
+
+    async def async_change_volume(self, direction):
+        if self.local and self.volume_level is not None:
+            volume = max(0, min(1, self.volume_level + direction * 0.1))
+            await self.async_set_volume_level(volume)
+        else:
+            await super().async_change_volume(direction)
 
     async def async_play_media(self, media_type, media_id, **kwargs):
         if media_type in ("text", "tts"):

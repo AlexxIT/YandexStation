@@ -32,15 +32,250 @@
     "step": {
       "init": {
         "title": "Device selection",
-        "description": "Select the smart homes to import and exclude any unwanted stations. Leave the homes field empty to import from all homes.",
+        "description": "Select the smart homes to import and exclude any unwanted devices. Leave the homes field empty to import from all homes.",
         "data": {
           "households": "Homes",
-          "exclude_devices": "Excluded stations"
+          "exclude_devices": "Excluded devices"
         }
       }
     },
     "abort": {
       "not_loaded": "The integration must be loaded before configuring devices."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "amperage": {
+        "name": "Current"
+      },
+      "battery_level": {
+        "name": "Battery"
+      },
+      "co2_level": {
+        "name": "Carbon dioxide"
+      },
+      "electricity_meter": {
+        "name": "Electricity meter"
+      },
+      "food_level": {
+        "name": "Food level"
+      },
+      "gas_meter": {
+        "name": "Gas meter"
+      },
+      "heat_meter": {
+        "name": "Heat meter"
+      },
+      "humidity": {
+        "name": "Humidity"
+      },
+      "illumination": {
+        "name": "Illuminance"
+      },
+      "meter": {
+        "name": "Meter"
+      },
+      "pm1_density": {
+        "name": "PM1"
+      },
+      "pm2_5_density": {
+        "name": "PM2.5"
+      },
+      "pm10_density": {
+        "name": "PM10"
+      },
+      "power": {
+        "name": "Power"
+      },
+      "pressure": {
+        "name": "Pressure"
+      },
+      "temperature": {
+        "name": "Temperature"
+      },
+      "tvoc": {
+        "name": "Volatile organic compounds"
+      },
+      "voltage": {
+        "name": "Voltage"
+      },
+      "water_level": {
+        "name": "Water level"
+      },
+      "water_meter": {
+        "name": "Water meter"
+      }
+    },
+    "binary_sensor": {
+      "open": {
+        "name": "Opening"
+      },
+      "motion": {
+        "name": "Motion"
+      },
+      "smoke": {
+        "name": "Smoke"
+      },
+      "gas": {
+        "name": "Gas"
+      },
+      "battery_level": {
+        "name": "Low battery"
+      },
+      "food_level": {
+        "name": "Low food level"
+      },
+      "water_level": {
+        "name": "Low water level"
+      },
+      "water_leak": {
+        "name": "Water leak"
+      }
+    },
+    "select": {
+      "cleanup_mode": {
+        "name": "Cleaning mode"
+      },
+      "coffee_mode": {
+        "name": "Coffee mode"
+      },
+      "dishwashing": {
+        "name": "Dishwashing mode"
+      },
+      "fan_speed": {
+        "name": "Fan speed"
+      },
+      "heat": {
+        "name": "Heating mode"
+      },
+      "input_source": {
+        "name": "Input source"
+      },
+      "program": {
+        "name": "Program"
+      },
+      "swing": {
+        "name": "Swing mode"
+      },
+      "tea_mode": {
+        "name": "Tea mode"
+      },
+      "thermostat": {
+        "name": "Thermostat mode"
+      },
+      "ventilation_mode": {
+        "name": "Ventilation mode"
+      },
+      "work_speed": {
+        "name": "Work speed"
+      }
+    },
+    "switch": {
+      "backlight": {
+        "name": "Backlight"
+      },
+      "controls_locked": {
+        "name": "Controls locked"
+      },
+      "ionization": {
+        "name": "Ionization"
+      },
+      "keep_warm": {
+        "name": "Keep warm"
+      },
+      "mute": {
+        "name": "Mute"
+      },
+      "oscillation": {
+        "name": "Oscillation"
+      },
+      "pause": {
+        "name": "Pause"
+      }
+    },
+    "number": {
+      "brightness": {
+        "name": "Brightness"
+      },
+      "channel": {
+        "name": "Channel"
+      },
+      "humidity": {
+        "name": "Target humidity"
+      },
+      "open": {
+        "name": "Opening"
+      },
+      "temperature": {
+        "name": "Target temperature"
+      },
+      "volume": {
+        "name": "Volume"
+      }
+    },
+    "button": {
+      "brightness_increase": {
+        "name": "Increase brightness"
+      },
+      "brightness_decrease": {
+        "name": "Decrease brightness"
+      },
+      "channel_increase": {
+        "name": "Next channel"
+      },
+      "channel_decrease": {
+        "name": "Previous channel"
+      },
+      "humidity_increase": {
+        "name": "Increase humidity"
+      },
+      "humidity_decrease": {
+        "name": "Decrease humidity"
+      },
+      "open_increase": {
+        "name": "Open further"
+      },
+      "open_decrease": {
+        "name": "Close further"
+      },
+      "temperature_increase": {
+        "name": "Increase temperature"
+      },
+      "temperature_decrease": {
+        "name": "Decrease temperature"
+      },
+      "volume_increase": {
+        "name": "Volume up"
+      },
+      "volume_decrease": {
+        "name": "Volume down"
+      }
+    },
+    "event": {
+      "button": {
+        "name": "Button",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "click": "Single press",
+              "double_click": "Double press",
+              "long_press": "Long press"
+            }
+          }
+        }
+      },
+      "vibration": {
+        "name": "Vibration",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "vibration": "Vibration",
+              "tilt": "Tilt",
+              "fall": "Fall"
+            }
+          }
+        }
+      }
     }
   }
 }

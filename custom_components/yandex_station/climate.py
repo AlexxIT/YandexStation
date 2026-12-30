@@ -1,0 +1,220 @@
+"""Yandex Smart Home thermostats and air conditioners."""
+
+from homeassistant.components.climate import (
+    ATTR_HVAC_MODE,
+    ClimateEntity,
+    ClimateEntityFeature,
+    HVACMode,
+)
+from homeassistant.const import ATTR_TEMPERATURE, UnitOfTemperature
+
+from .hass.entity import (
+    FLOAT,
+    MODE,
+    ON_OFF,
+    RANGE,
+    YandexIoTEntity,
+    get_capability,
+    get_modes,
+    get_property,
+    make_action,
+)
+
+DEVICE_TYPES = {
+    "devices.types.thermostat": HVACMode.HEAT,
+    "devices.types.thermostat.ac": HVACMode.COOL,
+}
+HVAC_MODES = {
+    "auto": HVACMode.AUTO,
+    "cool": HVACMode.COOL,
+    "dry": HVACMode.DRY,
+    "fan_only": HVACMode.FAN_ONLY,
+    "heat": HVACMode.HEAT,
+}
+SWING_MODES = {
+    "auto": "on",
+    "horizontal": "horizontal",
+    "stationary": "off",
+    "vertical": "vertical",
+}
+TEMPERATURE_OFFSETS = {
+    "unit.temperature.celsius": 0,
+    "unit.temperature.kelvin": 273.15,
+}
+
+
+async def async_setup_entry(hass, entry, async_add_entities):
+    account = entry.runtime_data
+    entities = []
+
+    for device in account.get_devices(entry.options):
+        default_mode = DEVICE_TYPES.get(device.get("type"))
+
+        if default_mode is None or get_capability(device, ON_OFF) is None:
+            continue
+
+        entities.append(YandexClimate(account.coordinator, device, default_mode))
+
+    async_add_entities(entities)
+
+
+class YandexClimate(YandexIoTEntity, ClimateEntity):
+    _attr_name = None
+    _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
+
+    def __init__(self, coordinator, device, default_mode):
+        super().__init__(coordinator, device, "climate")
+        self.default_mode = default_mode
+
+        self.thermostat_modes = [
+            HVAC_MODES[mode]
+            for mode in get_modes(device, "thermostat")
+            if mode in HVAC_MODES
+        ]
+        self._attr_hvac_modes = [
+            HVACMode.OFF,
+            *(self.thermostat_modes or [default_mode]),
+        ]
+        self._attr_supported_features = (
+            ClimateEntityFeature.TURN_ON | ClimateEntityFeature.TURN_OFF
+        )
+
+        capability = get_capability(device, RANGE, "temperature") or {}
+        parameters = capability.get("parameters") or {}
+        limits = parameters.get("range") or {}
+
+        self.temperature_offset = TEMPERATURE_OFFSETS.get(parameters.get("unit"))
+        self.temperature_range = limits
+
+        if (
+            capability
+            and parameters.get("random_access", True)
+            and self.temperature_offset is not None
+        ):
+            self._attr_min_temp = round(
+                limits.get("min", 7 + self.temperature_offset)
+                - self.temperature_offset,
+                2,
+            )
+            self._attr_max_temp = round(
+                limits.get("max", 35 + self.temperature_offset)
+                - self.temperature_offset,
+                2,
+            )
+            self._attr_target_temperature_step = limits.get("precision") or 1
+            self._attr_supported_features |= ClimateEntityFeature.TARGET_TEMPERATURE
+
+        self._attr_fan_modes = get_modes(device, "fan_speed")
+
+        if self._attr_fan_modes:
+            self._attr_supported_features |= ClimateEntityFeature.FAN_MODE
+
+        self.swing_modes_map = {
+            SWING_MODES[mode]: mode
+            for mode in get_modes(device, "swing")
+            if mode in SWING_MODES
+        }
+        self._attr_swing_modes = list(self.swing_modes_map)
+
+        if self._attr_swing_modes:
+            self._attr_supported_features |= ClimateEntityFeature.SWING_MODE
+
+    @property
+    def hvac_mode(self):
+        power = self.get_value(ON_OFF, "on")
+
+        if power is False:
+            return HVACMode.OFF
+
+        if power is not True:
+            return None
+
+        if not self.thermostat_modes:
+            return self.default_mode
+
+        return HVAC_MODES.get(self.get_value(MODE, "thermostat"))
+
+    @property
+    def native_current_temperature(self):
+        prop = get_property(self.device or {}, FLOAT, "temperature") or {}
+        value = (prop.get("state") or {}).get("value")
+        offset = TEMPERATURE_OFFSETS.get((prop.get("parameters") or {}).get("unit"))
+
+        if value is not None and offset is not None:
+            return round(value - offset, 2)
+
+        return None
+
+    @property
+    def native_target_temperature(self):
+        value = self.get_value(RANGE, "temperature")
+
+        if value is not None and self.temperature_offset is not None:
+            return round(value - self.temperature_offset, 2)
+
+        return None
+
+    @property
+    def fan_mode(self):
+        return self.get_value(MODE, "fan_speed")
+
+    @property
+    def swing_mode(self):
+        return SWING_MODES.get(self.get_value(MODE, "swing"))
+
+    def mode_actions(self, hvac_mode):
+        if hvac_mode == HVACMode.OFF:
+            return [make_action(ON_OFF, "on", False)]
+
+        actions = []
+
+        if self.get_value(ON_OFF, "on") is not True:
+            actions.append(make_action(ON_OFF, "on", True))
+
+        if hvac_mode in self.thermostat_modes:
+            actions.append(make_action(MODE, "thermostat", str(hvac_mode)))
+
+        return actions
+
+    def temperature_action(self, temperature):
+        offset = self.temperature_offset
+        limits = self.temperature_range
+        minimum = limits.get("min", self.min_temp + offset)
+        maximum = limits.get("max", self.max_temp + offset)
+        precision = self.target_temperature_step
+
+        value = temperature + offset
+        value = minimum + round((value - minimum) / precision) * precision
+        value = round(max(minimum, min(maximum, value)), 6)
+
+        return make_action(RANGE, "temperature", value)
+
+    async def async_set_hvac_mode(self, hvac_mode):
+        if actions := self.mode_actions(hvac_mode):
+            await self.async_send(actions)
+
+    async def async_set_temperature(self, **kwargs):
+        actions = []
+
+        if (hvac_mode := kwargs.get(ATTR_HVAC_MODE)) is not None:
+            actions.extend(self.mode_actions(hvac_mode))
+
+        if (temperature := kwargs.get(ATTR_TEMPERATURE)) is not None:
+            actions.append(self.temperature_action(temperature))
+
+        if actions:
+            await self.async_send(actions)
+
+    async def async_set_fan_mode(self, fan_mode):
+        await self.async_send([make_action(MODE, "fan_speed", fan_mode)])
+
+    async def async_set_swing_mode(self, swing_mode):
+        await self.async_send(
+            [make_action(MODE, "swing", self.swing_modes_map[swing_mode])]
+        )
+
+    async def async_turn_on(self):
+        await self.async_send([make_action(ON_OFF, "on", True)])
+
+    async def async_turn_off(self):
+        await self.async_send([make_action(ON_OFF, "on", False)])
