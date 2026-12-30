@@ -6,9 +6,17 @@ from functools import cached_property
 import voluptuous as vol
 from aiohttp import ClientError
 from homeassistant.auth.mfa_modules import totp
-from homeassistant.config_entries import ConfigFlow
+from homeassistant.config_entries import (
+    ConfigEntryState,
+    ConfigFlow,
+    OptionsFlowWithReload,
+)
+from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
 from homeassistant.helpers.selector import (
+    SelectOptionDict,
+    SelectSelector,
+    SelectSelectorConfig,
     TextSelector,
     TextSelectorConfig,
     TextSelectorType,
@@ -24,6 +32,11 @@ PASSWORD = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
 
 class YandexStationConfigFlow(ConfigFlow, domain=DOMAIN):
     VERSION = 1
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry):
+        return YandexStationOptionsFlow()
 
     @cached_property
     def yandex(self):
@@ -128,3 +141,61 @@ class YandexStationConfigFlow(ConfigFlow, domain=DOMAIN):
             ),
             errors=errors,
         )
+
+
+class YandexStationOptionsFlow(OptionsFlowWithReload):
+    async def async_step_init(self, user_input=None):
+        entry = self.config_entry
+
+        if entry.state != ConfigEntryState.LOADED:
+            return self.async_abort(reason="not_loaded")
+
+        if user_input is not None:
+            return self.async_create_entry(title="", data=user_input)
+
+        data = entry.runtime_data.user_info
+        households = {
+            house["id"]: house["name"] for house in data.get("households", [])
+        }
+        rooms = {room["id"]: room["name"] for room in data.get("rooms", [])}
+        devices = {}
+
+        for device in data.get("devices", []):
+            quasar = device.get("quasar_info") or {}
+
+            if not quasar.get("device_id") or not quasar.get("platform"):
+                continue
+
+            label = " / ".join(
+                part
+                for part in (
+                    households.get(device.get("household_id")),
+                    rooms.get(device.get("room")),
+                    device["name"],
+                )
+                if part
+            )
+            devices[device["id"]] = label
+
+        schema = {}
+
+        for key, choices in (
+            ("households", households),
+            ("exclude_devices", devices),
+        ):
+            if not choices:
+                continue
+
+            selected = [
+                value for value in entry.options.get(key, []) if value in choices
+            ]
+            options = [
+                SelectOptionDict(value=value, label=label)
+                for value, label in sorted(choices.items(), key=lambda item: item[1])
+            ]
+
+            schema[vol.Optional(key, default=selected)] = SelectSelector(
+                SelectSelectorConfig(options=options, multiple=True)
+            )
+
+        return self.async_show_form(step_id="init", data_schema=vol.Schema(schema))

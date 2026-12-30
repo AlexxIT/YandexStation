@@ -27,5 +27,20 @@
       "qr_pending": "Login not confirmed yet",
       "token_required": "Enter at least one token"
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Device selection",
+        "description": "Select the smart homes to import and exclude any unwanted stations. Leave the homes field empty to import from all homes.",
+        "data": {
+          "households": "Homes",
+          "exclude_devices": "Excluded stations"
+        }
+      }
+    },
+    "abort": {
+      "not_loaded": "The integration must be loaded before configuring devices."
+    }
   }
 }

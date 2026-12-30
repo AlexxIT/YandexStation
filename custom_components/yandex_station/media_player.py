@@ -16,7 +16,6 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from . import DOMAIN
 from .api.glagol import YandexGlagol
 
-
 LOCAL_FEATURES = (
     MediaPlayerEntityFeature.PLAY
     | MediaPlayerEntityFeature.PAUSE
@@ -33,7 +32,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
 
     rooms = {room["id"]: room["name"] for room in data.get("rooms", [])}
 
-    for device in data.get("devices", []):
+    for device in account.get_devices(entry.options):
         quasar = device.get("quasar_info") or {}
         device_id = quasar.get("device_id")
         platform = quasar.get("platform")
