@@ -10,30 +10,31 @@ from homeassistant.helpers.aiohttp_client import async_create_clientsession
 from .api.iot import YandexIoT
 from .api.quasar import YandexQuasar
 from .api.session import YandexSession
+from .hass.const import DOMAIN
 from .hass.coordinator import YandexCoordinator
 from .hass.discovery import StationDiscovery
 from .hass.services import async_setup_services
+from .station.entity import is_station
 
-DOMAIN = "yandex_station"
 PLATFORMS = [
-    Platform.MEDIA_PLAYER,
-    Platform.SWITCH,
-    Platform.LIGHT,
-    Platform.SENSOR,
     Platform.BINARY_SENSOR,
-    Platform.CLIMATE,
-    Platform.FAN,
-    Platform.HUMIDIFIER,
-    Platform.COVER,
-    Platform.VACUUM,
-    Platform.VALVE,
-    Platform.SELECT,
-    Platform.NUMBER,
     Platform.BUTTON,
-    Platform.EVENT,
     Platform.CALENDAR,
     Platform.CAMERA,
+    Platform.CLIMATE,
+    Platform.COVER,
+    Platform.EVENT,
+    Platform.FAN,
+    Platform.HUMIDIFIER,
+    Platform.LIGHT,
     Platform.LOCK,
+    Platform.MEDIA_PLAYER,
+    Platform.NUMBER,
+    Platform.SELECT,
+    Platform.SENSOR,
+    Platform.SWITCH,
+    Platform.VACUUM,
+    Platform.VALVE,
     Platform.WATER_HEATER,
 ]
 
@@ -49,8 +50,6 @@ class AccountData:
         return self.coordinator.data
 
     def get_devices(self, options):
-        from .station.entity import is_station
-
         homes = set(options.get("include_homes", []))
         rooms = set(options.get("include_rooms", []))
         included = set(options.get("include_devices", []))
@@ -73,7 +72,8 @@ async def async_setup(hass, config):
     discovery = StationDiscovery(hass)
     await discovery.async_start()
     hass.data[DOMAIN] = discovery
-    async_setup_services(hass, DOMAIN)
+
+    async_setup_services(hass)
 
     return True
 
@@ -124,8 +124,6 @@ def async_remove_stale_devices(hass, entry):
 
 
 async def async_unload_entry(hass, entry):
-    if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
-        return False
-
     await entry.runtime_data.coordinator.stop_updates()
-    return True
+
+    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)

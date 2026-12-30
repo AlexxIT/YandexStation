@@ -4,7 +4,7 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity import Entity, EntityCategory
 
-from .. import DOMAIN
+from ..hass.const import DOMAIN
 from ..hass.entity import get_device_metadata, is_media_device
 
 

@@ -1,6 +1,6 @@
 """Set up Yandex Smart Home media players."""
 
-from . import DOMAIN
+from .hass.const import DOMAIN
 from .hass.entity import is_media_device
 from .hass.media_player import YandexMediaPlayer
 from .station.entity import is_station

@@ -8,8 +8,8 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .. import DOMAIN
 from ..api.session import InvalidAuth
+from .const import DOMAIN
 
 ON_OFF = "devices.capabilities.on_off"
 RANGE = "devices.capabilities.range"

@@ -1,6 +1,6 @@
 """Privacy-preserving diagnostics from the existing integration cache."""
 
-from . import DOMAIN
+from .hass.const import DOMAIN
 
 
 def describe_item(item):

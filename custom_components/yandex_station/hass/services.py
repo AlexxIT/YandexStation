@@ -9,6 +9,8 @@ from homeassistant.helpers.service import async_register_admin_service
 
 from ..api.quasar import YandexQuasar
 from ..api.session import InvalidAuth
+from .const import DOMAIN
+from ..station.entity import is_station
 
 ALICE_SETTINGS_SCHEMA = vol.Schema(
     {
@@ -48,15 +50,13 @@ STATION_SETTINGS_SCHEMA = vol.Schema(
 )
 
 
-def async_setup_services(hass, domain):
-    from ..station.entity import is_station
-
+def async_setup_services(hass):
     async def set_alice_settings(call):
         entry = hass.config_entries.async_get_entry(call.data["config_entry_id"])
 
         if (
             entry is None
-            or entry.domain != domain
+            or entry.domain != DOMAIN
             or entry.state != ConfigEntryState.LOADED
         ):
             raise ServiceValidationError("Select a loaded Yandex.Station account")
@@ -81,7 +81,7 @@ def async_setup_services(hass, domain):
             raise HomeAssistantError("Unable to update Alice settings") from exc
 
     async_register_admin_service(
-        hass, domain, "set_alice_settings", set_alice_settings, ALICE_SETTINGS_SCHEMA
+        hass, DOMAIN, "set_alice_settings", set_alice_settings, ALICE_SETTINGS_SCHEMA
     )
 
     async def set_station_settings(call):
@@ -99,7 +99,7 @@ def async_setup_services(hass, domain):
             entry = hass.config_entries.async_get_entry(entry_id)
             if (
                 entry is None
-                or entry.domain != domain
+                or entry.domain != DOMAIN
                 or entry.state != ConfigEntryState.LOADED
             ):
                 continue
@@ -111,7 +111,7 @@ def async_setup_services(hass, domain):
             for device in account.get_devices(entry.options):
                 if (
                     is_station(device)
-                    and (domain, device["quasar_info"]["device_id"])
+                    and (DOMAIN, device["quasar_info"]["device_id"])
                     in registry_device.identifiers
                 ):
                     matches.append((account.cloud, device))
@@ -144,7 +144,7 @@ def async_setup_services(hass, domain):
 
     async_register_admin_service(
         hass,
-        domain,
+        DOMAIN,
         "set_station_settings",
         set_station_settings,
         STATION_SETTINGS_SCHEMA,

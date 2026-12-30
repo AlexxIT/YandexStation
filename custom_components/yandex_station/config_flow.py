@@ -22,8 +22,8 @@ from homeassistant.helpers.selector import (
     TextSelectorType,
 )
 
-from . import DOMAIN
 from .api.session import InvalidAuth, YandexSession
+from .hass.const import DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 
