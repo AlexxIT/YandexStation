@@ -26,6 +26,7 @@ class YandexSession:
         self.iot_token = iot_token
         self.save_token = save_token
         self.token_lock = asyncio.Lock()
+        self.glagol_tokens = {}
 
     async def get_iot_token(self):
         async with self.token_lock:

@@ -9,7 +9,6 @@ import uuid
 from aiohttp import WSMsgType
 
 _LOGGER = logging.getLogger(__name__)
-_TOKENS = {}
 _TOKEN_TTL = 24 * 60 * 60
 
 
@@ -58,7 +57,7 @@ class YandexGlagol:
                             _LOGGER.debug("Glagol %s: %r", self.device_id, msg)
 
                             if msg.type == WSMsgType.CLOSE and msg.data == 4000:
-                                _TOKENS.pop(self.device_id, None)
+                                self.session.glagol_tokens.pop(self.device_id, None)
 
                             break
 
@@ -90,10 +89,11 @@ class YandexGlagol:
         if self.ws is None or self.ws.closed:
             raise RuntimeError("Station disconnected")
 
-        token, expires = _TOKENS.get(self.device_id, (None, 0))
+        tokens = self.session.glagol_tokens
+        token, expires = tokens.get(self.device_id, (None, 0))
         if token is None or time.monotonic() >= expires:
             token = await self.device_token()
-            _TOKENS[self.device_id] = (token, time.monotonic() + _TOKEN_TTL)
+            tokens[self.device_id] = (token, time.monotonic() + _TOKEN_TTL)
 
         if self.ws is None or self.ws.closed:
             raise RuntimeError("Station disconnected")

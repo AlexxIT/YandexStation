@@ -1,5 +1,7 @@
 """Shared local discovery of Yandex Stations."""
 
+import asyncio
+
 from homeassistant.components import zeroconf
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 from zeroconf import ServiceStateChange
@@ -31,7 +33,8 @@ class StationDiscovery:
             listener(station)
 
         def unsubscribe():
-            self.listeners.remove(listener)
+            if listener in self.listeners:
+                self.listeners.remove(listener)
 
         return unsubscribe
 
@@ -72,8 +75,10 @@ class StationDiscovery:
     async def async_stop(self, event):
         self.stopped = True
 
-        for task in tuple(self.tasks):
+        tasks = tuple(self.tasks)
+        for task in tasks:
             task.cancel()
 
         await self.browser.async_cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
         self.listeners.clear()

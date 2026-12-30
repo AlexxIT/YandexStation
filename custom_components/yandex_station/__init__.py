@@ -117,7 +117,9 @@ def async_remove_stale_devices(hass, entry):
 
     for device in dr.async_entries_for_config_entry(registry, entry.entry_id):
         if device.identifiers.isdisjoint(identifiers):
-            registry.async_remove_device(device.id)
+            registry.async_update_device(
+                device.id, remove_config_entry_id=entry.entry_id
+            )
 
 
 async def async_unload_entry(hass, entry):
