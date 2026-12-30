@@ -3,13 +3,17 @@
 import json
 import re
 
+from homeassistant.components import media_source
 from homeassistant.exceptions import HomeAssistantError
 
 from ..media import playback
 
 
 async def play_media(station, media_type, media_id, **kwargs):
-    if media_type in ("text", "tts"):
+    if media_source.is_media_source_id(media_id):
+        await playback.play_media_source(station, media_id, kwargs.get("extra"))
+
+    elif media_type in ("text", "tts"):
         if station.local:
             await station.update_form(
                 "personal_assistant.scenarios.quasar.iot.repeat_phrase",

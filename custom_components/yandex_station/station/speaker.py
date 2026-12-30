@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from math import isfinite
 
 from aiohttp import ClientError
+from homeassistant.components import media_source
 from homeassistant.components.media_player import (
     MediaPlayerDeviceClass,
     MediaPlayerEntityFeature,
@@ -37,6 +38,7 @@ LOCAL_FEATURES = (
     | MediaPlayerEntityFeature.PAUSE
     | MediaPlayerEntityFeature.VOLUME_SET
     | MediaPlayerEntityFeature.PLAY_MEDIA
+    | MediaPlayerEntityFeature.BROWSE_MEDIA
 )
 
 
@@ -376,3 +378,10 @@ class YandexStation(YandexMediaPlayer):
 
     async def async_play_media(self, media_type, media_id, **kwargs):
         await play_media(self, media_type, media_id, **kwargs)
+
+    async def async_browse_media(self, media_content_type=None, media_content_id=None):
+        return await media_source.async_browse_media(
+            self.hass,
+            media_content_id,
+            content_filter=lambda item: item.media_content_type.startswith("audio/"),
+        )
