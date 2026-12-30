@@ -49,6 +49,8 @@ class AccountData:
         return self.coordinator.data
 
     def get_devices(self, options):
+        from .station.entity import is_station
+
         homes = set(options.get("include_homes", []))
         rooms = set(options.get("include_rooms", []))
         included = set(options.get("include_devices", []))
@@ -62,12 +64,7 @@ class AccountData:
                 device.get("household_id") in homes
                 or device.get("room") in rooms
                 or device["id"] in included
-                or (
-                    not device.get("sharing_info")
-                    and (info := device.get("quasar_info"))
-                    and info.get("platform")
-                    and info["platform"] not in {"saturn", "mike", "cherry"}
-                )
+                or (not device.get("sharing_info") and is_station(device))
             ):
                 yield device
 

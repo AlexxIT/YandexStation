@@ -72,8 +72,6 @@ class YandexGlagol:
                             delay = 5
                             self.update(data["state"])
 
-            except asyncio.CancelledError:
-                raise
             except Exception as exc:
                 _LOGGER.debug("Glagol %s: %r", self.device_id, exc, exc_info=True)
             finally:

@@ -198,12 +198,12 @@ class YandexMediaPlayer(YandexIoTEntity, MediaPlayerEntity):
         )
 
     async def async_set_volume_level(self, volume):
-        if self.volume_range is None or not self.volume_parameters.get(
-            "random_access", True
-        ):
+        limits = self.volume_range
+
+        if limits is None or not self.volume_parameters.get("random_access", True):
             raise HomeAssistantError("Cloud volume control is not supported")
 
-        minimum, maximum = self.volume_range
+        minimum, maximum = limits
         step = self.cloud_volume_step
         value = minimum + (maximum - minimum) * volume
 

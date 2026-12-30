@@ -181,8 +181,8 @@ class YandexStation(YandexMediaPlayer):
         if self.local:
             return self._attr_volume_level
 
-        if self.coordinator.quasar and self.quasar_volume is not None:
-            value = (self.quasar_volume.get("state") or {}).get("value")
+        if self.coordinator.quasar and (capability := self.quasar_volume) is not None:
+            value = (capability.get("state") or {}).get("value")
 
             if isinstance(value, dict):
                 value = value.get("value")
@@ -267,17 +267,22 @@ class YandexStation(YandexMediaPlayer):
         self.local = state is not None
         self.coordinator.set_station_state(self.device_id, state)
 
+        state = state or {}
+
         if self.tts_done is not None:
-            alice_state = (state or {}).get("aliceState")
+            alice_state = state.get("aliceState")
 
             if alice_state in ("SPEAKING", "NONE"):
                 self.tts_speaking = True
-            elif state is None or (self.tts_speaking and alice_state == "IDLE"):
+            elif not self.local or (self.tts_speaking and alice_state == "IDLE"):
                 self.tts_done.set()
 
-        player = (state or {}).get("playerState") or {}
+        player = state.get("playerState") or {}
 
-        self._attr_volume_level = (state or {}).get("volume")
+        volume = state.get("volume")
+        self._attr_volume_level = (
+            volume if type(volume) in (int, float) and 0 <= volume <= 1 else None
+        )
         self._attr_media_title = player.get("title") or None
         self._attr_media_artist = player.get("subtitle") or None
         self._attr_media_content_id = player.get("id")
@@ -348,7 +353,7 @@ class YandexStation(YandexMediaPlayer):
 
         self._attr_state = (
             MediaPlayerState.PLAYING
-            if (state or {}).get("playing")
+            if state.get("playing")
             else MediaPlayerState.PAUSED if player else MediaPlayerState.IDLE
         )
 
