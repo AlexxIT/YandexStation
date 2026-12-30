@@ -2,11 +2,13 @@
 
 from dataclasses import dataclass
 
+from aiohttp import CookieJar
 from homeassistant.const import Platform
 from homeassistant.helpers import device_registry as dr
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.aiohttp_client import async_create_clientsession
 
 from .api.iot import YandexIoT
+from .api.quasar import YandexQuasar
 from .api.session import YandexSession
 from .hass.coordinator import YandexIoTCoordinator
 from .hass.discovery import StationDiscovery
@@ -36,6 +38,7 @@ class AccountData:
     session: YandexSession
     iot: YandexIoT
     coordinator: YandexIoTCoordinator
+    quasar: YandexQuasar | None = None
 
     @property
     def user_info(self):
@@ -69,7 +72,7 @@ async def async_setup_entry(hass, entry):
         )
 
     session = YandexSession(
-        async_get_clientsession(hass),
+        async_create_clientsession(hass, cookie_jar=CookieJar(quote_cookie=False)),
         x_token=entry.data.get("x_token"),
         iot_token=entry.data.get("iot_token"),
         save_token=save_token,
@@ -80,7 +83,12 @@ async def async_setup_entry(hass, entry):
     coordinator = YandexIoTCoordinator(hass, entry, iot)
     await coordinator.async_config_entry_first_refresh()
 
-    entry.runtime_data = AccountData(session, iot, coordinator)
+    quasar = None
+
+    if session.x_token:
+        quasar = YandexQuasar(session)
+
+    entry.runtime_data = AccountData(session, iot, coordinator, quasar)
 
     async_remove_stale_devices(hass, entry)
 

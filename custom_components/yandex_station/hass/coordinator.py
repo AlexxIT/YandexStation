@@ -67,9 +67,25 @@ class YandexIoTCoordinator(DataUpdateCoordinator):
                 if data.get("id") != device_id:
                     raise ValueError("Unexpected IoT device ID")
 
-                for key in ("state", "capabilities", "properties"):
-                    if key in data:
-                        device[key] = data[key]
+                for key in ("capabilities", "properties"):
+                    if key not in data:
+                        continue
+
+                    items = {
+                        (item["type"], item.get("parameters", {}).get("instance")): item
+                        for item in device.get(key, [])
+                    }
+
+                    for item in data[key]:
+                        identity = (
+                            item["type"],
+                            item.get("parameters", {}).get("instance"),
+                        )
+                        if identity in items:
+                            items[identity].update(item)
+                        else:
+                            device.setdefault(key, []).append(item)
+                            items[identity] = item
 
         except (
             ClientError,

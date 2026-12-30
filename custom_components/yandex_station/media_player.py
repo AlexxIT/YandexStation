@@ -4,6 +4,7 @@ import asyncio
 from datetime import datetime, timezone
 from math import isfinite
 
+from aiohttp import ClientError
 from homeassistant.components.media_player import (
     MediaPlayerDeviceClass,
     MediaPlayerEntity,
@@ -16,6 +17,8 @@ from homeassistant.helpers.device_registry import DeviceInfo
 
 from . import DOMAIN
 from .api.glagol import YandexGlagol
+from .api.quasar import SERVER_ACTION
+from .api.session import InvalidAuth
 from .hass.entity import (
     MODE,
     ON_OFF,
@@ -56,7 +59,9 @@ async def async_setup_entry(hass, entry, async_add_entities):
         platform = quasar.get("platform")
 
         if device_id and platform:
-            station = YandexStation(coordinator, device, account.session)
+            station = YandexStation(
+                coordinator, device, account.session, account.quasar
+            )
             stations[device_id] = station
             entities.append(station)
 
@@ -152,11 +157,7 @@ class YandexMediaPlayer(YandexIoTEntity, MediaPlayerEntity):
 
     @property
     def cloud_available(self):
-        return (
-            super().available
-            and self.device.get("state") != "offline"
-            and bool(self.cloud_features)
-        )
+        return super().available
 
     @property
     def available(self):
@@ -287,13 +288,14 @@ class YandexMediaPlayer(YandexIoTEntity, MediaPlayerEntity):
 class YandexStation(YandexMediaPlayer):
     _attr_device_class = MediaPlayerDeviceClass.SPEAKER
 
-    def __init__(self, coordinator, device, session):
+    def __init__(self, coordinator, device, session, quasar=None):
         super().__init__(coordinator, device)
 
-        quasar = device["quasar_info"]
-        device_id = quasar["device_id"]
-        platform = quasar["platform"]
+        info = device["quasar_info"]
+        device_id = info["device_id"]
+        platform = info["platform"]
 
+        self.quasar = quasar
         self.host = None
         self.port = None
         self.task = None
@@ -310,6 +312,22 @@ class YandexStation(YandexMediaPlayer):
             name=device["name"],
             suggested_area=coordinator.get_room(device),
         )
+
+    def supports_cloud_text(self, instance):
+        return get_capability(self.device or {}, SERVER_ACTION, instance) is not None
+
+    @property
+    def cloud_features(self):
+        features = super().cloud_features
+
+        if (
+            self.quasar is not None
+            or self.supports_cloud_text("text_action")
+            or self.supports_cloud_text("phrase_action")
+        ):
+            features |= MediaPlayerEntityFeature.PLAY_MEDIA
+
+        return features
 
     @property
     def available(self):
@@ -453,10 +471,37 @@ class YandexStation(YandexMediaPlayer):
         else:
             await super().async_change_volume(direction)
 
+    async def async_cloud_text(self, instance, text):
+        if not self.cloud_available:
+            raise HomeAssistantError("Cloud station connection is unavailable")
+
+        if self.supports_cloud_text(instance):
+            await self.async_send([make_action(SERVER_ACTION, instance, text)])
+            return
+
+        if self.quasar is None:
+            raise HomeAssistantError(
+                "Cloud command requires full authorization with an X-token"
+            )
+
+        try:
+            await self.quasar.send(self.device_id, instance, text)
+        except InvalidAuth as exc:
+            raise HomeAssistantError("Quasar authorization failed") from exc
+        except (ClientError, TimeoutError, RuntimeError, ValueError, KeyError) as exc:
+            raise HomeAssistantError("Quasar station command failed") from exc
+
     async def async_play_media(self, media_type, media_id, **kwargs):
         if media_type in ("text", "tts"):
-            await self.send("sendText", text=f"Повтори за мной {media_id}")
+            instance = "phrase_action"
+            local_text = f"Повтори за мной {media_id}"
         elif media_type == "command":
-            await self.send("sendText", text=media_id)
+            instance = "text_action"
+            local_text = media_id
         else:
             raise HomeAssistantError("Unsupported media type")
+
+        if self.local:
+            await self.send("sendText", text=local_text)
+        else:
+            await self.async_cloud_text(instance, media_id)
