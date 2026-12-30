@@ -1,9 +1,7 @@
 """Authentication requests independent of Home Assistant."""
 
-import asyncio
 import logging
 import re
-from collections.abc import Callable
 from typing import Any, Literal, overload
 
 from aiohttp import ClientSession, ClientTimeout
@@ -21,44 +19,33 @@ class YandexSession:
         session: ClientSession,
         x_token: str | None = None,
         iot_token: str | None = None,
-        save_token: Callable[[str], None] | None = None,
     ) -> None:
         self.session = session
         self.headers = {}
         self.track = {}
         self.x_token = x_token
         self.iot_token = iot_token
-        self.save_token = save_token
-        self.token_lock = asyncio.Lock()
         self.glagol_tokens = {}
 
     async def get_iot_token(self) -> str:
-        async with self.token_lock:
-            if self.iot_token:
-                return self.iot_token
+        if not self.x_token:
+            raise InvalidAuth("IoT token missing")
 
-            if not self.x_token:
-                raise InvalidAuth("IoT token missing")
+        result = await self.request(
+            "POST",
+            "https://oauth.mobile.yandex.net/1/token",
+            data={
+                "client_id": "23cabbbdc6cd418abb4b39c32c41195d",
+                "client_secret": "53bc75238f0c4d08a118e51fe9203300",
+                "grant_type": "x-token",
+                "access_token": self.x_token,
+            },
+        )
 
-            result = await self.request(
-                "POST",
-                "https://oauth.mobile.yandex.net/1/token",
-                data={
-                    "client_id": "23cabbbdc6cd418abb4b39c32c41195d",
-                    "client_secret": "53bc75238f0c4d08a118e51fe9203300",
-                    "grant_type": "x-token",
-                    "access_token": self.x_token,
-                },
-            )
+        if not (token := result.get("access_token")):
+            raise InvalidAuth("IoT token exchange failed")
 
-            if not (token := result.get("access_token")):
-                raise InvalidAuth("IoT token exchange failed")
-
-            if self.save_token:
-                self.save_token(token)
-
-            self.iot_token = token
-            return token
+        return token
 
     @overload
     async def request(

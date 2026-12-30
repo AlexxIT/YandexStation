@@ -10,12 +10,10 @@ class YandexIoT:
         self.session = session
 
     async def request(self, method: str, path: str, **kwargs: Any) -> dict[str, Any]:
-        token = await self.session.get_iot_token()
-
         result = await self.session.request(
             method,
             f"https://api.iot.yandex.net/v1.0/{path}",
-            auth=f"Bearer {token}",
+            auth=f"Bearer {self.session.iot_token}",
             **kwargs,
         )
 

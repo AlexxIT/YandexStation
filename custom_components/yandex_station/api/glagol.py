@@ -36,13 +36,11 @@ class YandexGlagol:
         self.write_lock = asyncio.Lock()
 
     async def device_token(self) -> str:
-        token = await self.session.get_iot_token()
-
         raw = await self.session.request(
             "GET",
             "https://quasar.yandex.net/glagol/token",
             params={"device_id": self.device_id, "platform": self.platform},
-            auth=f"OAuth {token}",
+            auth=f"OAuth {self.session.iot_token}",
             raw=True,
         )
 

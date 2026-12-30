@@ -2,16 +2,17 @@
 
 from typing import Any
 
-from aiohttp import CookieJar
+from aiohttp import ClientError, CookieJar
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
 
 from .api.iot import YandexIoT
 from .api.quasar import YandexQuasar
-from .api.session import YandexSession
+from .api.session import InvalidAuth, YandexSession
 from .hass.account import AccountData
 from .hass.const import DOMAIN
 from .hass.coordinator import YandexCoordinator
@@ -54,17 +55,23 @@ async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
 async def async_setup_entry(
     hass: HomeAssistant, entry: ConfigEntry[AccountData]
 ) -> bool:
-    def save_token(token: str) -> None:
-        hass.config_entries.async_update_entry(
-            entry, data={**entry.data, "iot_token": token}
-        )
-
     session = YandexSession(
         async_create_clientsession(hass, cookie_jar=CookieJar(quote_cookie=False)),
         x_token=entry.data.get("x_token"),
         iot_token=entry.data.get("iot_token"),
-        save_token=save_token,
     )
+
+    if not session.iot_token:
+        try:
+            session.iot_token = await session.get_iot_token()
+        except InvalidAuth as exc:
+            raise ConfigEntryAuthFailed("Yandex authorization failed") from exc
+        except (ClientError, TimeoutError, ValueError, KeyError) as exc:
+            raise ConfigEntryNotReady("Cannot obtain IoT token") from exc
+
+        hass.config_entries.async_update_entry(
+            entry, data={**entry.data, "iot_token": session.iot_token}
+        )
 
     cloud = YandexQuasar(session) if session.x_token else YandexIoT(session)
     coordinator = YandexCoordinator(hass, entry, cloud)
