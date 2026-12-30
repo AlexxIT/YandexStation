@@ -11,18 +11,18 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .api.session import InvalidAuth
-from .hass.account import AccountData
-from .hass.coordinator import YandexCoordinator
-from .hass.entity import (
+from .api.device import (
     ON_OFF,
     RANGE,
     RANGE_INSTANCES,
-    YandexIoTEntity,
     is_media_device,
     is_stateless_switch,
     make_action,
 )
+from .api.session import InvalidAuth
+from .hass.account import AccountData
+from .hass.coordinator import YandexCoordinator
+from .hass.entity import YandexIoTEntity
 
 SWITCH_TYPES = {
     "devices.types.switch",

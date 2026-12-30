@@ -7,8 +7,9 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
+from .api.device import LOCK, get_capability, make_action
 from .hass.account import AccountData
-from .hass.entity import LOCK, YandexIoTEntity, get_capability, make_action
+from .hass.entity import YandexIoTEntity
 
 
 async def async_setup_entry(

@@ -25,7 +25,6 @@ class YandexSession:
         self.track = {}
         self.x_token = x_token
         self.iot_token = iot_token
-        self.glagol_tokens = {}
 
     async def get_iot_token(self) -> str:
         if not self.x_token:

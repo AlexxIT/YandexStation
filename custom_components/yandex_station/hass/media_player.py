@@ -12,12 +12,12 @@ from homeassistant.components.media_player import (
 from homeassistant.exceptions import HomeAssistantError
 
 from .coordinator import YandexCoordinator
-from .entity import (
+from .entity import YandexIoTEntity
+from ..api.device import (
     MODE,
     ON_OFF,
     RANGE,
     TOGGLE,
-    YandexIoTEntity,
     get_capability,
     get_modes,
     make_action,

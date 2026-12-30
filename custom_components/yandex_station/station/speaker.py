@@ -19,22 +19,13 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
 from .entity import station_device_info
 from .state import LOCAL_FEATURES, update_player_state
+from ..api.device import get_capability, make_action
 from ..api.glagol import YandexGlagol
-from ..api.quasar_data import QUASAR, SERVER_ACTION
+from ..api.quasar.data import QUASAR, SERVER_ACTION
+from ..api.quasar_info import TV_PLATFORMS
 from ..api.session import InvalidAuth, YandexSession
 from ..hass.coordinator import YandexCoordinator
-from ..hass.entity import get_capability, make_action
 from ..hass.media_player import YandexMediaPlayer
-
-TV_PLATFORMS = {
-    "goya",
-    "magritte",
-    "magritte_2",
-    "monet",
-    "monet_2",
-    "levitan",
-    "malevich",
-}
 
 
 class YandexStation(YandexMediaPlayer):
@@ -53,9 +44,6 @@ class YandexStation(YandexMediaPlayer):
         platform = quasar["platform"]
 
         self.platform = platform
-        self.host = None
-        self.port = None
-        self.task = None
         self.local = False
         self.local_features = LOCAL_FEATURES
         self.last_volume = 0.5
@@ -208,8 +196,7 @@ class YandexStation(YandexMediaPlayer):
             )
         )
 
-        if self.host and self.port:
-            self.start_connection()
+        self.glagol.start(self.hass.async_create_background_task)
 
     @callback
     def on_cloud_push(self, data: dict[str, Any]) -> None:
@@ -225,35 +212,8 @@ class YandexStation(YandexMediaPlayer):
                     {**state, "entity_id": self.entity_id, "name": self.name},
                 )
 
-    def start_connection(self) -> None:
-        previous = self.task
-        if previous:
-            previous.cancel()
-
-        async def connect() -> None:
-            if previous:
-                await asyncio.gather(previous, return_exceptions=True)
-            await self.glagol.run(self.host, self.port)
-
-        self.task = self.hass.async_create_background_task(
-            connect(), f"Glagol {self.unique_id}"
-        )
-
-    def update_address(self, host: str, port: int) -> None:
-        if (host, port) == (self.host, self.port):
-            return
-
-        self.host, self.port = host, port
-
-        if self.hass is not None:
-            self.start_connection()
-
     async def async_will_remove_from_hass(self) -> None:
-        if self.task:
-            self.task.cancel()
-            await asyncio.gather(self.task, return_exceptions=True)
-            self.task = None
-
+        await self.glagol.stop()
         await super().async_will_remove_from_hass()
 
     @property

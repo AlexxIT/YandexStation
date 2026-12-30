@@ -15,11 +15,12 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
+from .api.device import get_capability
+from .api.quasar_info import is_station
 from .api.session import InvalidAuth
 from .hass.account import AccountData
 from .hass.coordinator import YandexCoordinator
-from .hass.entity import get_capability
-from .station.entity import is_station, station_device_info
+from .station.entity import station_device_info
 
 SCAN_INTERVAL = timedelta(minutes=5)
 DAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")

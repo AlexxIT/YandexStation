@@ -7,8 +7,8 @@ from typing import Any
 from .coordinator import YandexCoordinator
 from ..api.iot import YandexIoT
 from ..api.quasar import YandexQuasar
+from ..api.quasar_info import is_station
 from ..api.session import YandexSession
-from ..station.entity import is_station
 
 
 @dataclass

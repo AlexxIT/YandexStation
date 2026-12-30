@@ -6,32 +6,20 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity import Entity, EntityCategory
 
+from ..api.device import get_device_metadata
 from ..hass.const import DOMAIN
 from ..hass.coordinator import YandexCoordinator
-from ..hass.entity import get_device_metadata, is_media_device
-
-
-def is_station(device: dict[str, Any]) -> bool:
-    info = device.get("quasar_info") or {}
-    return bool(
-        info.get("device_id") and info.get("platform") and is_media_device(device)
-    )
 
 
 def station_device_info(
     coordinator: YandexCoordinator, device: dict[str, Any]
 ) -> DeviceInfo:
     info = device["quasar_info"]
-    metadata = {
-        "manufacturer": "Yandex",
-        "model": info["platform"],
-        **get_device_metadata(device),
-    }
     return DeviceInfo(
         identifiers={(DOMAIN, info["device_id"])},
         name=device["name"],
         suggested_area=coordinator.get_room(device),
-        **metadata,
+        **get_device_metadata(device),
     )
 
 

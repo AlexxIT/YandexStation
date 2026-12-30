@@ -8,14 +8,10 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
+from .api.device import EVENT, get_property, get_property_instance
 from .hass.account import AccountData
 from .hass.coordinator import YandexCoordinator
-from .hass.entity import (
-    EVENT,
-    YandexIoTPropertyEntity,
-    get_property,
-    get_property_instance,
-)
+from .hass.entity import YandexIoTPropertyEntity
 
 EVENT_TYPES = {
     "button": EventDeviceClass.BUTTON,

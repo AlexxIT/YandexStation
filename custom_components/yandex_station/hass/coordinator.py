@@ -12,87 +12,13 @@ from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
+from ..api.device import item_identity, merge_device
 from ..api.iot import YandexIoT
 from ..api.quasar import YandexQuasar
-from ..api.quasar_data import normalize_device
+from ..api.quasar.data import normalize_device
 from ..api.session import InvalidAuth
 
 _LOGGER = logging.getLogger(__name__)
-
-
-def item_identity(item: dict[str, Any]) -> tuple[str, str | None]:
-    type_ = item["type"]
-
-    if type_ in (
-        "devices.capabilities.on_off",
-        "devices.capabilities.color_setting",
-        "devices.capabilities.lock",
-    ):
-        return type_, None
-
-    instance = (item.get("parameters") or {}).get("instance")
-
-    if instance is None:
-        instance = (item.get("state") or {}).get("instance")
-
-    return type_, instance
-
-
-def merge_device(
-    device: dict[str, Any], data: dict[str, Any], quasar: bool = False
-) -> None:
-    """Merge a partial update without losing discovery metadata."""
-    if quasar:
-        data = normalize_device(data)
-        if "status_info" in data:
-            device["status_info"] = {
-                **(device.get("status_info") or {}),
-                **(data["status_info"] or {}),
-            }
-
-    if "state" in data:
-        device["state"] = data["state"]
-
-    for key in ("capabilities", "properties"):
-        if key not in data:
-            continue
-
-        items = {item_identity(item): item for item in device.get(key, [])}
-
-        for item in data[key]:
-            identity = item_identity(item)
-            previous = items.pop(identity, None)
-
-            if previous is None:
-                matches = [
-                    (key_, value)
-                    for key_, value in items.items()
-                    if key_[0] == identity[0]
-                    and (key_[1] is None or identity[1] is None)
-                ]
-
-                if len(matches) == 1:
-                    previous_key, previous = matches[0]
-                    items.pop(previous_key)
-                elif len(matches) > 1:
-                    continue
-
-            if previous is None:
-                device.setdefault(key, []).append(item)
-                items[identity] = item
-            else:
-                # Partial updates must not discard discovery metadata.
-                if isinstance(item.get("parameters"), dict):
-                    item = {
-                        **item,
-                        "parameters": {
-                            **(previous.get("parameters") or {}),
-                            **item["parameters"],
-                        },
-                    }
-
-                previous.update(item)
-                items[item_identity(previous)] = previous
 
 
 class YandexCoordinator(DataUpdateCoordinator):
@@ -210,7 +136,10 @@ class YandexCoordinator(DataUpdateCoordinator):
                 if data.get("id") != device_id:
                     raise ValueError("Unexpected cloud device ID")
 
-                merge_device(self.devices[device_id], data, self.quasar)
+                merge_device(
+                    self.devices[device_id],
+                    normalize_device(data) if self.quasar else data,
+                )
 
         except (
             ClientError,
@@ -234,7 +163,7 @@ class YandexCoordinator(DataUpdateCoordinator):
             if device_id not in self.devices:
                 return
 
-            merge_device(self.devices[device_id], data, True)
+            merge_device(self.devices[device_id], normalize_device(data))
 
         async_dispatcher_send(self.hass, self.device_signal(device_id))
         async_dispatcher_send(self.hass, f"{self.device_signal(device_id)}_push", data)

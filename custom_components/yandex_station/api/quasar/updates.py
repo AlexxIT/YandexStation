@@ -7,7 +7,7 @@ from typing import Any
 
 from aiohttp import ClientError, ClientSession, WSMsgType
 
-from .session import InvalidAuth
+from ..session import InvalidAuth
 
 _LOGGER = logging.getLogger(__name__)
 

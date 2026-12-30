@@ -14,20 +14,20 @@ from homeassistant.const import ATTR_TEMPERATURE, UnitOfTemperature
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .hass.account import AccountData
-from .hass.coordinator import YandexCoordinator
-from .hass.entity import (
+from .api.device import (
     FLOAT,
     MODE,
     ON_OFF,
     RANGE,
     TEMPERATURE_OFFSETS,
-    YandexIoTEntity,
     get_capability,
     get_modes,
     get_property,
     make_action,
 )
+from .hass.account import AccountData
+from .hass.coordinator import YandexCoordinator
+from .hass.entity import YandexIoTEntity
 
 DEVICE_TYPES = {
     "devices.types.thermostat": HVACMode.HEAT,

@@ -26,22 +26,32 @@ async def play_media(
     if media_source.is_media_source_id(media_id):
         await playback.play_media_source(station, media_id, extra)
 
-    elif media_type in ("text", "tts"):
-        if station.local:
-            await speak(
-                station,
-                "personal_assistant.scenarios.quasar.iot.repeat_phrase",
-                extra.get("volume_level"),
-                phrase_to_repeat=media_id,
-            )
-        else:
-            await station.send_cloud(media_id, is_tts=True)
+    elif media_type in ("brightness", "visualization", "dnd_mode", "locale"):
+        raise HomeAssistantError("Use the yandex_station.set_station_settings action")
+
+    elif media_type == "settings":
+        raise HomeAssistantError("Use the yandex_station.set_alice_settings action")
+
+    elif not station.local and media_type in ("text", "tts", "command"):
+        await station.send_cloud(media_id, is_tts=media_type != "command")
+
+    else:
+        await play_media_local(station, media_type, media_id, extra)
+
+
+async def play_media_local(
+    station: YandexStation, media_type: str, media_id: str, extra: dict[str, Any]
+) -> None:
+    if media_type in ("text", "tts"):
+        await speak(
+            station,
+            "personal_assistant.scenarios.quasar.iot.repeat_phrase",
+            extra.get("volume_level"),
+            phrase_to_repeat=media_id,
+        )
 
     elif media_type == "command":
-        if station.local:
-            await station.send("sendText", text=media_id)
-        else:
-            await station.send_cloud(media_id)
+        await station.send("sendText", text=media_id)
 
     elif media_type == "dialog":
         await speak(
@@ -61,12 +71,6 @@ async def play_media(
             raise HomeAssistantError("Invalid Glagol JSON payload") from exc
 
         await station.send(command, **payload)
-
-    elif media_type in ("brightness", "visualization", "dnd_mode", "locale"):
-        raise HomeAssistantError("Use the yandex_station.set_station_settings action")
-
-    elif media_type == "settings":
-        raise HomeAssistantError("Use the yandex_station.set_alice_settings action")
 
     elif media_id.startswith(("http://", "https://", "/local/", "/media/")):
         await playback.play_audio(

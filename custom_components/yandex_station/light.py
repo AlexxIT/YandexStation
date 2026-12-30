@@ -14,16 +14,10 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
+from .api.device import COLOR_SETTING, ON_OFF, RANGE, get_capability, make_action
 from .hass.account import AccountData
 from .hass.coordinator import YandexCoordinator
-from .hass.entity import (
-    COLOR_SETTING,
-    ON_OFF,
-    RANGE,
-    YandexIoTEntity,
-    get_capability,
-    make_action,
-)
+from .hass.entity import YandexIoTEntity
 
 
 async def async_setup_entry(

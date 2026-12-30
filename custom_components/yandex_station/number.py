@@ -8,20 +8,20 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .hass.account import AccountData
-from .hass.coordinator import YandexCoordinator
-from .hass.entity import (
+from .api.device import (
     KETTLE,
     ON_OFF,
     RANGE,
     RANGE_INSTANCES,
     TEMPERATURE_OFFSETS,
-    YandexIoTEntity,
     get_capability,
     get_kettle_temperature,
     is_media_device,
     make_action,
 )
+from .hass.account import AccountData
+from .hass.coordinator import YandexCoordinator
+from .hass.entity import YandexIoTEntity
 from .hass.openable import OPENABLE_TYPES
 
 UNITS = {

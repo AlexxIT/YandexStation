@@ -3,12 +3,12 @@
 from typing import Any
 
 from .coordinator import YandexCoordinator
-from .entity import (
+from .entity import YandexIoTEntity
+from ..api.device import (
     EVENT,
     ON_OFF,
     RANGE,
     TOGGLE,
-    YandexIoTEntity,
     get_capability,
     get_property,
     make_action,

@@ -10,8 +10,8 @@ from homeassistant.helpers.service import async_register_admin_service
 
 from .const import DOMAIN
 from ..api.quasar import YandexQuasar
+from ..api.quasar_info import is_station
 from ..api.session import InvalidAuth
-from ..station.entity import is_station
 
 ALICE_SETTINGS_SCHEMA = vol.Schema(
     {

@@ -7,18 +7,18 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .hass.account import AccountData
-from .hass.coordinator import YandexCoordinator
-from .hass.entity import (
+from .api.device import (
     FAN_DEVICE_TYPES,
     ON_OFF,
     TOGGLE,
-    YandexIoTEntity,
     get_capability,
     is_media_device,
     is_stateless_switch,
     make_action,
 )
+from .hass.account import AccountData
+from .hass.coordinator import YandexCoordinator
+from .hass.entity import YandexIoTEntity
 from .hass.openable import OPENABLE_TYPES, get_openable_controls
 
 DEVICE_CLASSES = {

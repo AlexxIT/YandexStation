@@ -8,10 +8,11 @@ from urllib.parse import urlsplit
 from aiohttp import ClientTimeout
 
 from .alarm import QuasarAlarm
-from .quasar_data import COLOR, SERVER_ACTION, normalize_user_info
-from .session import InvalidAuth, YandexSession
+from .data import SERVER_ACTION, normalize_user_info
 from .settings import QuasarSettings
 from .updates import QuasarUpdates
+from ..device import COLOR_SETTING
+from ..session import InvalidAuth, YandexSession
 
 BASE = "https://iot.quasar.yandex.ru/m"
 
@@ -207,7 +208,7 @@ class YandexQuasar:
         for action in capabilities:
             state = action["state"]
 
-            if action["type"] == COLOR and state["instance"] in (
+            if action["type"] == COLOR_SETTING and state["instance"] in (
                 "hsv",
                 "temperature_k",
             ):

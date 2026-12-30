@@ -4,9 +4,9 @@ from colorsys import rgb_to_hsv
 from datetime import datetime
 from typing import Any
 
-PREFIX = "devices.capabilities."
-COLOR = PREFIX + "color_setting"
-QUASAR = PREFIX + "quasar"
+from ..device import COLOR_SETTING
+
+QUASAR = "devices.capabilities.quasar"
 SERVER_ACTION = QUASAR + ".server_action"
 
 
@@ -69,7 +69,7 @@ def normalize_item(item: dict[str, Any]) -> dict[str, Any]:
             except ValueError:
                 result[key] = None
 
-    if result.get("type") == COLOR:
+    if result.get("type") == COLOR_SETTING:
         return normalize_color(result)
 
     return result

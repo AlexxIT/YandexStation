@@ -9,10 +9,11 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
+from .api.device import get_capability
 from .api.session import InvalidAuth
 from .hass.account import AccountData
 from .hass.coordinator import YandexCoordinator
-from .hass.entity import YandexIoTEntity, get_capability
+from .hass.entity import YandexIoTEntity
 
 VIDEO_STREAM = "devices.capabilities.video_stream"
 

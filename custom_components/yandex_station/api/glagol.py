@@ -5,7 +5,7 @@ import json
 import logging
 import time
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Coroutine
 from typing import Any
 
 from aiohttp import ClientError, ClientResponseError, WSMsgType
@@ -34,6 +34,57 @@ class YandexGlagol:
         self.ws = None
         self.waiters = {}
         self.write_lock = asyncio.Lock()
+        self.connection_lock = asyncio.Lock()
+        self.address: tuple[str, int] | None = None
+        self.task: asyncio.Task[None] | None = None
+        self.create_task: (
+            Callable[[Coroutine[Any, Any, None], str], asyncio.Task[None]] | None
+        ) = None
+
+    def start(
+        self,
+        create_task: Callable[[Coroutine[Any, Any, None], str], asyncio.Task[None]],
+    ) -> None:
+        self.create_task = create_task
+
+        if self.address is not None and self.task is None:
+            self._start_connection()
+
+    def update_address(self, host: str, port: int) -> None:
+        if self.address == (host, port):
+            return
+
+        self.address = (host, port)
+
+        if self.create_task is not None:
+            self._start_connection()
+
+    def _start_connection(self) -> None:
+        if self.address is None or self.create_task is None:
+            return
+
+        if self.task is not None:
+            self.task.cancel()
+
+        self.task = self.create_task(
+            self._connect(*self.address), f"Glagol {self.device_id}"
+        )
+
+    async def _connect(self, host: str, port: int) -> None:
+        # Wait until the previous connection has finished its cleanup.
+        async with self.connection_lock:
+            await self.run(host, port)
+
+    async def stop(self) -> None:
+        self.create_task = None
+
+        if self.task is not None:
+            self.task.cancel()
+            await asyncio.gather(self.task, return_exceptions=True)
+            self.task = None
+
+        async with self.connection_lock:
+            pass
 
     async def device_token(self) -> str:
         raw = await self.session.request(
@@ -75,7 +126,7 @@ class YandexGlagol:
                             )
 
                             if msg.type == WSMsgType.CLOSE and msg.data == 4000:
-                                self.session.glagol_tokens.pop(self.device_id, None)
+                                TOKENS.pop(self.device_id, None)
 
                             break
 

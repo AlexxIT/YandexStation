@@ -12,19 +12,19 @@ from homeassistant.util.percentage import (
     percentage_to_ordered_list_item,
 )
 
-from .hass.account import AccountData
-from .hass.coordinator import YandexCoordinator
-from .hass.entity import (
+from .api.device import (
     FAN_DEVICE_TYPES,
     MODE,
     ON_OFF,
     TOGGLE,
-    YandexIoTEntity,
     get_capability,
     get_modes,
     get_speed_instance,
     make_action,
 )
+from .hass.account import AccountData
+from .hass.coordinator import YandexCoordinator
+from .hass.entity import YandexIoTEntity
 
 SPEEDS = ("min", "quiet", "low", "medium", "high", "max", "turbo")
 

@@ -12,10 +12,12 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
+from .api.device import FLOAT, get_property_instance
+from .api.quasar_info import is_station
 from .hass.account import AccountData
 from .hass.coordinator import YandexCoordinator
-from .hass.entity import FLOAT, YandexIoTPropertyEntity, get_property_instance
-from .station.entity import StationDiagnosticEntity, is_station
+from .hass.entity import YandexIoTPropertyEntity
+from .station.entity import StationDiagnosticEntity
 
 SENSOR_TYPES = {
     ("amperage", "unit.ampere"): (SensorDeviceClass.CURRENT, "A"),

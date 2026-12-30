@@ -13,22 +13,22 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .hass.account import AccountData
-from .hass.coordinator import YandexCoordinator
-from .hass.entity import (
+from .api.device import (
     FLOAT,
     KETTLE,
     MODE,
     ON_OFF,
     RANGE,
     TEMPERATURE_OFFSETS,
-    YandexIoTEntity,
     get_capability,
     get_kettle_temperature,
     get_modes,
     get_property,
     make_action,
 )
+from .hass.account import AccountData
+from .hass.coordinator import YandexCoordinator
+from .hass.entity import YandexIoTEntity
 
 
 async def async_setup_entry(

@@ -7,20 +7,20 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .hass.account import AccountData
-from .hass.coordinator import YandexCoordinator
-from .hass.entity import (
+from .api.device import (
     FAN_DEVICE_TYPES,
     KETTLE,
     MODE,
     ON_OFF,
-    YandexIoTEntity,
     get_capability,
     get_modes,
     get_speed_instance,
     is_media_device,
     make_action,
 )
+from .hass.account import AccountData
+from .hass.coordinator import YandexCoordinator
+from .hass.entity import YandexIoTEntity
 
 MODE_INSTANCES = {
     "cleanup_mode",

@@ -6,6 +6,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceEntry
 
+from .api.glagol import TOKENS
 from .hass.account import AccountData
 from .hass.const import DOMAIN
 from .hass.coordinator import YandexCoordinator
@@ -71,7 +72,13 @@ def summarize(entry: ConfigEntry[AccountData], included: set[str]) -> dict[str, 
         ),
         "device_count": len(coordinator.devices),
         "selected_device_count": len(included),
-        "cached_glagol_token_count": len(account.session.glagol_tokens),
+        "cached_glagol_token_count": len(
+            TOKENS.keys()
+            & {
+                (device.get("quasar_info") or {}).get("device_id")
+                for device in coordinator.devices.values()
+            }
+        ),
     }
 
 

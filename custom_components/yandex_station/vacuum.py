@@ -11,17 +11,10 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
+from .api.device import MODE, ON_OFF, TOGGLE, get_capability, get_modes, make_action
 from .hass.account import AccountData
 from .hass.coordinator import YandexCoordinator
-from .hass.entity import (
-    MODE,
-    ON_OFF,
-    TOGGLE,
-    YandexIoTEntity,
-    get_capability,
-    get_modes,
-    make_action,
-)
+from .hass.entity import YandexIoTEntity
 
 
 async def async_setup_entry(

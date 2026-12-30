@@ -4,6 +4,8 @@ import asyncio
 from collections.abc import Awaitable, Callable
 from typing import Any
 
+from ..quasar_info import CLOCK_PLATFORMS, HDMI_PLATFORMS, VISUALIZATION_PLATFORMS
+
 ACCOUNT_BASE = "https://quasar.yandex.ru"
 
 USER_SETTINGS = {
@@ -29,7 +31,7 @@ def apply_station_settings(
     config: dict[str, Any], platform: str, settings: dict[str, Any]
 ) -> None:
     if "hdmi_audio" in settings:
-        if platform not in ("yandexstation", "yandexstation_2"):
+        if platform not in HDMI_PLATFORMS:
             raise ValueError("HDMI audio is unsupported")
 
         if settings["hdmi_audio"]:
@@ -38,14 +40,7 @@ def apply_station_settings(
             config.pop("hdmiAudio", None)
 
     if "brightness" in settings or "auto_brightness" in settings:
-        if platform not in (
-            "yandexstation_2",
-            "yandexmini_2",
-            "cucumber",
-            "plum",
-            "bergamot",
-            "orion",
-        ):
+        if platform not in CLOCK_PLATFORMS:
             raise ValueError("Display brightness is unsupported")
 
         brightness = config.setdefault("led", {}).setdefault(
@@ -64,7 +59,7 @@ def apply_station_settings(
             brightness["auto"] = settings["auto_brightness"]
 
     if "visualization" in settings:
-        if platform not in ("yandexstation_2", "orion"):
+        if platform not in VISUALIZATION_PLATFORMS:
             raise ValueError("Display visualization is unsupported")
 
         visualization = config.setdefault("led", {}).setdefault(
