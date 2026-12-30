@@ -329,6 +329,39 @@ class YandexQuasar:
         # The coordinator normalizes partial responses using cached device metadata.
         return await self.request("GET", f"user/devices/{device_id}")
 
+    async def get_stream(self, device_id):
+        result = await self.request(
+            "POST",
+            f"user/devices/{device_id}/actions",
+            json={
+                "actions": [
+                    {
+                        "type": "devices.capabilities.video_stream",
+                        "state": {
+                            "instance": "get_stream",
+                            "value": {"protocols": ["hls"]},
+                        },
+                    }
+                ]
+            },
+        )
+        validate_actions(result)
+
+        for device in result["devices"]:
+            if device.get("id", device_id) != device_id:
+                continue
+
+            for capability in device.get("capabilities", []):
+                state = capability.get("state") or {}
+                value = state.get("value") or {}
+
+                if isinstance(value, dict) and (url := value.get("stream_url")):
+                    parsed = urlsplit(url)
+                    if parsed.scheme in ("https", "http") and parsed.hostname:
+                        return url
+
+        raise RuntimeError("Quasar did not return an HLS stream")
+
     async def device_action(self, device_id, capabilities):
         actions = []
         colors = {}

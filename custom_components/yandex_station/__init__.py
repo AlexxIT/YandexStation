@@ -32,6 +32,7 @@ PLATFORMS = [
     Platform.BUTTON,
     Platform.EVENT,
     Platform.CALENDAR,
+    Platform.CAMERA,
 ]
 
 
