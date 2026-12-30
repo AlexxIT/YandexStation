@@ -13,7 +13,10 @@ from aiohttp import ClientError, ClientResponseError, WSMsgType
 from .session import InvalidAuth, YandexSession
 
 _LOGGER = logging.getLogger(__name__)
-_TOKEN_TTL = 24 * 60 * 60
+
+# A global variable to preserve tokens when the integration is restarted
+TOKENS = {}
+TOKEN_TTL = 23 * 60 * 60
 
 
 class YandexGlagol:
@@ -84,9 +87,9 @@ class YandexGlagol:
                         if future and not future.done() and "status" in data:
                             future.set_result(data)
 
-                        if isinstance(data.get("state"), dict):
+                        if state := data.get("state"):
                             delay = 5
-                            self.update(data["state"])
+                            self.update(state)
 
             except ClientResponseError as exc:
                 _LOGGER.debug(
@@ -123,12 +126,11 @@ class YandexGlagol:
             raise RuntimeError("Station disconnected")
 
         async with self.write_lock:
-            tokens = self.session.glagol_tokens
-            token, expires = tokens.get(self.device_id, (None, 0))
+            token, expires = TOKENS.get(self.device_id, (None, 0))
 
             if token is None or time.monotonic() >= expires:
                 token = await self.device_token()
-                tokens[self.device_id] = (token, time.monotonic() + _TOKEN_TTL)
+                TOKENS[self.device_id] = (token, time.monotonic() + TOKEN_TTL)
 
             if self.ws is not ws or ws.closed:
                 raise RuntimeError("Station disconnected")
