@@ -37,6 +37,7 @@ TV_PLATFORMS = {
 LOCAL_FEATURES = (
     MediaPlayerEntityFeature.PLAY
     | MediaPlayerEntityFeature.PAUSE
+    | MediaPlayerEntityFeature.STOP
     | MediaPlayerEntityFeature.VOLUME_SET
     | MediaPlayerEntityFeature.PLAY_MEDIA
     | MediaPlayerEntityFeature.BROWSE_MEDIA
@@ -59,6 +60,7 @@ class YandexStation(YandexMediaPlayer):
         self.task = None
         self.local = False
         self.local_features = LOCAL_FEATURES
+        self.last_volume = 0.5
         self.tts_lock = asyncio.Lock()
         self.tts_done = None
         self.tts_speaking = False
@@ -101,6 +103,9 @@ class YandexStation(YandexMediaPlayer):
                     MediaPlayerEntityFeature.VOLUME_SET
                     | MediaPlayerEntityFeature.VOLUME_STEP
                 )
+
+        if features & MediaPlayerEntityFeature.PAUSE:
+            features |= MediaPlayerEntityFeature.STOP
 
         if self.cloud_tts:
             features |= MediaPlayerEntityFeature.PLAY_MEDIA
@@ -186,6 +191,13 @@ class YandexStation(YandexMediaPlayer):
                 return max(0, min(1, value / self.quasar_volume_max))
 
         return super().volume_level
+
+    @property
+    def is_volume_muted(self):
+        if self.local and self._attr_volume_level is not None:
+            return self._attr_volume_level == 0
+
+        return super().is_volume_muted
 
     async def async_added_to_hass(self):
         await super().async_added_to_hass()
@@ -342,6 +354,15 @@ class YandexStation(YandexMediaPlayer):
 
         self.local_features = LOCAL_FEATURES
 
+        if self._attr_volume_level is not None:
+            self.local_features |= (
+                MediaPlayerEntityFeature.VOLUME_MUTE
+                | MediaPlayerEntityFeature.VOLUME_STEP
+            )
+
+            if self._attr_volume_level > 0 and self.tts_done is None:
+                self.last_volume = self._attr_volume_level
+
         entity = player.get("entityInfo") or {}
         self._attr_repeat = {"All": "all", "One": "one", "None": "off"}.get(
             entity.get("repeatMode")
@@ -411,6 +432,9 @@ class YandexStation(YandexMediaPlayer):
         else:
             await super().async_media_pause()
 
+    async def async_media_stop(self):
+        await self.async_media_pause()
+
     async def async_media_next_track(self):
         if self.local and self.local_features & MediaPlayerEntityFeature.NEXT_TRACK:
             await self.send("next")
@@ -442,6 +466,13 @@ class YandexStation(YandexMediaPlayer):
             await self.send_cloud(f"громкость на {value}")
         else:
             await super().async_set_volume_level(volume)
+
+    async def async_mute_volume(self, mute):
+        if self.local and self._attr_volume_level is not None:
+            if mute != self.is_volume_muted:
+                await self.async_set_volume_level(0 if mute else self.last_volume)
+        else:
+            await super().async_mute_volume(mute)
 
     async def async_change_volume(self, direction):
         if self.local and self.volume_level is not None:

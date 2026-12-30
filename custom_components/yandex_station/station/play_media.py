@@ -10,6 +10,12 @@ from ..media import playback
 
 
 async def play_media(station, media_type, media_id, **kwargs):
+    if type(media_id) is int:
+        media_id = str(media_id)
+
+    if not isinstance(media_id, str) or not media_id:
+        raise HomeAssistantError("Media ID is required")
+
     extra = kwargs.get("extra") or {}
 
     if media_source.is_media_source_id(media_id):
@@ -49,7 +55,13 @@ async def play_media(station, media_type, media_id, **kwargs):
 
         await station.send(command, **payload)
 
-    elif media_id.startswith(("http://", "https://")):
+    elif media_type in ("brightness", "visualization", "dnd_mode", "locale"):
+        raise HomeAssistantError("Use the yandex_station.set_station_settings action")
+
+    elif media_type == "settings":
+        raise HomeAssistantError("Use the yandex_station.set_alice_settings action")
+
+    elif media_id.startswith(("http://", "https://", "/local/", "/media/")):
         await playback.play_audio(
             station, media_type, media_id, extra, media_id=media_id
         )

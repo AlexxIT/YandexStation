@@ -19,12 +19,16 @@ async def play_audio(station, media_type, url, extra=None, *, media_id=None):
     if parsed.scheme not in ("http", "https") or not parsed.netloc:
         raise HomeAssistantError("Invalid audio URL")
 
-    hls = parsed.path.lower().endswith(".m3u8") or media_type in (
-        "application/vnd.apple.mpegurl",
-        "application/x-mpegurl",
-        "audio/mpegurl",
-        "audio/x-mpegurl",
-        "stream.m3u8",
+    hls = media_type != "stream.mp3" and (
+        parsed.path.lower().endswith(".m3u8")
+        or media_type
+        in (
+            "application/vnd.apple.mpegurl",
+            "application/x-mpegurl",
+            "audio/mpegurl",
+            "audio/x-mpegurl",
+            "stream.m3u8",
+        )
     )
 
     extra = extra or {}
