@@ -20,6 +20,7 @@ class YandexGlagol:
         self.update = update
         self.ws = None
         self.waiters = {}
+        self.write_lock = asyncio.Lock()
 
     async def device_token(self):
         token = await self.session.get_iot_token()
@@ -86,26 +87,29 @@ class YandexGlagol:
             delay = min(delay * 2, 300)
 
     async def _write(self, payload, request_id=None):
-        if self.ws is None or self.ws.closed:
+        ws = self.ws
+        if ws is None or ws.closed:
             raise RuntimeError("Station disconnected")
 
-        tokens = self.session.glagol_tokens
-        token, expires = tokens.get(self.device_id, (None, 0))
-        if token is None or time.monotonic() >= expires:
-            token = await self.device_token()
-            tokens[self.device_id] = (token, time.monotonic() + _TOKEN_TTL)
+        async with self.write_lock:
+            tokens = self.session.glagol_tokens
+            token, expires = tokens.get(self.device_id, (None, 0))
 
-        if self.ws is None or self.ws.closed:
-            raise RuntimeError("Station disconnected")
+            if token is None or time.monotonic() >= expires:
+                token = await self.device_token()
+                tokens[self.device_id] = (token, time.monotonic() + _TOKEN_TTL)
 
-        await self.ws.send_json(
-            {
-                "conversationToken": token,
-                "id": request_id or str(uuid.uuid4()),
-                "payload": payload,
-                "sentTime": int(time.time() * 1000),
-            }
-        )
+            if self.ws is not ws or ws.closed:
+                raise RuntimeError("Station disconnected")
+
+            await ws.send_json(
+                {
+                    "conversationToken": token,
+                    "id": request_id or str(uuid.uuid4()),
+                    "payload": payload,
+                    "sentTime": int(time.time() * 1000),
+                }
+            )
 
     async def send(self, payload):
         request_id = str(uuid.uuid4())
