@@ -14,6 +14,7 @@ from homeassistant.components.media_player import (
 )
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
 from .. import DOMAIN
 from ..api.glagol import YandexGlagol
@@ -200,8 +201,29 @@ class YandexStation(YandexMediaPlayer):
     async def async_added_to_hass(self):
         await super().async_added_to_hass()
 
+        self.async_on_remove(
+            async_dispatcher_connect(
+                self.hass,
+                f"{self.coordinator.device_signal(self.device_id)}_push",
+                self.on_cloud_push,
+            )
+        )
+
         if self.host and self.port:
             self.start_connection()
+
+    def on_cloud_push(self, data):
+        for item in data.get("capabilities", []):
+            if item.get("type") != SERVER_ACTION:
+                continue
+
+            state = item.get("state")
+
+            if isinstance(state, dict) and "instance" in state and "value" in state:
+                self.hass.bus.async_fire(
+                    "yandex_speaker",
+                    {**state, "entity_id": self.entity_id, "name": self.name},
+                )
 
     def start_connection(self):
         previous = self.task

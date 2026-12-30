@@ -219,6 +219,7 @@ class YandexCoordinator(DataUpdateCoordinator):
             merge_device(self.devices[device_id], data, True)
 
         async_dispatcher_send(self.hass, self.device_signal(device_id))
+        async_dispatcher_send(self.hass, f"{self.device_signal(device_id)}_push", data)
 
     async def run_updates(self):
         while True:
