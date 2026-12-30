@@ -35,14 +35,14 @@ def merge_device(device, data, quasar=False):
     """Merge a partial update without losing discovery metadata."""
     if quasar:
         data = normalize_device(data)
-        if "state" in data:
-            device["state"] = data["state"]
-
         if "status_info" in data:
             device["status_info"] = {
                 **(device.get("status_info") or {}),
                 **(data["status_info"] or {}),
             }
+
+    if "state" in data:
+        device["state"] = data["state"]
 
     for key in ("capabilities", "properties"):
         if key not in data:
@@ -140,6 +140,29 @@ class YandexCoordinator(DataUpdateCoordinator):
 
                 devices = {device["id"]: device for device in data["devices"]}
                 rooms = {room["id"]: room["name"] for room in data.get("rooms", [])}
+
+                if not self.quasar:
+                    for device_id, device in devices.items():
+                        if previous := self.devices.get(device_id):
+                            if "state" not in device and "state" in previous:
+                                device["state"] = previous["state"]
+
+                            for key in ("capabilities", "properties"):
+                                old_items = {
+                                    item_identity(item): item
+                                    for item in previous.get(key, [])
+                                }
+
+                                for item in device.get(key, []):
+                                    old = old_items.get(item_identity(item), {})
+
+                                    if "state" not in item and "state" in old:
+                                        item["state"] = old["state"]
+
+                                        if "last_updated" in old:
+                                            item.setdefault(
+                                                "last_updated", old["last_updated"]
+                                            )
 
             except InvalidAuth as exc:
                 raise ConfigEntryAuthFailed("Yandex authorization failed") from exc
