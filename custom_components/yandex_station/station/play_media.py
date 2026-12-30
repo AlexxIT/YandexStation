@@ -5,6 +5,8 @@ import re
 
 from homeassistant.exceptions import HomeAssistantError
 
+from ..media import playback
+
 
 async def play_media(station, media_type, media_id, **kwargs):
     if media_type in ("text", "tts"):
@@ -38,6 +40,9 @@ async def play_media(station, media_type, media_id, **kwargs):
             raise HomeAssistantError("Invalid Glagol JSON payload") from exc
 
         await station.send(command, **payload)
+
+    elif media_id.startswith(("http://", "https://")):
+        await playback.play_audio(station, media_type, media_id, kwargs.get("extra"))
 
     elif re.fullmatch(r"\d+(?::\d+)?", media_id):
         payload = {"id": media_id, "type": media_type}
