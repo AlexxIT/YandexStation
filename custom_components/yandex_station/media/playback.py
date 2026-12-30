@@ -9,7 +9,7 @@ from homeassistant.exceptions import HomeAssistantError
 from . import commands
 
 
-async def play_audio(station, media_type, url, extra=None):
+async def play_audio(station, media_type, url, extra=None, *, media_id=None):
     if not station.local:
         raise HomeAssistantError("Audio playback requires a local station connection")
 
@@ -30,6 +30,11 @@ async def play_audio(station, media_type, url, extra=None):
     extra = extra or {}
     metadata = dict(extra.get("metadata") or extra)
 
+    # Keep the original media ID, not the signed Home Assistant URL.
+    # Music Assistant uses this to track the active stream.
+    if media_id is not None:
+        metadata.setdefault("id", media_id)
+
     await station.send(**commands.audio_play_command(url, hls, metadata))
 
 
@@ -44,4 +49,8 @@ async def play_media_source(station, media_id, extra=None):
     except media_source.Unresolvable as exc:
         raise HomeAssistantError("Unable to resolve media source") from exc
 
-    await play_audio(station, media.mime_type, media.url, extra)
+    # TTS IDs can contain the message itself. Do not copy it to player state.
+    if media_id.startswith("media-source://tts/"):
+        media_id = None
+
+    await play_audio(station, media.mime_type, media.url, extra, media_id=media_id)

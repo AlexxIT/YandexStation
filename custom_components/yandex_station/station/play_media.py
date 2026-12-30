@@ -46,7 +46,9 @@ async def play_media(station, media_type, media_id, **kwargs):
         await station.send(command, **payload)
 
     elif media_id.startswith(("http://", "https://")):
-        await playback.play_audio(station, media_type, media_id, kwargs.get("extra"))
+        await playback.play_audio(
+            station, media_type, media_id, kwargs.get("extra"), media_id=media_id
+        )
 
     elif re.fullmatch(r"\d+(?::\d+)?", media_id):
         payload = {"id": media_id, "type": media_type}

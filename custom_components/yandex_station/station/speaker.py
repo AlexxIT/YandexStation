@@ -236,19 +236,72 @@ class YandexStation(YandexMediaPlayer):
         player = (state or {}).get("playerState") or {}
 
         self._attr_volume_level = (state or {}).get("volume")
-        self._attr_media_title = player.get("title")
-        self._attr_media_artist = player.get("subtitle")
+        self._attr_media_title = player.get("title") or None
+        self._attr_media_artist = player.get("subtitle") or None
         self._attr_media_content_id = player.get("id")
         self._attr_media_content_type = MediaType.MUSIC if player else None
-        self._attr_media_duration = player.get("duration") or None
-        self._attr_media_position = player.get("progress")
+        self._attr_media_channel = None
+        self._attr_media_series_title = None
+
+        if player.get("type") == "FmRadio":
+            self._attr_media_content_type = "radio"
+
+        elif player.get("liveStreamText") == "Прямой эфир":
+            self._attr_media_content_type = MediaType.CHANNEL
+            self._attr_media_channel = self._attr_media_artist
+            self._attr_media_artist = None
+
+        elif (
+            player.get("type") != "Track"
+            and player.get("playerType") == "ru.yandex.quasar.app"
+        ):
+            self._attr_media_content_type = MediaType.TVSHOW
+            self._attr_media_series_title = self._attr_media_artist
+            self._attr_media_artist = None
+
+        self._attr_media_playlist = {
+            "Track": MediaType.TRACK,
+            "Artist": MediaType.ARTIST,
+            "Album": MediaType.ALBUM,
+            "Playlist": MediaType.PLAYLIST,
+            "FmRadio": "radio",
+        }.get(player.get("playlistType"))
+
+        duration = player.get("duration")
+        position = player.get("progress")
+
+        self._attr_media_duration = (
+            duration
+            if type(duration) in (int, float)
+            and isfinite(duration)
+            and duration > 0
+            and self._attr_media_content_type != "radio"
+            else None
+        )
+        self._attr_media_position = (
+            position
+            if self._attr_media_duration is not None
+            and type(position) in (int, float)
+            and isfinite(position)
+            and position >= 0
+            else None
+        )
         self._attr_media_position_updated_at = (
-            datetime.now(timezone.utc) if player else None
+            datetime.now(timezone.utc)
+            if self._attr_media_position is not None
+            else None
         )
 
         cover = (player.get("extra") or {}).get("coverURI")
-        if cover and "://" not in cover:
-            cover = "https://" + cover.replace("%%", "400x400")
+        if isinstance(cover, str) and cover:
+            cover = cover.replace("%%", "400x400")
+            if cover.startswith("//"):
+                cover = "https:" + cover
+            elif "://" not in cover:
+                cover = "https://" + cover
+        else:
+            cover = None
+
         self._attr_media_image_url = cover
 
         self._attr_state = (
@@ -277,7 +330,7 @@ class YandexStation(YandexMediaPlayer):
         if player.get("hasPrev"):
             self.local_features |= MediaPlayerEntityFeature.PREVIOUS_TRACK
 
-        if player.get("duration"):
+        if self._attr_media_duration is not None:
             self.local_features |= MediaPlayerEntityFeature.SEEK
 
         self.async_write_ha_state()
