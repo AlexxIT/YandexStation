@@ -1,0 +1,84 @@
+"""Privacy-preserving diagnostics from the existing integration cache."""
+
+from . import DOMAIN
+
+
+def describe_item(item):
+    parameters = item.get("parameters") or {}
+    state = item.get("state") or {}
+
+    return {
+        "type": item.get("type"),
+        "instance": parameters.get("instance"),
+        "retrievable": item.get("retrievable"),
+        "reportable": item.get("reportable"),
+        "has_state": bool(state),
+    }
+
+
+def describe_device(coordinator, device, included):
+    info = device.get("quasar_info") or {}
+
+    return {
+        "type": device.get("type"),
+        "platform": info.get("platform"),
+        "included": included,
+        "available": coordinator.device_available(device["id"]),
+        "local_connected": coordinator.get_station_state(device["id"])[0],
+        "capabilities": [
+            describe_item(item) for item in device.get("capabilities", [])
+        ],
+        "properties": [describe_item(item) for item in device.get("properties", [])],
+    }
+
+
+def summarize(entry):
+    account = entry.runtime_data
+    coordinator = account.coordinator
+
+    return {
+        "authorization": "quasar" if coordinator.quasar else "iot",
+        "iot_token_available": bool(account.session.iot_token),
+        "cloud_update_success": coordinator.last_update_success,
+        "cloud_error_type": (
+            type(coordinator.last_exception).__name__
+            if coordinator.last_exception is not None
+            else None
+        ),
+        "cloud_push_connected": (
+            account.cloud.updates_connected if coordinator.quasar else False
+        ),
+        "device_count": len(coordinator.devices),
+    }
+
+
+async def async_get_config_entry_diagnostics(hass, config_entry):
+    account = config_entry.runtime_data
+    coordinator = account.coordinator
+    included = {device["id"] for device in account.get_devices(config_entry.options)}
+
+    return {
+        **summarize(config_entry),
+        "devices": [
+            describe_device(coordinator, device, device["id"] in included)
+            for device in coordinator.devices.values()
+        ],
+    }
+
+
+async def async_get_device_diagnostics(hass, config_entry, device):
+    account = config_entry.runtime_data
+    coordinator = account.coordinator
+    included = {item["id"] for item in account.get_devices(config_entry.options)}
+    devices = []
+
+    for item in coordinator.devices.values():
+        quasar = item.get("quasar_info") or {}
+
+        if (DOMAIN, item["id"]) in device.identifiers or (
+            DOMAIN,
+            quasar.get("device_id"),
+        ) in device.identifiers:
+            devices.append(describe_device(coordinator, item, item["id"] in included))
+
+    return {**summarize(config_entry), "devices": devices}
