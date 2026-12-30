@@ -2,6 +2,7 @@ import logging
 
 from homeassistant.components.switch import SwitchEntity
 
+from .core.cooking import cooking_switches
 from .core.entity import YandexCustomEntity, YandexEntity, extract_instance
 from .core.yandex_quasar import YandexQuasar
 from .hass import hass_utils
@@ -22,6 +23,8 @@ async def async_setup_entry(hass, entry, async_add_entities):
     entities = []
 
     for quasar, device, config in hass_utils.incluce_devices(hass, entry):
+        entities.extend(cooking_switches(quasar, device))
+
         # compare device type
         if device["type"] in INCLUDE_TYPES:
             entities.append(YandexSwitch(quasar, device))

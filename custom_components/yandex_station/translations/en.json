@@ -44,6 +44,22 @@
   },
   "entity": {
     "select": {
+      "cooking_program": {
+        "state": {
+          "preheat": "Разогрев",
+          "fries": "Картофель фри",
+          "shashlik": "Шашлык",
+          "fish": "Рыба",
+          "chicken_wings": "Куриные крылышки",
+          "vegetables": "Овощи",
+          "cutlets": "Котлеты",
+          "baking": "Выпечка",
+          "chicken_legs": "Куриные ножки",
+          "drying": "Сушка",
+          "pizza": "Пицца",
+          "grains": "Крупы"
+        }
+      },
       "equalizer": {
         "state": {
           "off": "Выключен",
@@ -67,6 +83,15 @@
           "morehigh": "Больше высоких",
           "morebasshigh": "Больше басов и высоких",
           "lesshigh": "Меньше высоких"
+        }
+      }
+    },
+    "sensor": {
+      "cooking_status": {
+        "state": {
+          "idle": "Ожидание",
+          "running": "Готовит",
+          "paused": "Пауза"
         }
       }
     },

@@ -7,6 +7,7 @@ from homeassistant.core import HomeAssistant
 
 from ..climate import INCLUDE_TYPES as CLIMATE
 from ..core.const import DATA_CONFIG, DOMAIN
+from ..core.cooking import COOKING_TYPES
 from ..core.entity import extract_instance
 from ..core.yandex_quasar import YandexQuasar
 from ..cover import INCLUDE_TYPES as COVER
@@ -48,6 +49,7 @@ INCLUDE_SKIP_INSTANCES = {
     MEDIA_PLAYER: ["on", "pause", "volume", "mute", "channel", "input_source"],
     VACUUM: ["on", "pause", "work_speed"],
     WATER_HEATER: ["on", "tea_mode", "temperature"],
+    COOKING_TYPES: ["on", "backlight", "cooking"],
     INCLUDE_TYPES_UNKNOWN: [],
 }
 

@@ -3,6 +3,7 @@ import logging
 from homeassistant.components.number import NumberEntity
 from homeassistant.const import UnitOfTemperature
 
+from .core.cooking import cooking_numbers
 from .core.entity import YandexCustomEntity, extract_instance
 from .hass import hass_utils
 
@@ -17,6 +18,8 @@ async def async_setup_entry(hass, entry, async_add_entities):
     entities = []
 
     for quasar, device, config in hass_utils.incluce_devices(hass, entry):
+        entities.extend(cooking_numbers(quasar, device))
+
         if instances := config.get("capabilities"):
             for instance in device["capabilities"]:
                 if instance["type"] not in INCLUDE_CAPABILITIES:
