@@ -291,5 +291,77 @@
         }
       }
     }
+  },
+  "services": {
+    "set_alice_settings": {
+      "name": "Изменить настройки Алисы",
+      "description": "Изменяет выбранные настройки для всего аккаунта Яндекса. Требуется полная авторизация.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Аккаунт Яндекса"
+        },
+        "short_answers": {
+          "name": "Без лишних слов"
+        },
+        "whisper": {
+          "name": "Ответы шёпотом"
+        },
+        "announce_tracks": {
+          "name": "Анонсировать треки"
+        },
+        "hide_item_names": {
+          "name": "Скрывать названия товаров"
+        },
+        "activation_sound": {
+          "name": "Звук активации"
+        },
+        "smart_activation": {
+          "name": "Отвечать одним устройством"
+        },
+        "recognize_children": {
+          "name": "Понимать детей"
+        },
+        "skill_suggestions": {
+          "name": "Рассказывать о навыках"
+        },
+        "adaptive_volume": {
+          "name": "Адаптивная громкость"
+        },
+        "crossfade": {
+          "name": "Кроссфейд"
+        },
+        "adult_content": {
+          "name": "Фильтр для взрослого голоса"
+        },
+        "child_content": {
+          "name": "Фильтр для детского голоса"
+        },
+        "wake_word": {
+          "name": "Имя активации"
+        }
+      }
+    }
+  },
+  "selector": {
+    "adult_content": {
+      "options": {
+        "medium": "Умеренный",
+        "children": "Семейный",
+        "safe": "Безопасный",
+        "without": "Без ограничений"
+      }
+    },
+    "child_content": {
+      "options": {
+        "safe": "Безопасный",
+        "children": "Семейный"
+      }
+    },
+    "wake_word": {
+      "options": {
+        "alisa": "Алиса",
+        "yandex": "Яндекс"
+      }
+    }
   }
 }

@@ -12,6 +12,7 @@ from .api.quasar import YandexQuasar
 from .api.session import YandexSession
 from .hass.coordinator import YandexCoordinator
 from .hass.discovery import StationDiscovery
+from .hass.services import async_setup_services
 
 DOMAIN = "yandex_station"
 PLATFORMS = [
@@ -71,6 +72,8 @@ async def async_setup(hass, config):
     discovery = StationDiscovery(hass)
     await discovery.async_start()
     hass.data[DOMAIN] = discovery
+    async_setup_services(hass, DOMAIN)
+
     return True
 
 

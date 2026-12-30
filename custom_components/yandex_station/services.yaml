@@ -1,0 +1,60 @@
+set_alice_settings:
+  fields:
+    config_entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: yandex_station
+    short_answers:
+      selector:
+        boolean:
+    whisper:
+      selector:
+        boolean:
+    announce_tracks:
+      selector:
+        boolean:
+    hide_item_names:
+      selector:
+        boolean:
+    activation_sound:
+      selector:
+        boolean:
+    smart_activation:
+      selector:
+        boolean:
+    recognize_children:
+      selector:
+        boolean:
+    skill_suggestions:
+      selector:
+        boolean:
+    adaptive_volume:
+      selector:
+        boolean:
+    crossfade:
+      selector:
+        boolean:
+    adult_content:
+      selector:
+        select:
+          translation_key: adult_content
+          options:
+            - medium
+            - children
+            - safe
+            - without
+    child_content:
+      selector:
+        select:
+          translation_key: child_content
+          options:
+            - safe
+            - children
+    wake_word:
+      selector:
+        select:
+          translation_key: wake_word
+          options:
+            - alisa
+            - yandex

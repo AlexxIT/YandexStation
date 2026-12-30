@@ -11,6 +11,25 @@ from .session import InvalidAuth, YandexSession
 from .quasar_data import COLOR, SERVER_ACTION, normalize_user_info
 
 BASE = "https://iot.quasar.yandex.ru/m"
+ACCOUNT_BASE = "https://quasar.yandex.ru"
+
+USER_SETTINGS = {
+    "short_answers": ("iot", "response_reaction_type"),
+    "whisper": ("tts_whisper", None),
+    "announce_tracks": ("music", "announce_tracks"),
+    "hide_item_names": ("order", "hide_item_names"),
+}
+ACCOUNT_SETTINGS = {
+    "activation_sound": ("jingle", None),
+    "smart_activation": ("smartActivation", None),
+    "recognize_children": ("useBiometryChildScoring", None),
+    "skill_suggestions": ("aliceProactivity", None),
+    "adaptive_volume": ("aliceAdaptiveVolume", "enabled"),
+    "crossfade": ("audio_player", "crossfadeEnabled"),
+    "adult_content": ("contentAccess", None),
+    "child_content": ("childContentAccess", None),
+    "wake_word": ("spotter", None),
+}
 
 
 def validate_actions(result):
@@ -31,6 +50,7 @@ class YandexQuasar:
         self.x_token = session.x_token
         self.csrf_token = None
         self.lock = asyncio.Lock()
+        self.settings_lock = asyncio.Lock()
         self.updates_url = None
         self.ws = None
 
@@ -110,8 +130,8 @@ class YandexQuasar:
 
             return await self._request(method, path, **kwargs)
 
-    async def _request(self, method, path, **kwargs):
-        url = f"{BASE}/{path}"
+    async def _request(self, method, path, *, base=BASE, **kwargs):
+        url = f"{base}/{path}"
         headers = dict(kwargs.pop("headers", {}))
 
         if method != "GET":
@@ -142,6 +162,45 @@ class YandexQuasar:
             )
 
         return result
+
+    async def set_alice_settings(self, settings):
+        user_settings = {}
+        account_settings = {}
+
+        for name, value in settings.items():
+            if name in USER_SETTINGS:
+                key, field = USER_SETTINGS[name]
+
+                if name == "short_answers":
+                    value = "sound" if value else "nlg"
+
+                user_settings[key] = {field: value} if field else value
+            else:
+                key, field = ACCOUNT_SETTINGS[name]
+                account_settings[key] = {field: value} if field else value
+
+        async with self.settings_lock:
+            if account_settings:
+                result = await self.request(
+                    "GET", "get_account_config", base=ACCOUNT_BASE
+                )
+                config = result["config"]
+
+                if not isinstance(config, dict):
+                    raise ValueError("Invalid Quasar account configuration")
+
+                for key, value in account_settings.items():
+                    if isinstance(value, dict) and isinstance(config.get(key), dict):
+                        config[key].update(value)
+                    else:
+                        config[key] = value
+
+                await self.request(
+                    "POST", "set_account_config", base=ACCOUNT_BASE, json=config
+                )
+
+            for key, value in user_settings.items():
+                await self.request("POST", "user/settings", json={key: value})
 
     async def get_scenarios(self):
         result = await self.request("GET", "user/scenarios")

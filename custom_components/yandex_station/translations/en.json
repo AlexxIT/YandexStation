@@ -291,5 +291,77 @@
         }
       }
     }
+  },
+  "services": {
+    "set_alice_settings": {
+      "name": "Set Alice settings",
+      "description": "Change selected settings for the entire Yandex account. Requires full authorization.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Yandex account"
+        },
+        "short_answers": {
+          "name": "Short answers"
+        },
+        "whisper": {
+          "name": "Whisper responses"
+        },
+        "announce_tracks": {
+          "name": "Announce tracks"
+        },
+        "hide_item_names": {
+          "name": "Hide item names"
+        },
+        "activation_sound": {
+          "name": "Activation sound"
+        },
+        "smart_activation": {
+          "name": "Activate one device"
+        },
+        "recognize_children": {
+          "name": "Recognize children"
+        },
+        "skill_suggestions": {
+          "name": "Suggest skills"
+        },
+        "adaptive_volume": {
+          "name": "Adaptive volume"
+        },
+        "crossfade": {
+          "name": "Crossfade"
+        },
+        "adult_content": {
+          "name": "Adult voice content filter"
+        },
+        "child_content": {
+          "name": "Child voice content filter"
+        },
+        "wake_word": {
+          "name": "Wake word"
+        }
+      }
+    }
+  },
+  "selector": {
+    "adult_content": {
+      "options": {
+        "medium": "Moderate",
+        "children": "Family",
+        "safe": "Safe",
+        "without": "Unrestricted"
+      }
+    },
+    "child_content": {
+      "options": {
+        "safe": "Safe",
+        "children": "Family"
+      }
+    },
+    "wake_word": {
+      "options": {
+        "alisa": "Alice",
+        "yandex": "Yandex"
+      }
+    }
   }
 }
