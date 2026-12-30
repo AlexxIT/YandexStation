@@ -1,0 +1,378 @@
+"""Yandex station with local Glagol and cloud control."""
+
+import asyncio
+from datetime import datetime, timezone
+from math import isfinite
+
+from aiohttp import ClientError
+from homeassistant.components.media_player import (
+    MediaPlayerDeviceClass,
+    MediaPlayerEntityFeature,
+    MediaPlayerState,
+    MediaType,
+)
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.device_registry import DeviceInfo
+
+from .. import DOMAIN
+from ..api.glagol import YandexGlagol
+from ..api.quasar_data import QUASAR, SERVER_ACTION
+from ..api.session import InvalidAuth
+from ..hass.entity import get_capability, get_device_metadata, make_action
+from ..hass.media_player import YandexMediaPlayer
+from ..media import commands
+from .play_media import play_media
+
+TV_PLATFORMS = {
+    "goya",
+    "magritte",
+    "magritte_2",
+    "monet",
+    "monet_2",
+    "levitan",
+    "malevich",
+}
+LOCAL_FEATURES = (
+    MediaPlayerEntityFeature.PLAY
+    | MediaPlayerEntityFeature.PAUSE
+    | MediaPlayerEntityFeature.VOLUME_SET
+    | MediaPlayerEntityFeature.PLAY_MEDIA
+)
+
+
+class YandexStation(YandexMediaPlayer):
+    _attr_device_class = MediaPlayerDeviceClass.SPEAKER
+
+    def __init__(self, coordinator, device, session):
+        super().__init__(coordinator, device)
+
+        quasar = device["quasar_info"]
+        device_id = quasar["device_id"]
+        platform = quasar["platform"]
+
+        self.platform = platform
+        self.host = None
+        self.port = None
+        self.task = None
+        self.local = False
+        self.local_features = LOCAL_FEATURES
+        self.glagol = YandexGlagol(session, device_id, platform, self.update_state)
+
+        self._attr_device_class = MediaPlayerDeviceClass.SPEAKER
+        self._attr_unique_id = device_id
+        metadata = {
+            "manufacturer": "Yandex",
+            "model": platform,
+            **get_device_metadata(device),
+        }
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, device_id)},
+            name=device["name"],
+            suggested_area=coordinator.get_room(device),
+            **metadata,
+        )
+
+    @property
+    def cloud_voice(self):
+        return get_capability(self.device, SERVER_ACTION, "text_action") is not None
+
+    @property
+    def cloud_tts(self):
+        return get_capability(self.device, SERVER_ACTION, "phrase_action") is not None
+
+    @property
+    def quasar_volume(self):
+        return get_capability(self.device, QUASAR, "volume")
+
+    @property
+    def quasar_volume_max(self):
+        return 100 if self.platform in TV_PLATFORMS else 10
+
+    @property
+    def cloud_features(self):
+        features = super().cloud_features
+
+        if self.cloud_voice:
+            features |= (
+                MediaPlayerEntityFeature.PLAY
+                | MediaPlayerEntityFeature.PAUSE
+                | MediaPlayerEntityFeature.NEXT_TRACK
+                | MediaPlayerEntityFeature.PREVIOUS_TRACK
+                | MediaPlayerEntityFeature.PLAY_MEDIA
+            )
+
+            if self.quasar_volume is not None:
+                features |= (
+                    MediaPlayerEntityFeature.VOLUME_SET
+                    | MediaPlayerEntityFeature.VOLUME_STEP
+                )
+
+        if self.cloud_tts:
+            features |= MediaPlayerEntityFeature.PLAY_MEDIA
+
+        return features
+
+    @property
+    def cloud_audio(self):
+        if not self.coordinator.quasar:
+            return {}
+
+        item = (
+            get_capability(
+                self.device, "devices.capabilities.audio_player", "audio_player"
+            )
+            or {}
+        )
+        return item.get("state") or {}
+
+    @property
+    def media_title(self):
+        return (
+            self._attr_media_title
+            if self.local
+            else self.cloud_audio.get("title") or None
+        )
+
+    @property
+    def media_artist(self):
+        return (
+            self._attr_media_artist
+            if self.local
+            else self.cloud_audio.get("subtitle") or None
+        )
+
+    @property
+    def available(self):
+        return self.local or super().available
+
+    @property
+    def supported_features(self):
+        if self.local:
+            return self.local_features | (
+                self.cloud_features
+                if self.cloud_available
+                else MediaPlayerEntityFeature(0)
+            )
+
+        return self.cloud_features
+
+    @property
+    def state(self):
+        if self.local:
+            return self._attr_state
+
+        state = self.cloud_audio.get("state_type")
+
+        if isinstance(state, str):
+            state = {
+                "playing": MediaPlayerState.PLAYING,
+                "paused": MediaPlayerState.PAUSED,
+                "idle": MediaPlayerState.IDLE,
+                "stopped": MediaPlayerState.IDLE,
+            }.get(state.lower())
+
+            if state is not None:
+                return state
+
+        return super().state
+
+    @property
+    def volume_level(self):
+        if self.local:
+            return self._attr_volume_level
+
+        if self.coordinator.quasar and self.quasar_volume is not None:
+            value = (self.quasar_volume.get("state") or {}).get("value")
+
+            if isinstance(value, dict):
+                value = value.get("value")
+
+            if type(value) in (int, float) and isfinite(value):
+                return max(0, min(1, value / self.quasar_volume_max))
+
+        return super().volume_level
+
+    async def async_added_to_hass(self):
+        await super().async_added_to_hass()
+
+        if self.host and self.port:
+            self.start_connection()
+
+    def start_connection(self):
+        previous = self.task
+        if previous:
+            previous.cancel()
+
+        async def connect():
+            if previous:
+                await asyncio.gather(previous, return_exceptions=True)
+            await self.glagol.run(self.host, self.port)
+
+        self.task = self.hass.async_create_background_task(
+            connect(), f"Glagol {self.unique_id}"
+        )
+
+    def update_address(self, host, port):
+        if (host, port) == (self.host, self.port):
+            return
+
+        self.host, self.port = host, port
+
+        if self.hass is not None:
+            self.start_connection()
+
+    async def async_will_remove_from_hass(self):
+        if self.task:
+            self.task.cancel()
+            await asyncio.gather(self.task, return_exceptions=True)
+            self.task = None
+
+        await super().async_will_remove_from_hass()
+
+    def update_state(self, state):
+        self.local = state is not None
+        player = (state or {}).get("playerState") or {}
+
+        self._attr_volume_level = (state or {}).get("volume")
+        self._attr_media_title = player.get("title")
+        self._attr_media_artist = player.get("subtitle")
+        self._attr_media_content_id = player.get("id")
+        self._attr_media_content_type = MediaType.MUSIC if player else None
+        self._attr_media_duration = player.get("duration") or None
+        self._attr_media_position = player.get("progress")
+        self._attr_media_position_updated_at = (
+            datetime.now(timezone.utc) if player else None
+        )
+
+        cover = (player.get("extra") or {}).get("coverURI")
+        if cover and "://" not in cover:
+            cover = "https://" + cover.replace("%%", "400x400")
+        self._attr_media_image_url = cover
+
+        self._attr_state = (
+            MediaPlayerState.PLAYING
+            if (state or {}).get("playing")
+            else MediaPlayerState.PAUSED if player else MediaPlayerState.IDLE
+        )
+
+        self.local_features = LOCAL_FEATURES
+
+        entity = player.get("entityInfo") or {}
+        self._attr_repeat = {"All": "all", "One": "one", "None": "off"}.get(
+            entity.get("repeatMode")
+        )
+        self._attr_shuffle = entity.get("shuffled")
+
+        if self._attr_repeat is not None:
+            self.local_features |= MediaPlayerEntityFeature.REPEAT_SET
+
+        if isinstance(self._attr_shuffle, bool):
+            self.local_features |= MediaPlayerEntityFeature.SHUFFLE_SET
+
+        if player.get("hasNext"):
+            self.local_features |= MediaPlayerEntityFeature.NEXT_TRACK
+
+        if player.get("hasPrev"):
+            self.local_features |= MediaPlayerEntityFeature.PREVIOUS_TRACK
+
+        if player.get("duration"):
+            self.local_features |= MediaPlayerEntityFeature.SEEK
+
+        self.async_write_ha_state()
+
+    async def send(self, command, **kwargs):
+        if not self.local:
+            raise HomeAssistantError("Local station connection is unavailable")
+
+        try:
+            await self.glagol.send({"command": command, **kwargs})
+        except (RuntimeError, OSError, asyncio.TimeoutError) as exc:
+            raise HomeAssistantError("Station command failed") from exc
+
+    async def send_cloud(self, text, is_tts=False):
+        if not self.cloud_available or not (
+            self.cloud_tts if is_tts else self.cloud_voice
+        ):
+            raise HomeAssistantError("Cloud station command is unavailable")
+
+        instance = "phrase_action" if is_tts else "text_action"
+
+        if not self.coordinator.quasar:
+            await self.async_send([make_action(SERVER_ACTION, instance, text)])
+            return
+
+        try:
+            await self.coordinator.cloud.send(self.device_id, instance, text)
+        except InvalidAuth as exc:
+            raise HomeAssistantError("Quasar command authorization failed") from exc
+        except (ClientError, TimeoutError, RuntimeError, ValueError, KeyError) as exc:
+            raise HomeAssistantError("Cloud station command failed") from exc
+
+        await self.coordinator.async_refresh_device(self.device_id)
+
+    async def async_media_play(self):
+        if self.local:
+            await self.send("play")
+        elif self.cloud_voice:
+            await self.send_cloud("продолжить")
+        else:
+            await super().async_media_play()
+
+    async def async_media_pause(self):
+        if self.local:
+            await self.send("stop")
+        elif self.cloud_voice:
+            await self.send_cloud("пауза")
+        else:
+            await super().async_media_pause()
+
+    async def async_media_next_track(self):
+        if self.local and self.local_features & MediaPlayerEntityFeature.NEXT_TRACK:
+            await self.send("next")
+        else:
+            await self.send_cloud("следующий трек")
+
+    async def async_media_previous_track(self):
+        if self.local and self.local_features & MediaPlayerEntityFeature.PREVIOUS_TRACK:
+            await self.send("prev")
+        else:
+            await self.send_cloud("прошлый трек")
+
+    async def async_media_seek(self, position):
+        await self.send("rewind", position=position)
+
+    async def async_set_repeat(self, repeat):
+        await self.send(
+            "repeat", mode={"all": "All", "one": "One", "off": "None"}[repeat]
+        )
+
+    async def async_set_shuffle(self, shuffle):
+        await self.send("shuffle", enable=shuffle)
+
+    async def async_set_volume_level(self, volume):
+        if self.local:
+            await self.send("setVolume", volume=round(volume, 1))
+        elif self.cloud_voice and self.quasar_volume is not None:
+            value = round(max(0, min(1, volume)) * self.quasar_volume_max)
+            await self.send_cloud(f"громкость на {value}")
+        else:
+            await super().async_set_volume_level(volume)
+
+    async def async_change_volume(self, direction):
+        if self.local and self.volume_level is not None:
+            volume = max(0, min(1, self.volume_level + direction * 0.1))
+            await self.async_set_volume_level(volume)
+        elif self.cloud_voice and self.quasar_volume is not None:
+            if self.volume_level is None:
+                await self.send_cloud("громче" if direction > 0 else "тише")
+            else:
+                volume = self.volume_level + direction / self.quasar_volume_max
+                await self.async_set_volume_level(max(0, min(1, volume)))
+        else:
+            await super().async_change_volume(direction)
+
+    async def update_form(self, name, **slots):
+        await self.send(**commands.update_form(name, **slots))
+
+    async def async_play_media(self, media_type, media_id, **kwargs):
+        await play_media(self, media_type, media_id, **kwargs)

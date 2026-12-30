@@ -1,0 +1,233 @@
+"""Cloud media player for Yandex Smart Home devices."""
+
+from math import isfinite
+
+from homeassistant.components.media_player import (
+    MediaPlayerDeviceClass,
+    MediaPlayerEntity,
+    MediaPlayerEntityFeature,
+    MediaPlayerState,
+)
+from homeassistant.exceptions import HomeAssistantError
+
+from .entity import (
+    MODE,
+    ON_OFF,
+    RANGE,
+    TOGGLE,
+    YandexIoTEntity,
+    get_capability,
+    get_modes,
+    make_action,
+)
+
+DEVICE_CLASSES = {
+    "devices.types.media_device.tv": MediaPlayerDeviceClass.TV,
+    "devices.types.media_device.tv_box": MediaPlayerDeviceClass.TV,
+    "devices.types.media_device.receiver": MediaPlayerDeviceClass.RECEIVER,
+}
+
+
+class YandexMediaPlayer(YandexIoTEntity, MediaPlayerEntity):
+    _attr_name = None
+
+    def __init__(self, coordinator, device):
+        super().__init__(coordinator, device, "media_player")
+
+        self._attr_device_class = DEVICE_CLASSES.get(device.get("type"))
+
+        if (device.get("type") or "").startswith("devices.types.smart_speaker"):
+            self._attr_device_class = MediaPlayerDeviceClass.SPEAKER
+
+    @property
+    def volume_parameters(self):
+        capability = get_capability(self.device, RANGE, "volume") or {}
+
+        return capability.get("parameters") or {}
+
+    @property
+    def cloud_volume_step(self):
+        step = (self.volume_parameters.get("range") or {}).get("precision")
+
+        if type(step) in (int, float) and isfinite(step) and step > 0:
+            return step
+
+        return 1
+
+    @property
+    def volume_range(self):
+        parameters = self.volume_parameters
+        limits = parameters.get("range") or {}
+        minimum = limits.get("min")
+        maximum = limits.get("max")
+
+        if parameters.get("unit") == "unit.percent":
+            minimum = minimum if minimum is not None else 0
+            maximum = maximum if maximum is not None else 100
+
+        if not all(
+            type(value) in (int, float) and isfinite(value)
+            for value in (minimum, maximum)
+        ):
+            return None
+
+        if minimum >= maximum:
+            return None
+
+        return minimum, maximum
+
+    @property
+    def cloud_features(self):
+        device = self.device
+        features = MediaPlayerEntityFeature(0)
+
+        if get_capability(device, ON_OFF) is not None:
+            features |= (
+                MediaPlayerEntityFeature.TURN_ON | MediaPlayerEntityFeature.TURN_OFF
+            )
+
+        if get_capability(device, TOGGLE, "pause") is not None:
+            features |= MediaPlayerEntityFeature.PLAY | MediaPlayerEntityFeature.PAUSE
+
+        if get_capability(device, TOGGLE, "mute") is not None:
+            features |= MediaPlayerEntityFeature.VOLUME_MUTE
+
+        if get_capability(device, RANGE, "volume") is not None:
+            features |= MediaPlayerEntityFeature.VOLUME_STEP
+
+            if self.volume_parameters.get("random_access", True) and self.volume_range:
+                features |= MediaPlayerEntityFeature.VOLUME_SET
+
+        if self.source_list:
+            features |= MediaPlayerEntityFeature.SELECT_SOURCE
+
+        return features
+
+    @property
+    def cloud_available(self):
+        return super().available
+
+    @property
+    def available(self):
+        return self.cloud_available
+
+    @property
+    def supported_features(self):
+        return self.cloud_features
+
+    @property
+    def state(self):
+        power = self.get_value(ON_OFF, "on")
+
+        if power is False:
+            return MediaPlayerState.OFF
+
+        pause = self.get_value(TOGGLE, "pause")
+
+        if pause is True:
+            return MediaPlayerState.PAUSED
+
+        if pause is False:
+            return MediaPlayerState.PLAYING
+
+        if power is True:
+            return MediaPlayerState.ON
+
+        return None
+
+    @property
+    def volume_level(self):
+        value = self.get_value(RANGE, "volume")
+        limits = self.volume_range
+
+        if type(value) not in (int, float) or not isfinite(value) or limits is None:
+            return None
+
+        minimum, maximum = limits
+        return max(0, min(1, (value - minimum) / (maximum - minimum)))
+
+    @property
+    def is_volume_muted(self):
+        value = self.get_value(TOGGLE, "mute")
+
+        return value if isinstance(value, bool) else None
+
+    @property
+    def source_list(self):
+        return get_modes(self.device, "input_source")
+
+    @property
+    def source(self):
+        return self.get_value(MODE, "input_source")
+
+    async def async_cloud_action(self, feature, action):
+        if not self.cloud_available or not self.cloud_features & feature:
+            raise HomeAssistantError("Cloud media player command is unavailable")
+
+        await self.async_send([action])
+
+    async def async_turn_on(self):
+        await self.async_cloud_action(
+            MediaPlayerEntityFeature.TURN_ON, make_action(ON_OFF, "on", True)
+        )
+
+    async def async_turn_off(self):
+        await self.async_cloud_action(
+            MediaPlayerEntityFeature.TURN_OFF, make_action(ON_OFF, "on", False)
+        )
+
+    async def async_media_play(self):
+        await self.async_cloud_action(
+            MediaPlayerEntityFeature.PLAY, make_action(TOGGLE, "pause", False)
+        )
+
+    async def async_media_pause(self):
+        await self.async_cloud_action(
+            MediaPlayerEntityFeature.PAUSE, make_action(TOGGLE, "pause", True)
+        )
+
+    async def async_mute_volume(self, mute):
+        await self.async_cloud_action(
+            MediaPlayerEntityFeature.VOLUME_MUTE, make_action(TOGGLE, "mute", mute)
+        )
+
+    async def async_select_source(self, source):
+        await self.async_cloud_action(
+            MediaPlayerEntityFeature.SELECT_SOURCE,
+            make_action(MODE, "input_source", source),
+        )
+
+    async def async_set_volume_level(self, volume):
+        if self.volume_range is None or not self.volume_parameters.get(
+            "random_access", True
+        ):
+            raise HomeAssistantError("Cloud volume control is not supported")
+
+        minimum, maximum = self.volume_range
+        step = self.cloud_volume_step
+        value = minimum + (maximum - minimum) * volume
+
+        if value <= minimum:
+            value = minimum
+        elif value >= maximum:
+            value = maximum
+        else:
+            value = minimum + round((value - minimum) / step) * step
+            value = round(max(minimum, min(maximum, value)), 6)
+
+        await self.async_cloud_action(
+            MediaPlayerEntityFeature.VOLUME_SET, make_action(RANGE, "volume", value)
+        )
+
+    async def async_change_volume(self, direction):
+        step = self.cloud_volume_step
+        action = make_action(RANGE, "volume", direction * step)
+        action["state"]["relative"] = True
+
+        await self.async_cloud_action(MediaPlayerEntityFeature.VOLUME_STEP, action)
+
+    async def async_volume_up(self):
+        await self.async_change_volume(1)
+
+    async def async_volume_down(self):
+        await self.async_change_volume(-1)
