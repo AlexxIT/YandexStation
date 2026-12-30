@@ -74,7 +74,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
             raise ServiceValidationError("Select at least one Alice setting")
 
         try:
-            await cloud.set_alice_settings(settings)
+            await cloud.settings.set_alice(settings)
         except InvalidAuth as exc:
             raise HomeAssistantError("Quasar account authorization failed") from exc
         except (ClientError, TimeoutError, RuntimeError, ValueError, KeyError) as exc:
@@ -130,7 +130,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
             matches, key=lambda match: bool(match[1].get("sharing_info"))
         )
         try:
-            await cloud.set_station_settings(device, settings)
+            await cloud.settings.set_station(device, settings)
         except InvalidAuth as exc:
             raise HomeAssistantError("Quasar account authorization failed") from exc
         except ValueError as exc:

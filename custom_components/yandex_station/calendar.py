@@ -181,7 +181,7 @@ class YandexAlarmCalendar(CalendarEntity):
 
     async def async_update(self) -> None:
         try:
-            self.alarms = await self.cloud.get_alarms(self.device_id)
+            self.alarms = await self.cloud.alarm.get(self.device_id)
             self._attr_available = True
         except (
             ClientError,
@@ -214,7 +214,7 @@ class YandexAlarmCalendar(CalendarEntity):
             raise ServiceValidationError("Delete the entire repeating alarm")
 
         try:
-            await self.cloud.cancel_alarm(self.device_id, uid)
+            await self.cloud.alarm.cancel(self.device_id, uid)
         except (
             ClientError,
             InvalidAuth,
@@ -229,7 +229,7 @@ class YandexAlarmCalendar(CalendarEntity):
 
     async def _set_alarm(self, alarm: dict[str, Any]) -> None:
         try:
-            await self.cloud.set_alarm(self.device, alarm)
+            await self.cloud.alarm.set(self.device, alarm)
         except (
             ClientError,
             InvalidAuth,
