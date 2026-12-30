@@ -1,5 +1,6 @@
 """Handle media player requests for a Yandex station."""
 
+import asyncio
 import json
 import re
 from typing import Any
@@ -8,7 +9,7 @@ from homeassistant.components import media_source
 from homeassistant.exceptions import HomeAssistantError
 
 from .speaker import YandexStation
-from ..media import playback
+from ..media import commands, playback
 
 
 async def play_media(
@@ -27,7 +28,8 @@ async def play_media(
 
     elif media_type in ("text", "tts"):
         if station.local:
-            await station.async_speak(
+            await speak(
+                station,
                 "personal_assistant.scenarios.quasar.iot.repeat_phrase",
                 extra.get("volume_level"),
                 phrase_to_repeat=media_id,
@@ -42,7 +44,8 @@ async def play_media(
             await station.send_cloud(media_id)
 
     elif media_type == "dialog":
-        await station.async_speak(
+        await speak(
+            station,
             "personal_assistant.scenarios.repeat_after_me",
             extra.get("volume_level"),
             request=re.sub("[а-яё]+", lambda m: m.group(0).upper(), media_id),
@@ -79,3 +82,43 @@ async def play_media(
 
     else:
         raise HomeAssistantError("Unsupported media type")
+
+
+async def speak(
+    station: YandexStation, form: str, volume: float | None, **slots: str
+) -> None:
+    if volume is None:
+        await station.send(**commands.update_form(form, **slots))
+        return
+
+    if type(volume) not in (int, float) or not 0 <= volume <= 1:
+        raise HomeAssistantError("TTS volume must be between 0 and 1")
+
+    async with station.tts_lock:
+        if not station.local:
+            raise HomeAssistantError("Temporary TTS volume requires a local station")
+
+        previous = station.volume_level
+        if previous is None:
+            raise HomeAssistantError("Station volume is unavailable")
+
+        if round(volume, 1) == round(previous, 1):
+            await station.send(**commands.update_form(form, **slots))
+            return
+
+        station.tts_done = asyncio.Event()
+        station.tts_speaking = False
+
+        try:
+            await station.async_set_volume_level(volume)
+            await station.send(**commands.update_form(form, **slots))
+
+            try:
+                await asyncio.wait_for(station.tts_done.wait(), 30)
+            except TimeoutError:
+                pass
+        finally:
+            station.tts_done = None
+
+            if station.local:
+                await station.async_set_volume_level(previous)
