@@ -118,7 +118,6 @@ class YandexCoordinator(DataUpdateCoordinator):
         self.rooms = {}
         self.station_states = {}
         self.update_lock = asyncio.Lock()
-        self.updates_task = None
 
     def get_room(self, device: dict[str, Any]) -> str | None:
         return self.rooms.get(device.get("room"))
@@ -201,9 +200,6 @@ class YandexCoordinator(DataUpdateCoordinator):
             return data
 
     async def async_refresh_device(self, device_id: str) -> None:
-        if self.quasar and self.cloud.updates_connected:
-            return
-
         try:
             async with self.update_lock:
                 if device_id not in self.devices:
@@ -242,34 +238,3 @@ class YandexCoordinator(DataUpdateCoordinator):
 
         async_dispatcher_send(self.hass, self.device_signal(device_id))
         async_dispatcher_send(self.hass, f"{self.device_signal(device_id)}_push", data)
-
-    async def run_updates(self) -> None:
-        while True:
-            try:
-                async for data in self.cloud.updates():
-                    await self.async_push_device(data)
-
-            except (
-                ClientError,
-                InvalidAuth,
-                TimeoutError,
-                RuntimeError,
-                ValueError,
-                KeyError,
-            ) as exc:
-                _LOGGER.debug("Quasar updates disconnected: %s", type(exc).__name__)
-
-            await asyncio.sleep(30)
-            await self.async_refresh()
-
-    def start_updates(self) -> None:
-        if self.quasar and self.updates_task is None:
-            self.updates_task = self.hass.async_create_background_task(
-                self.run_updates(), "Yandex Quasar updates"
-            )
-
-    async def stop_updates(self) -> None:
-        if self.updates_task is not None:
-            self.updates_task.cancel()
-            await asyncio.gather(self.updates_task, return_exceptions=True)
-            self.updates_task = None

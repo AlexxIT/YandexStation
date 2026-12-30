@@ -83,7 +83,9 @@ async def async_setup_entry(
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
-    coordinator.start_updates()
+    if isinstance(cloud, YandexQuasar):
+        cloud.updates.start(coordinator)
+
     return True
 
 
@@ -110,6 +112,8 @@ def async_remove_stale_devices(
 async def async_unload_entry(
     hass: HomeAssistant, entry: ConfigEntry[AccountData]
 ) -> bool:
-    await entry.runtime_data.coordinator.stop_updates()
+    cloud = entry.runtime_data.cloud
+    if isinstance(cloud, YandexQuasar):
+        await cloud.updates.stop()
 
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)

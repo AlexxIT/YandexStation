@@ -1,18 +1,17 @@
 """Cookie-authenticated Yandex Smart Home API."""
 
 import asyncio
-import json
 import re
-from collections.abc import AsyncIterator
 from typing import Any
 from urllib.parse import urlsplit
 
-from aiohttp import ClientTimeout, WSMsgType
+from aiohttp import ClientTimeout
 
 from .alarm import QuasarAlarm
 from .quasar_data import COLOR, SERVER_ACTION, normalize_user_info
 from .session import InvalidAuth, YandexSession
 from .settings import QuasarSettings
+from .updates import QuasarUpdates
 
 BASE = "https://iot.quasar.yandex.ru/m"
 
@@ -35,15 +34,10 @@ class YandexQuasar:
         self.x_token = session.x_token
         self.csrf_token = None
         self.lock = asyncio.Lock()
-        self.updates_url = None
-        self.ws = None
 
         self.alarm = QuasarAlarm(self.request)
         self.settings = QuasarSettings(self.request)
-
-    @property
-    def updates_connected(self) -> bool:
-        return self.ws is not None and not self.ws.closed
+        self.updates = QuasarUpdates(self.session)
 
     async def authorize(self) -> None:
         async with self.session.post(
@@ -164,7 +158,7 @@ class YandexQuasar:
         scenarios = await self.get_scenarios()
 
         data = normalize_user_info(result, scenarios)
-        self.updates_url = result.get("updates_url")
+        self.updates.url = result.get("updates_url")
         return data
 
     async def get_device(self, device_id: str) -> dict[str, Any]:
@@ -250,37 +244,3 @@ class YandexQuasar:
                 }
             ],
         )
-
-    async def updates(self) -> AsyncIterator[dict[str, Any]]:
-        if not self.updates_url:
-            raise RuntimeError("Quasar updates URL missing")
-
-        try:
-            async with self.session.ws_connect(self.updates_url, heartbeat=60) as ws:
-                self.ws = ws
-
-                async for msg in ws:
-                    if msg.type != WSMsgType.TEXT:
-                        if msg.type == WSMsgType.ERROR:
-                            raise RuntimeError("Quasar update connection failed")
-                        continue
-
-                    try:
-                        data = msg.json()
-
-                        if not isinstance(data, dict):
-                            continue
-
-                        if data.get("operation") == "update_states":
-                            message = data["message"]
-                            if isinstance(message, str):
-                                message = json.loads(message)
-
-                            for device in message["updated_devices"]:
-                                if isinstance(device, dict) and device.get("id"):
-                                    yield device
-
-                    except (ValueError, KeyError, TypeError):
-                        continue
-        finally:
-            self.ws = None

@@ -67,7 +67,7 @@ def summarize(entry: ConfigEntry[AccountData], included: set[str]) -> dict[str, 
             else None
         ),
         "cloud_push_connected": (
-            account.cloud.updates_connected if coordinator.quasar else False
+            account.cloud.updates.connected if coordinator.quasar else False
         ),
         "device_count": len(coordinator.devices),
         "selected_device_count": len(included),
