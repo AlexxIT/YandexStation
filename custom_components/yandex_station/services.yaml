@@ -90,6 +90,7 @@ set_station_settings:
     locale:
       selector:
         select:
+          translation_key: station_locale
           options:
             - ru-RU
             - en-US

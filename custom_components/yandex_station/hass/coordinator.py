@@ -19,7 +19,11 @@ _LOGGER = logging.getLogger(__name__)
 def item_identity(item):
     type_ = item["type"]
 
-    if type_ in ("devices.capabilities.on_off", "devices.capabilities.color_setting"):
+    if type_ in (
+        "devices.capabilities.on_off",
+        "devices.capabilities.color_setting",
+        "devices.capabilities.lock",
+    ):
         return type_, None
 
     instance = (item.get("parameters") or {}).get("instance")
@@ -51,14 +55,21 @@ def merge_device(device, data, quasar=False):
 
         for item in data[key]:
             identity = item_identity(item)
-            previous = items.get(identity)
+            previous = items.pop(identity, None)
 
-            if previous is None and identity[1] is None:
+            if previous is None:
                 matches = [
-                    value for (type_, _), value in items.items() if type_ == identity[0]
+                    (key_, value)
+                    for key_, value in items.items()
+                    if key_[0] == identity[0]
+                    and (key_[1] is None or identity[1] is None)
                 ]
+
                 if len(matches) == 1:
-                    previous = matches[0]
+                    previous_key, previous = matches[0]
+                    items.pop(previous_key)
+                elif len(matches) > 1:
+                    continue
 
             if previous is None:
                 device.setdefault(key, []).append(item)
@@ -75,6 +86,7 @@ def merge_device(device, data, quasar=False):
                     }
 
                 previous.update(item)
+                items[item_identity(previous)] = previous
 
 
 class YandexCoordinator(DataUpdateCoordinator):
@@ -159,9 +171,7 @@ class YandexCoordinator(DataUpdateCoordinator):
                                         item["state"] = old["state"]
 
                                         if "last_updated" in old:
-                                            item.setdefault(
-                                                "last_updated", old["last_updated"]
-                                            )
+                                            item["last_updated"] = old["last_updated"]
 
             except InvalidAuth as exc:
                 raise ConfigEntryAuthFailed("Yandex authorization failed") from exc
@@ -203,7 +213,9 @@ class YandexCoordinator(DataUpdateCoordinator):
             ValueError,
             KeyError,
         ) as exc:
-            _LOGGER.debug("Cannot refresh cloud device %s: %s", device_id, exc)
+            _LOGGER.debug(
+                "Cannot refresh cloud device %s: %s", device_id, type(exc).__name__
+            )
             return
 
         async_dispatcher_send(self.hass, self.device_signal(device_id))

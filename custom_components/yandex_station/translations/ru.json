@@ -14,7 +14,7 @@
       },
       "tokens": {
         "title": "OAuth-токены",
-        "description": "Укажите один или оба токена.",
+        "description": "X-token — полная авторизация. Токен умного дома — ограниченный доступ через IoT API. Можно указать оба токена.",
         "data": {
           "x_token": "X-token",
           "iot_token": "Токен умного дома"
@@ -204,15 +204,6 @@
       },
       "pause": {
         "name": "Пауза"
-      },
-      "do_not_disturb": {
-        "name": "Не беспокоить"
-      },
-      "hdmi_audio": {
-        "name": "Звук HDMI"
-      },
-      "screen_brightness_auto": {
-        "name": "Автоматическая яркость экрана"
       }
     },
     "number": {
@@ -233,9 +224,6 @@
       },
       "volume": {
         "name": "Громкость"
-      },
-      "screen_brightness": {
-        "name": "Яркость экрана"
       }
     },
     "button": {
@@ -305,7 +293,7 @@
   },
   "services": {
     "set_station_settings": {
-      "name": "Настройки Станции",
+      "name": "Изменить настройки Станции",
       "description": "Изменение настроек отдельной Станции. Требуется полная авторизация.",
       "fields": {
         "device_id": {
@@ -402,6 +390,15 @@
       "options": {
         "alisa": "Алиса",
         "yandex": "Яндекс"
+      }
+    },
+    "station_locale": {
+      "options": {
+        "ru-RU": "Русский",
+        "en-US": "Английский",
+        "ar-SA": "Арабский",
+        "kk-KZ": "Казахский",
+        "tr-TR": "Турецкий"
       }
     }
   }

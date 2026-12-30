@@ -13,6 +13,9 @@ def describe_item(item):
         "retrievable": item.get("retrievable"),
         "reportable": item.get("reportable"),
         "has_state": bool(state),
+        "has_value": "value" in state,
+        "unit": parameters.get("unit"),
+        "random_access": parameters.get("random_access"),
     }
 
 
@@ -23,7 +26,15 @@ def describe_device(coordinator, device, included):
         "type": device.get("type"),
         "platform": info.get("platform"),
         "included": included,
-        "available": coordinator.device_available(device["id"]),
+        "available": (
+            coordinator.last_update_success
+            and coordinator.device_available(device["id"])
+        ),
+        "reported_state": (
+            device.get("state")
+            if device.get("state") in ("online", "offline", "unknown")
+            else None
+        ),
         "local_connected": coordinator.get_station_state(device["id"])[0],
         "capabilities": [
             describe_item(item) for item in device.get("capabilities", [])
@@ -32,7 +43,7 @@ def describe_device(coordinator, device, included):
     }
 
 
-def summarize(entry):
+def summarize(entry, included):
     account = entry.runtime_data
     coordinator = account.coordinator
 
@@ -49,6 +60,8 @@ def summarize(entry):
             account.cloud.updates_connected if coordinator.quasar else False
         ),
         "device_count": len(coordinator.devices),
+        "selected_device_count": len(included),
+        "cached_glagol_token_count": len(account.session.glagol_tokens),
     }
 
 
@@ -58,7 +71,7 @@ async def async_get_config_entry_diagnostics(hass, config_entry):
     included = {device["id"] for device in account.get_devices(config_entry.options)}
 
     return {
-        **summarize(config_entry),
+        **summarize(config_entry, included),
         "devices": [
             describe_device(coordinator, device, device["id"] in included)
             for device in coordinator.devices.values()
@@ -81,4 +94,4 @@ async def async_get_device_diagnostics(hass, config_entry, device):
         ) in device.identifiers:
             devices.append(describe_device(coordinator, item, item["id"] in included))
 
-    return {**summarize(config_entry), "devices": devices}
+    return {**summarize(config_entry, included), "devices": devices}

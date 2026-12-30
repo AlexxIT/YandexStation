@@ -4,7 +4,7 @@ import logging
 from functools import cached_property
 
 import voluptuous as vol
-from aiohttp import ClientError
+from aiohttp import ClientError, CookieJar
 from homeassistant.auth.mfa_modules import totp
 from homeassistant.config_entries import (
     ConfigEntryState,
@@ -22,11 +22,11 @@ from homeassistant.helpers.selector import (
     TextSelectorType,
 )
 
+from . import DOMAIN
 from .api.session import InvalidAuth, YandexSession
 
 _LOGGER = logging.getLogger(__name__)
 
-DOMAIN = "yandex_station"
 PASSWORD = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
 
 
@@ -43,7 +43,9 @@ class YandexStationConfigFlow(ConfigFlow, domain=DOMAIN):
         from homeassistant.util.ssl import SSLCipherList
 
         session = async_create_clientsession(
-            self.hass, ssl_cipher=SSLCipherList.INTERMEDIATE
+            self.hass,
+            ssl_cipher=SSLCipherList.INTERMEDIATE,
+            cookie_jar=CookieJar(quote_cookie=False),
         )
         return YandexSession(session)
 

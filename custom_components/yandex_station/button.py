@@ -127,6 +127,11 @@ class YandexScenario(CoordinatorEntity, ButtonEntity):
             )
             raise HomeAssistantError(message) from exc
         except (ClientError, TimeoutError, RuntimeError, ValueError, KeyError) as exc:
-            raise HomeAssistantError("IoT scenario command failed") from exc
+            message = (
+                "Quasar scenario command failed"
+                if self.coordinator.quasar
+                else "IoT scenario command failed"
+            )
+            raise HomeAssistantError(message) from exc
 
         await self.coordinator.async_request_refresh()

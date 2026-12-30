@@ -1,5 +1,7 @@
 """Yandex Smart Home thermostats and air conditioners."""
 
+from math import isfinite
+
 from homeassistant.components.climate import (
     ATTR_HVAC_MODE,
     ClimateEntity,
@@ -13,6 +15,7 @@ from .hass.entity import (
     MODE,
     ON_OFF,
     RANGE,
+    TEMPERATURE_OFFSETS,
     YandexIoTEntity,
     get_capability,
     get_modes,
@@ -36,10 +39,6 @@ SWING_MODES = {
     "horizontal": "horizontal",
     "stationary": "off",
     "vertical": "vertical",
-}
-TEMPERATURE_OFFSETS = {
-    "unit.temperature.celsius": 0,
-    "unit.temperature.kelvin": 273.15,
 }
 
 
@@ -140,7 +139,7 @@ class YandexClimate(YandexIoTEntity, ClimateEntity):
         value = (prop.get("state") or {}).get("value")
         offset = TEMPERATURE_OFFSETS.get((prop.get("parameters") or {}).get("unit"))
 
-        if value is not None and offset is not None:
+        if type(value) in (int, float) and isfinite(value) and offset is not None:
             return round(value - offset, 2)
 
         return None
@@ -149,7 +148,11 @@ class YandexClimate(YandexIoTEntity, ClimateEntity):
     def native_target_temperature(self):
         value = self.get_value(RANGE, "temperature")
 
-        if value is not None and self.temperature_offset is not None:
+        if (
+            type(value) in (int, float)
+            and isfinite(value)
+            and self.temperature_offset is not None
+        ):
             return round(value - self.temperature_offset, 2)
 
         return None

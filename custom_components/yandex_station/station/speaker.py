@@ -397,7 +397,18 @@ class YandexStation(YandexMediaPlayer):
 
         try:
             await self.glagol.send({"command": command, **kwargs})
-        except (RuntimeError, OSError, asyncio.TimeoutError) as exc:
+        except InvalidAuth as exc:
+            raise HomeAssistantError(
+                "Local station token authorization failed"
+            ) from exc
+        except (
+            ClientError,
+            RuntimeError,
+            OSError,
+            TimeoutError,
+            ValueError,
+            KeyError,
+        ) as exc:
             raise HomeAssistantError("Station command failed") from exc
 
     async def send_cloud(self, text, is_tts=False):

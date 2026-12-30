@@ -78,7 +78,10 @@ def event_to_alarm(event, zone, uid=""):
     alarm = {"enabled": True, "alarm_id": uid, "time": start.strftime("%H:%M")}
 
     if rule := event.get("rrule"):
-        parts = dict(part.split("=", 1) for part in rule.split(";"))
+        try:
+            parts = dict(part.split("=", 1) for part in rule.split(";"))
+        except ValueError as exc:
+            raise ServiceValidationError("Invalid alarm recurrence") from exc
 
         frequency = parts.pop("FREQ", None)
         interval = parts.pop("INTERVAL", "1")

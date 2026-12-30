@@ -9,6 +9,7 @@ from .hass.entity import (
     ON_OFF,
     RANGE,
     RANGE_INSTANCES,
+    TEMPERATURE_OFFSETS,
     YandexIoTEntity,
     get_capability,
     get_kettle_temperature,
@@ -48,7 +49,11 @@ def get_native_ranges(device):
         native.add("brightness")
 
     if device_type in ("devices.types.thermostat", "devices.types.thermostat.ac"):
-        native.add("temperature")
+        capability = get_capability(device, RANGE, "temperature") or {}
+        parameters = capability.get("parameters") or {}
+
+        if parameters.get("unit") in TEMPERATURE_OFFSETS:
+            native.add("temperature")
 
     if device_type == "devices.types.humidifier":
         native.add("humidity")

@@ -6,7 +6,9 @@ import logging
 import time
 import uuid
 
-from aiohttp import WSMsgType
+from aiohttp import ClientError, ClientResponseError, WSMsgType
+
+from .session import InvalidAuth
 
 _LOGGER = logging.getLogger(__name__)
 _TOKEN_TTL = 24 * 60 * 60
@@ -55,7 +57,13 @@ class YandexGlagol:
                             msg = await self.ws.receive(timeout=10)
 
                         if msg.type != WSMsgType.TEXT:
-                            _LOGGER.debug("Glagol %s: %r", self.device_id, msg)
+                            _LOGGER.debug(
+                                "Glagol %s: %s, close code=%s, reason=%s",
+                                self.device_id,
+                                msg.type.name,
+                                msg.data if msg.type == WSMsgType.CLOSE else None,
+                                msg.extra if msg.type == WSMsgType.CLOSE else None,
+                            )
 
                             if msg.type == WSMsgType.CLOSE and msg.data == 4000:
                                 self.session.glagol_tokens.pop(self.device_id, None)
@@ -72,8 +80,23 @@ class YandexGlagol:
                             delay = 5
                             self.update(data["state"])
 
-            except Exception as exc:
-                _LOGGER.debug("Glagol %s: %r", self.device_id, exc, exc_info=True)
+            except ClientResponseError as exc:
+                _LOGGER.debug(
+                    "Glagol %s disconnected: HTTP %s", self.device_id, exc.status
+                )
+            except (
+                ClientError,
+                InvalidAuth,
+                OSError,
+                TimeoutError,
+            ) as exc:
+                _LOGGER.debug(
+                    "Glagol %s disconnected: %s", self.device_id, type(exc).__name__
+                )
+            except Exception:
+                _LOGGER.debug(
+                    "Unexpected Glagol error for %s", self.device_id, exc_info=True
+                )
             finally:
                 self.ws = None
                 for future in self.waiters.values():

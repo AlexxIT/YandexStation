@@ -21,6 +21,11 @@ EVENT = "devices.properties.event"
 LOCK = "devices.capabilities.lock"
 KETTLE = "devices.types.cooking.kettle"
 
+TEMPERATURE_OFFSETS = {
+    "unit.temperature.celsius": 0,
+    "unit.temperature.kelvin": 273.15,
+}
+
 RANGE_INSTANCES = {"brightness", "channel", "humidity", "open", "temperature", "volume"}
 
 FAN_DEVICE_TYPES = {
@@ -80,16 +85,14 @@ def get_modes(device, instance):
     capability = get_capability(device, MODE, instance) or {}
     parameters = capability.get("parameters") or {}
 
-    return [mode["value"] for mode in parameters.get("modes", [])]
+    return list(dict.fromkeys(mode["value"] for mode in parameters.get("modes") or []))
 
 
 def get_kettle_temperature(device):
     capability = get_capability(device, RANGE, "temperature") or {}
     parameters = capability.get("parameters") or {}
     limits = parameters.get("range") or {}
-    offset = {"unit.temperature.celsius": 0, "unit.temperature.kelvin": 273.15}.get(
-        parameters.get("unit")
-    )
+    offset = TEMPERATURE_OFFSETS.get(parameters.get("unit"))
     minimum = limits.get("min")
     maximum = limits.get("max")
     step = limits.get("precision") or 1
@@ -118,7 +121,9 @@ def make_action(capability_type, instance, value):
 
 
 def get_property_instance(prop):
-    return (prop.get("parameters") or {}).get("instance")
+    return (prop.get("parameters") or {}).get("instance") or (
+        prop.get("state") or {}
+    ).get("instance")
 
 
 def get_property(device, property_type, instance):
@@ -189,6 +194,9 @@ class YandexIoTEntity(CoordinatorEntity):
         return None
 
     async def async_send(self, capabilities):
+        if self.device_id not in self.coordinator.devices:
+            raise HomeAssistantError("Device no longer exists in the Yandex account")
+
         try:
             await self.coordinator.cloud.device_action(self.device_id, capabilities)
         except InvalidAuth as exc:
@@ -206,7 +214,12 @@ class YandexIoTEntity(CoordinatorEntity):
             ValueError,
             KeyError,
         ) as exc:
-            raise HomeAssistantError("IoT device command failed") from exc
+            message = (
+                "Quasar device command failed"
+                if self.coordinator.quasar
+                else "IoT device command failed"
+            )
+            raise HomeAssistantError(message) from exc
 
         await self.coordinator.async_refresh_device(self.device_id)
 

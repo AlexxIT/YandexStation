@@ -38,15 +38,18 @@ class YandexIoT:
         )
 
         for device in result["devices"]:
-            if (device.get("action_result") or {}).get("status") == "ERROR":
+            action = device.get("action_result") or {}
+            if action.get("status") == "ERROR":
                 raise RuntimeError(
-                    f"IoT device action failed: {device['action_result']}"
+                    f"IoT device action failed: {action.get('error_code', 'ERROR')}"
                 )
 
             for capability in device.get("capabilities", []):
                 action = (capability.get("state") or {}).get("action_result") or {}
                 if action.get("status") == "ERROR":
-                    raise RuntimeError(f"IoT capability action failed: {action}")
+                    raise RuntimeError(
+                        f"IoT capability action failed: {action.get('error_code', 'ERROR')}"
+                    )
 
         return result
 

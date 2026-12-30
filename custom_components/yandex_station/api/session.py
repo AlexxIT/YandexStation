@@ -18,8 +18,6 @@ class YandexSession:
         self, session: ClientSession, x_token=None, iot_token=None, save_token=None
     ):
         self.session = session
-        # Passport cookies must be sent without additional quoting.
-        session.cookie_jar._quote_cookie = False
         self.headers = {}
         self.track = {}
         self.x_token = x_token
@@ -148,7 +146,10 @@ class YandexSession:
                 "client_id": "c0ebe342af7d48fbbbfcf2d2eedb8f9e",
                 "client_secret": "ad0a908f0aa341a182a37ecd75bc319e",
             },
-            headers={"Ya-Client-Host": "passport.yandex.ru", "Ya-Client-Cookie": cookies},
+            headers={
+                "Ya-Client-Host": "passport.yandex.ru",
+                "Ya-Client-Cookie": cookies,
+            },
         )
 
         if not (token := result.get("access_token")):
@@ -165,10 +166,8 @@ class YandexSession:
         )
 
         _LOGGER.debug(
-            "Account validation: status=%s, errors=%s, keys=%s",
+            "Account validation: status=%s",
             result.get("status"),
-            result.get("errors"),
-            list(result),
         )
 
         if result.get("status") != "ok" or not result.get("display_login"):

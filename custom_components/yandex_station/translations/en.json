@@ -14,7 +14,7 @@
       },
       "tokens": {
         "title": "OAuth tokens",
-        "description": "Enter one or both tokens.",
+        "description": "Use an X-token for full authorization or a smart home token for limited IoT API access. Both can also be supplied.",
         "data": {
           "x_token": "X-token",
           "iot_token": "Smart home token"
@@ -204,15 +204,6 @@
       },
       "pause": {
         "name": "Pause"
-      },
-      "do_not_disturb": {
-        "name": "Do not disturb"
-      },
-      "hdmi_audio": {
-        "name": "HDMI audio"
-      },
-      "screen_brightness_auto": {
-        "name": "Automatic screen brightness"
       }
     },
     "number": {
@@ -233,9 +224,6 @@
       },
       "volume": {
         "name": "Volume"
-      },
-      "screen_brightness": {
-        "name": "Screen brightness"
       }
     },
     "button": {
@@ -402,6 +390,15 @@
       "options": {
         "alisa": "Alice",
         "yandex": "Yandex"
+      }
+    },
+    "station_locale": {
+      "options": {
+        "ru-RU": "Russian",
+        "en-US": "English",
+        "ar-SA": "Arabic",
+        "kk-KZ": "Kazakh",
+        "tr-TR": "Turkish"
       }
     }
   }

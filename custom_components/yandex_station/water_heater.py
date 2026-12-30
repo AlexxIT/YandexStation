@@ -15,6 +15,7 @@ from .hass.entity import (
     MODE,
     ON_OFF,
     RANGE,
+    TEMPERATURE_OFFSETS,
     YandexIoTEntity,
     get_capability,
     get_kettle_temperature,
@@ -97,11 +98,9 @@ class YandexKettle(YandexIoTEntity, WaterHeaterEntity):
         if type(value) not in (int, float) or not isfinite(value):
             return None
 
-        if parameters.get("unit") == "unit.temperature.celsius":
-            return value
-
-        if parameters.get("unit") == "unit.temperature.kelvin":
-            return value - 273.15
+        offset = TEMPERATURE_OFFSETS.get(parameters.get("unit"))
+        if offset is not None:
+            return value - offset
 
         return None
 
