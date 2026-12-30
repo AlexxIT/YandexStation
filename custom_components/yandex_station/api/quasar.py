@@ -12,6 +12,13 @@ from .quasar_data import COLOR, SERVER_ACTION, normalize_user_info
 
 BASE = "https://iot.quasar.yandex.ru/m"
 ACCOUNT_BASE = "https://quasar.yandex.ru"
+ALARM_BASE = "https://rpc.alice.yandex.ru/gproxy"
+ALARM_HEADERS = {
+    "accept": "application/json",
+    "origin": "https://yandex.ru",
+    "x-ya-app-type": "iot-app",
+    "x-ya-application": '{"app_id":"unknown","uuid":"unknown","lang":"ru"}',
+}
 
 USER_SETTINGS = {
     "short_answers": ("iot", "response_reaction_type"),
@@ -130,7 +137,7 @@ class YandexQuasar:
 
             return await self._request(method, path, **kwargs)
 
-    async def _request(self, method, path, *, base=BASE, **kwargs):
+    async def _request(self, method, path, *, base=BASE, rpc=False, **kwargs):
         url = f"{base}/{path}"
         headers = dict(kwargs.pop("headers", {}))
 
@@ -153,6 +160,13 @@ class YandexQuasar:
 
             if response.status >= 300:
                 raise RuntimeError("Unexpected Quasar redirect")
+
+            if rpc:
+                return (
+                    await response.json(content_type=None)
+                    if await response.read()
+                    else {}
+                )
 
             result = await response.json()
 
@@ -201,6 +215,26 @@ class YandexQuasar:
 
             for key, value in user_settings.items():
                 await self.request("POST", "user/settings", json={key: value})
+
+    async def alarm_request(self, path, payload):
+        return await self.request(
+            "POST", path, base=ALARM_BASE, rpc=True, headers=ALARM_HEADERS, json=payload
+        )
+
+    async def get_alarms(self, device_id):
+        result = await self.alarm_request("get_alarms", {"device_ids": [device_id]})
+        return result["alarms"]
+
+    async def set_alarm(self, device, alarm):
+        alarm = {**alarm, "device_id": device["quasar_info"]["device_id"]}
+        path = "change_alarm" if alarm.get("alarm_id") else "create_alarm"
+        await self.alarm_request(path, {"alarm": alarm, "device_type": device["type"]})
+
+    async def cancel_alarm(self, device_id, alarm_id):
+        await self.alarm_request(
+            "cancel_alarms",
+            {"device_alarm_ids": [{"device_id": device_id, "alarm_id": alarm_id}]},
+        )
 
     async def get_scenarios(self):
         result = await self.request("GET", "user/scenarios")

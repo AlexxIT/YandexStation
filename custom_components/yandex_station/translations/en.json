@@ -46,6 +46,11 @@
     }
   },
   "entity": {
+    "calendar": {
+      "alarms": {
+        "name": "Alarms"
+      }
+    },
     "sensor": {
       "amperage": {
         "name": "Current"

@@ -31,6 +31,7 @@ PLATFORMS = [
     Platform.NUMBER,
     Platform.BUTTON,
     Platform.EVENT,
+    Platform.CALENDAR,
 ]
 
 

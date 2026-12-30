@@ -46,6 +46,11 @@
     }
   },
   "entity": {
+    "calendar": {
+      "alarms": {
+        "name": "Будильники"
+      }
+    },
     "sensor": {
       "amperage": {
         "name": "Ток"
