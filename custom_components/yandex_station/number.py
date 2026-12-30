@@ -91,7 +91,10 @@ async def async_setup_entry(hass, entry, async_add_entities):
             parameters = capability.get("parameters") or {}
             instance = parameters.get("instance")
 
-            if instance not in RANGE_INSTANCES or instance in native_ranges:
+            if (
+                instance not in RANGE_INSTANCES
+                or instance in native_ranges
+            ):
                 continue
 
             if not parameters.get("random_access", True):
@@ -113,6 +116,7 @@ class YandexNumber(YandexIoTEntity, NumberEntity):
 
         self.instance = instance
         self._attr_translation_key = instance
+
         unit = parameters.get("unit")
 
         if unit is None and instance in ("brightness", "humidity", "open"):

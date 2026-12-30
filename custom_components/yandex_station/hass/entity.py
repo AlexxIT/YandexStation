@@ -45,6 +45,9 @@ def get_capability(device, capability_type, instance=None):
 def is_media_device(device):
     quasar = device.get("quasar_info") or {}
 
+    if quasar.get("platform") in ("saturn", "mike", "cherry"):
+        return False
+
     if quasar.get("device_id") and quasar.get("platform"):
         return True
 
@@ -99,6 +102,16 @@ def get_property(device, property_type, instance):
     return None
 
 
+def get_device_metadata(device):
+    info = (device.get("parameters") or {}).get("device_info") or {}
+
+    return {
+        key: info[key]
+        for key in ("manufacturer", "model", "sw_version")
+        if isinstance(info.get(key), str) and info[key]
+    }
+
+
 class YandexIoTEntity(CoordinatorEntity):
     _attr_has_entity_name = True
 
@@ -114,6 +127,7 @@ class YandexIoTEntity(CoordinatorEntity):
             identifiers={(DOMAIN, identifier or self.device_id)},
             name=device["name"],
             suggested_area=coordinator.get_room(device),
+            **get_device_metadata(device),
         )
 
     async def async_added_to_hass(self):
@@ -133,7 +147,7 @@ class YandexIoTEntity(CoordinatorEntity):
 
     @property
     def available(self):
-        return super().available and self.device_id in self.coordinator.devices
+        return super().available and self.coordinator.device_available(self.device_id)
 
     def get_value(self, capability_type, instance=None):
         capability = get_capability(self.device, capability_type, instance) or {}
@@ -146,12 +160,15 @@ class YandexIoTEntity(CoordinatorEntity):
 
     async def async_send(self, capabilities):
         try:
-            await self.coordinator.iot.device_action(self.device_id, capabilities)
+            await self.coordinator.cloud.device_action(self.device_id, capabilities)
         except InvalidAuth as exc:
-            raise HomeAssistantError(
-                "IoT command authorization failed: check that the token is valid "
+            message = (
+                "Quasar command authorization failed"
+                if self.coordinator.quasar
+                else "IoT command authorization failed: check that the token is valid "
                 "and has the iot:control scope"
-            ) from exc
+            )
+            raise HomeAssistantError(message) from exc
         except (
             ClientError,
             TimeoutError,

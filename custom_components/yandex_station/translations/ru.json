@@ -191,6 +191,15 @@
       },
       "pause": {
         "name": "Пауза"
+      },
+      "do_not_disturb": {
+        "name": "Не беспокоить"
+      },
+      "hdmi_audio": {
+        "name": "Звук HDMI"
+      },
+      "screen_brightness_auto": {
+        "name": "Автоматическая яркость экрана"
       }
     },
     "number": {
@@ -211,6 +220,9 @@
       },
       "volume": {
         "name": "Громкость"
+      },
+      "screen_brightness": {
+        "name": "Яркость экрана"
       }
     },
     "button": {

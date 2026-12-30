@@ -191,6 +191,15 @@
       },
       "pause": {
         "name": "Pause"
+      },
+      "do_not_disturb": {
+        "name": "Do not disturb"
+      },
+      "hdmi_audio": {
+        "name": "HDMI audio"
+      },
+      "screen_brightness_auto": {
+        "name": "Automatic screen brightness"
       }
     },
     "number": {
@@ -211,6 +220,9 @@
       },
       "volume": {
         "name": "Volume"
+      },
+      "screen_brightness": {
+        "name": "Screen brightness"
       }
     },
     "button": {

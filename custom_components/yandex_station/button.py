@@ -117,12 +117,15 @@ class YandexScenario(CoordinatorEntity, ButtonEntity):
 
     async def async_press(self):
         try:
-            await self.coordinator.iot.run_scenario(self.scenario_id)
+            await self.coordinator.cloud.run_scenario(self.scenario_id)
         except InvalidAuth as exc:
-            raise HomeAssistantError(
-                "IoT command authorization failed: check that the token is valid "
+            message = (
+                "Quasar command authorization failed"
+                if self.coordinator.quasar
+                else "IoT command authorization failed: check that the token is valid "
                 "and has the iot:control scope"
-            ) from exc
+            )
+            raise HomeAssistantError(message) from exc
         except (ClientError, TimeoutError, RuntimeError, ValueError, KeyError) as exc:
             raise HomeAssistantError("IoT scenario command failed") from exc
 

@@ -9,27 +9,97 @@ from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
+from ..api.quasar import YandexQuasar
+from ..api.quasar_data import normalize_device
 from ..api.session import InvalidAuth
 
 _LOGGER = logging.getLogger(__name__)
 
 
-class YandexIoTCoordinator(DataUpdateCoordinator):
-    def __init__(self, hass, entry, iot):
+def item_identity(item):
+    type_ = item["type"]
+
+    if type_ in ("devices.capabilities.on_off", "devices.capabilities.color_setting"):
+        return type_, None
+
+    instance = (item.get("parameters") or {}).get("instance")
+
+    if instance is None:
+        instance = (item.get("state") or {}).get("instance")
+
+    return type_, instance
+
+
+def merge_device(device, data, quasar=False):
+    """Merge a partial update without losing discovery metadata."""
+    if quasar:
+        data = normalize_device(data)
+        for key in ("state", "status_info"):
+            if key in data:
+                device[key] = data[key]
+
+    for key in ("capabilities", "properties"):
+        if key not in data:
+            continue
+
+        items = {item_identity(item): item for item in device.get(key, [])}
+
+        for item in data[key]:
+            identity = item_identity(item)
+            previous = items.get(identity)
+
+            if previous is None and identity[1] is None:
+                matches = [
+                    value for (type_, _), value in items.items() if type_ == identity[0]
+                ]
+                if len(matches) == 1:
+                    previous = matches[0]
+
+            if previous is None:
+                device.setdefault(key, []).append(item)
+                items[identity] = item
+            else:
+                # Partial updates must not discard discovery metadata.
+                if isinstance(item.get("parameters"), dict):
+                    item = {
+                        **item,
+                        "parameters": {
+                            **(previous.get("parameters") or {}),
+                            **item["parameters"],
+                        },
+                    }
+
+                previous.update(item)
+
+
+class YandexCoordinator(DataUpdateCoordinator):
+    def __init__(self, hass, entry, cloud):
+        self.quasar = isinstance(cloud, YandexQuasar)
+
         super().__init__(
             hass,
             _LOGGER,
             config_entry=entry,
-            name="Yandex IoT",
-            update_interval=timedelta(seconds=30),
+            name="Yandex Quasar" if self.quasar else "Yandex IoT",
+            update_interval=(
+                timedelta(minutes=5) if self.quasar else timedelta(seconds=30)
+            ),
         )
-        self.iot = iot
+        self.cloud = cloud
         self.devices = {}
         self.rooms = {}
         self.update_lock = asyncio.Lock()
+        self.updates_task = None
 
     def get_room(self, device):
         return self.rooms.get(device.get("room"))
+
+    def device_available(self, device_id):
+        device = self.devices.get(device_id)
+
+        return device is not None and (
+            not self.quasar or device.get("state") in (None, "online", "unknown")
+        )
 
     def device_signal(self, device_id):
         return f"yandex_station_{self.config_entry.entry_id}_{device_id}"
@@ -37,17 +107,23 @@ class YandexIoTCoordinator(DataUpdateCoordinator):
     async def _async_update_data(self):
         async with self.update_lock:
             try:
-                data = await self.iot.get_user_info()
+                data = await self.cloud.get_user_info()
 
                 if not isinstance(data.get("devices"), list):
-                    raise ValueError("IoT response has no device list")
+                    raise ValueError("Cloud response has no device list")
 
                 devices = {device["id"]: device for device in data["devices"]}
                 rooms = {room["id"]: room["name"] for room in data.get("rooms", [])}
 
             except InvalidAuth as exc:
-                raise ConfigEntryAuthFailed("IoT authorization failed") from exc
-            except (RuntimeError, ValueError, KeyError) as exc:
+                raise ConfigEntryAuthFailed("Yandex authorization failed") from exc
+            except (
+                ClientError,
+                TimeoutError,
+                RuntimeError,
+                ValueError,
+                KeyError,
+            ) as exc:
                 raise UpdateFailed("Cannot fetch cloud devices") from exc
 
             self.devices = devices
@@ -56,36 +132,20 @@ class YandexIoTCoordinator(DataUpdateCoordinator):
             return data
 
     async def async_refresh_device(self, device_id):
+        if self.quasar and self.cloud.updates_connected:
+            return
+
         try:
             async with self.update_lock:
-                data = await self.iot.get_device(device_id)
-                device = self.devices.get(device_id)
-
-                if device is None:
+                if device_id not in self.devices:
                     return
 
+                data = await self.cloud.get_device(device_id)
+
                 if data.get("id") != device_id:
-                    raise ValueError("Unexpected IoT device ID")
+                    raise ValueError("Unexpected cloud device ID")
 
-                for key in ("capabilities", "properties"):
-                    if key not in data:
-                        continue
-
-                    items = {
-                        (item["type"], item.get("parameters", {}).get("instance")): item
-                        for item in device.get(key, [])
-                    }
-
-                    for item in data[key]:
-                        identity = (
-                            item["type"],
-                            item.get("parameters", {}).get("instance"),
-                        )
-                        if identity in items:
-                            items[identity].update(item)
-                        else:
-                            device.setdefault(key, []).append(item)
-                            items[identity] = item
+                merge_device(self.devices[device_id], data, self.quasar)
 
         except (
             ClientError,
@@ -95,7 +155,49 @@ class YandexIoTCoordinator(DataUpdateCoordinator):
             ValueError,
             KeyError,
         ) as exc:
-            _LOGGER.debug("Cannot refresh IoT device %s: %s", device_id, exc)
+            _LOGGER.debug("Cannot refresh cloud device %s: %s", device_id, exc)
             return
 
         async_dispatcher_send(self.hass, self.device_signal(device_id))
+
+    async def async_push_device(self, data):
+        device_id = data["id"]
+
+        async with self.update_lock:
+            if device_id not in self.devices:
+                return
+
+            merge_device(self.devices[device_id], data, True)
+
+        async_dispatcher_send(self.hass, self.device_signal(device_id))
+
+    async def run_updates(self):
+        while True:
+            try:
+                async for data in self.cloud.updates():
+                    await self.async_push_device(data)
+
+            except (
+                ClientError,
+                InvalidAuth,
+                TimeoutError,
+                RuntimeError,
+                ValueError,
+                KeyError,
+            ) as exc:
+                _LOGGER.debug("Quasar updates disconnected: %s", type(exc).__name__)
+
+            await asyncio.sleep(30)
+            await self.async_refresh()
+
+    def start_updates(self):
+        if self.quasar and self.updates_task is None:
+            self.updates_task = self.hass.async_create_background_task(
+                self.run_updates(), "Yandex Quasar updates"
+            )
+
+    async def stop_updates(self):
+        if self.updates_task is not None:
+            self.updates_task.cancel()
+            await asyncio.gather(self.updates_task, return_exceptions=True)
+            self.updates_task = None

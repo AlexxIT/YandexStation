@@ -17,7 +17,7 @@ from homeassistant.helpers.device_registry import DeviceInfo
 
 from . import DOMAIN
 from .api.glagol import YandexGlagol
-from .api.quasar import SERVER_ACTION
+from .api.quasar_data import QUASAR, SERVER_ACTION
 from .api.session import InvalidAuth
 from .hass.entity import (
     MODE,
@@ -26,11 +26,21 @@ from .hass.entity import (
     TOGGLE,
     YandexIoTEntity,
     get_capability,
+    get_device_metadata,
     get_modes,
     is_media_device,
     make_action,
 )
 
+TV_PLATFORMS = {
+    "goya",
+    "magritte",
+    "magritte_2",
+    "monet",
+    "monet_2",
+    "levitan",
+    "malevich",
+}
 LOCAL_FEATURES = (
     MediaPlayerEntityFeature.PLAY
     | MediaPlayerEntityFeature.PAUSE
@@ -59,9 +69,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
         platform = quasar.get("platform")
 
         if device_id and platform:
-            station = YandexStation(
-                coordinator, device, account.session, account.quasar
-            )
+            station = YandexStation(coordinator, device, account.session)
             stations[device_id] = station
             entities.append(station)
 
@@ -288,14 +296,14 @@ class YandexMediaPlayer(YandexIoTEntity, MediaPlayerEntity):
 class YandexStation(YandexMediaPlayer):
     _attr_device_class = MediaPlayerDeviceClass.SPEAKER
 
-    def __init__(self, coordinator, device, session, quasar=None):
+    def __init__(self, coordinator, device, session):
         super().__init__(coordinator, device)
 
-        info = device["quasar_info"]
-        device_id = info["device_id"]
-        platform = info["platform"]
+        quasar = device["quasar_info"]
+        device_id = quasar["device_id"]
+        platform = quasar["platform"]
 
-        self.quasar = quasar
+        self.platform = platform
         self.host = None
         self.port = None
         self.task = None
@@ -305,29 +313,86 @@ class YandexStation(YandexMediaPlayer):
 
         self._attr_device_class = MediaPlayerDeviceClass.SPEAKER
         self._attr_unique_id = device_id
+        metadata = {
+            "manufacturer": "Yandex",
+            "model": platform,
+            **get_device_metadata(device),
+        }
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, device_id)},
-            manufacturer="Yandex",
-            model=platform,
             name=device["name"],
             suggested_area=coordinator.get_room(device),
+            **metadata,
         )
 
-    def supports_cloud_text(self, instance):
-        return get_capability(self.device or {}, SERVER_ACTION, instance) is not None
+    @property
+    def cloud_voice(self):
+        return get_capability(self.device, SERVER_ACTION, "text_action") is not None
+
+    @property
+    def cloud_tts(self):
+        return get_capability(self.device, SERVER_ACTION, "phrase_action") is not None
+
+    @property
+    def quasar_volume(self):
+        return get_capability(self.device, QUASAR, "volume")
+
+    @property
+    def quasar_volume_max(self):
+        return 100 if self.platform in TV_PLATFORMS else 10
 
     @property
     def cloud_features(self):
         features = super().cloud_features
 
-        if (
-            self.quasar is not None
-            or self.supports_cloud_text("text_action")
-            or self.supports_cloud_text("phrase_action")
-        ):
+        if self.cloud_voice:
+            features |= (
+                MediaPlayerEntityFeature.PLAY
+                | MediaPlayerEntityFeature.PAUSE
+                | MediaPlayerEntityFeature.NEXT_TRACK
+                | MediaPlayerEntityFeature.PREVIOUS_TRACK
+                | MediaPlayerEntityFeature.PLAY_MEDIA
+            )
+
+            if self.quasar_volume is not None:
+                features |= (
+                    MediaPlayerEntityFeature.VOLUME_SET
+                    | MediaPlayerEntityFeature.VOLUME_STEP
+                )
+
+        if self.cloud_tts:
             features |= MediaPlayerEntityFeature.PLAY_MEDIA
 
         return features
+
+    @property
+    def cloud_audio(self):
+        if not self.coordinator.quasar:
+            return {}
+
+        item = (
+            get_capability(
+                self.device, "devices.capabilities.audio_player", "audio_player"
+            )
+            or {}
+        )
+        return item.get("state") or {}
+
+    @property
+    def media_title(self):
+        return (
+            self._attr_media_title
+            if self.local
+            else self.cloud_audio.get("title") or None
+        )
+
+    @property
+    def media_artist(self):
+        return (
+            self._attr_media_artist
+            if self.local
+            else self.cloud_audio.get("subtitle") or None
+        )
 
     @property
     def available(self):
@@ -346,11 +411,39 @@ class YandexStation(YandexMediaPlayer):
 
     @property
     def state(self):
-        return self._attr_state if self.local else super().state
+        if self.local:
+            return self._attr_state
+
+        state = self.cloud_audio.get("state_type")
+
+        if isinstance(state, str):
+            state = {
+                "playing": MediaPlayerState.PLAYING,
+                "paused": MediaPlayerState.PAUSED,
+                "idle": MediaPlayerState.IDLE,
+                "stopped": MediaPlayerState.IDLE,
+            }.get(state.lower())
+
+            if state is not None:
+                return state
+
+        return super().state
 
     @property
     def volume_level(self):
-        return self._attr_volume_level if self.local else super().volume_level
+        if self.local:
+            return self._attr_volume_level
+
+        if self.coordinator.quasar and self.quasar_volume is not None:
+            value = (self.quasar_volume.get("state") or {}).get("value")
+
+            if isinstance(value, dict):
+                value = value.get("value")
+
+            if type(value) in (int, float) and isfinite(value):
+                return max(0, min(1, value / self.quasar_volume_max))
+
+        return super().volume_level
 
     async def async_added_to_hass(self):
         await super().async_added_to_hass()
@@ -437,23 +530,54 @@ class YandexStation(YandexMediaPlayer):
         except (RuntimeError, OSError, asyncio.TimeoutError) as exc:
             raise HomeAssistantError("Station command failed") from exc
 
+    async def send_cloud(self, text, is_tts=False):
+        if not self.cloud_available or not (
+            self.cloud_tts if is_tts else self.cloud_voice
+        ):
+            raise HomeAssistantError("Cloud station command is unavailable")
+
+        instance = "phrase_action" if is_tts else "text_action"
+
+        if not self.coordinator.quasar:
+            await self.async_send([make_action(SERVER_ACTION, instance, text)])
+            return
+
+        try:
+            await self.coordinator.cloud.send(self.device_id, instance, text)
+        except InvalidAuth as exc:
+            raise HomeAssistantError("Quasar command authorization failed") from exc
+        except (ClientError, TimeoutError, RuntimeError, ValueError, KeyError) as exc:
+            raise HomeAssistantError("Cloud station command failed") from exc
+
+        await self.coordinator.async_refresh_device(self.device_id)
+
     async def async_media_play(self):
         if self.local:
             await self.send("play")
+        elif self.cloud_voice:
+            await self.send_cloud("продолжить")
         else:
             await super().async_media_play()
 
     async def async_media_pause(self):
         if self.local:
             await self.send("stop")
+        elif self.cloud_voice:
+            await self.send_cloud("пауза")
         else:
             await super().async_media_pause()
 
     async def async_media_next_track(self):
-        await self.send("next")
+        if self.local and self.local_features & MediaPlayerEntityFeature.NEXT_TRACK:
+            await self.send("next")
+        else:
+            await self.send_cloud("следующий трек")
 
     async def async_media_previous_track(self):
-        await self.send("prev")
+        if self.local and self.local_features & MediaPlayerEntityFeature.PREVIOUS_TRACK:
+            await self.send("prev")
+        else:
+            await self.send_cloud("прошлый трек")
 
     async def async_media_seek(self, position):
         await self.send("rewind", position=position)
@@ -461,6 +585,9 @@ class YandexStation(YandexMediaPlayer):
     async def async_set_volume_level(self, volume):
         if self.local:
             await self.send("setVolume", volume=round(volume, 1))
+        elif self.cloud_voice and self.quasar_volume is not None:
+            value = round(max(0, min(1, volume)) * self.quasar_volume_max)
+            await self.send_cloud(f"громкость на {value}")
         else:
             await super().async_set_volume_level(volume)
 
@@ -468,40 +595,27 @@ class YandexStation(YandexMediaPlayer):
         if self.local and self.volume_level is not None:
             volume = max(0, min(1, self.volume_level + direction * 0.1))
             await self.async_set_volume_level(volume)
+        elif self.cloud_voice and self.quasar_volume is not None:
+            if self.volume_level is None:
+                await self.send_cloud("громче" if direction > 0 else "тише")
+            else:
+                volume = self.volume_level + direction / self.quasar_volume_max
+                await self.async_set_volume_level(max(0, min(1, volume)))
         else:
             await super().async_change_volume(direction)
 
-    async def async_cloud_text(self, instance, text):
-        if not self.cloud_available:
-            raise HomeAssistantError("Cloud station connection is unavailable")
-
-        if self.supports_cloud_text(instance):
-            await self.async_send([make_action(SERVER_ACTION, instance, text)])
-            return
-
-        if self.quasar is None:
-            raise HomeAssistantError(
-                "Cloud command requires full authorization with an X-token"
-            )
-
-        try:
-            await self.quasar.send(self.device_id, instance, text)
-        except InvalidAuth as exc:
-            raise HomeAssistantError("Quasar authorization failed") from exc
-        except (ClientError, TimeoutError, RuntimeError, ValueError, KeyError) as exc:
-            raise HomeAssistantError("Quasar station command failed") from exc
-
     async def async_play_media(self, media_type, media_id, **kwargs):
         if media_type in ("text", "tts"):
-            instance = "phrase_action"
-            local_text = f"Повтори за мной {media_id}"
+            if self.local:
+                await self.send("sendText", text=f"Повтори за мной {media_id}")
+            else:
+                await self.send_cloud(media_id, is_tts=True)
+
         elif media_type == "command":
-            instance = "text_action"
-            local_text = media_id
+            if self.local:
+                await self.send("sendText", text=media_id)
+            else:
+                await self.send_cloud(media_id)
+
         else:
             raise HomeAssistantError("Unsupported media type")
-
-        if self.local:
-            await self.send("sendText", text=local_text)
-        else:
-            await self.async_cloud_text(instance, media_id)

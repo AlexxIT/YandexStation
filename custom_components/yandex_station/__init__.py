@@ -10,7 +10,7 @@ from homeassistant.helpers.aiohttp_client import async_create_clientsession
 from .api.iot import YandexIoT
 from .api.quasar import YandexQuasar
 from .api.session import YandexSession
-from .hass.coordinator import YandexIoTCoordinator
+from .hass.coordinator import YandexCoordinator
 from .hass.discovery import StationDiscovery
 
 DOMAIN = "yandex_station"
@@ -36,9 +36,8 @@ PLATFORMS = [
 @dataclass
 class AccountData:
     session: YandexSession
-    iot: YandexIoT
-    coordinator: YandexIoTCoordinator
-    quasar: YandexQuasar | None = None
+    cloud: YandexIoT | YandexQuasar
+    coordinator: YandexCoordinator
 
     @property
     def user_info(self):
@@ -78,21 +77,17 @@ async def async_setup_entry(hass, entry):
         save_token=save_token,
     )
 
-    iot = YandexIoT(session)
+    cloud = YandexQuasar(session) if session.x_token else YandexIoT(session)
+    coordinator = YandexCoordinator(hass, entry, cloud)
 
-    coordinator = YandexIoTCoordinator(hass, entry, iot)
     await coordinator.async_config_entry_first_refresh()
 
-    quasar = None
-
-    if session.x_token:
-        quasar = YandexQuasar(session)
-
-    entry.runtime_data = AccountData(session, iot, coordinator, quasar)
-
+    entry.runtime_data = AccountData(session, cloud, coordinator)
     async_remove_stale_devices(hass, entry)
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+
+    coordinator.start_updates()
     return True
 
 
@@ -113,4 +108,8 @@ def async_remove_stale_devices(hass, entry):
 
 
 async def async_unload_entry(hass, entry):
-    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
+        return False
+
+    await entry.runtime_data.coordinator.stop_updates()
+    return True
