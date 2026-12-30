@@ -88,6 +88,7 @@ class YandexCoordinator(DataUpdateCoordinator):
         self.cloud = cloud
         self.devices = {}
         self.rooms = {}
+        self.station_states = {}
         self.update_lock = asyncio.Lock()
         self.updates_task = None
 
@@ -103,6 +104,25 @@ class YandexCoordinator(DataUpdateCoordinator):
 
     def device_signal(self, device_id):
         return f"yandex_station_{self.config_entry.entry_id}_{device_id}"
+
+    def station_signal(self, device_id):
+        return f"{self.device_signal(device_id)}_station"
+
+    def get_station_state(self, device_id):
+        return self.station_states.get(device_id, (False, None))
+
+    def set_station_state(self, device_id, state):
+        alice_state = state.get("aliceState") if state is not None else None
+        values = (
+            state is not None,
+            alice_state if isinstance(alice_state, str) else None,
+        )
+
+        if values == self.get_station_state(device_id):
+            return
+
+        self.station_states[device_id] = values
+        async_dispatcher_send(self.hass, self.station_signal(device_id))
 
     async def _async_update_data(self):
         async with self.update_lock:

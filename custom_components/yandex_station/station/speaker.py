@@ -231,8 +231,14 @@ class YandexStation(YandexMediaPlayer):
 
         await super().async_will_remove_from_hass()
 
+    @property
+    def extra_state_attributes(self):
+        _, alice_state = self.coordinator.get_station_state(self.device_id)
+        return {"alice_state": alice_state} if alice_state is not None else None
+
     def update_state(self, state):
         self.local = state is not None
+        self.coordinator.set_station_state(self.device_id, state)
         player = (state or {}).get("playerState") or {}
 
         self._attr_volume_level = (state or {}).get("volume")

@@ -106,6 +106,9 @@
       },
       "water_meter": {
         "name": "Water meter"
+      },
+      "alice_state": {
+        "name": "Alice state"
       }
     },
     "binary_sensor": {
@@ -132,6 +135,9 @@
       },
       "water_leak": {
         "name": "Water leak"
+      },
+      "local_connection": {
+        "name": "Local connection"
       }
     },
     "select": {

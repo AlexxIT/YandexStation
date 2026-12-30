@@ -106,6 +106,9 @@
       },
       "water_meter": {
         "name": "Счётчик воды"
+      },
+      "alice_state": {
+        "name": "Состояние Алисы"
       }
     },
     "binary_sensor": {
@@ -132,6 +135,9 @@
       },
       "water_leak": {
         "name": "Протечка воды"
+      },
+      "local_connection": {
+        "name": "Локальное подключение"
       }
     },
     "select": {

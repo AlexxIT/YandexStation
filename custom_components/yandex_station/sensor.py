@@ -9,6 +9,7 @@ from homeassistant.components.sensor import (
 )
 
 from .hass.entity import FLOAT, YandexIoTPropertyEntity, get_property_instance
+from .station.entity import StationDiagnosticEntity, is_station
 
 SENSOR_TYPES = {
     ("amperage", "unit.ampere"): (SensorDeviceClass.CURRENT, "A"),
@@ -46,6 +47,11 @@ async def async_setup_entry(hass, entry, async_add_entities):
     entities = []
 
     for device in account.get_devices(entry.options):
+        if is_station(device):
+            entities.append(
+                YandexAliceState(account.coordinator, device, "alice_state")
+            )
+
         for prop in device.get("properties", []):
             if prop.get("type") != FLOAT:
                 continue
@@ -81,3 +87,15 @@ class YandexSensor(YandexIoTPropertyEntity, SensorEntity):
             return value
 
         return None
+
+
+class YandexAliceState(StationDiagnosticEntity, SensorEntity):
+    _attr_icon = "mdi:account-voice"
+
+    @property
+    def available(self):
+        return self.station_state[0]
+
+    @property
+    def native_value(self):
+        return self.station_state[1]

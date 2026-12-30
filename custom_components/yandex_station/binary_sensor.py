@@ -6,6 +6,7 @@ from homeassistant.components.binary_sensor import (
 )
 
 from .hass.entity import EVENT, YandexIoTPropertyEntity, get_property_instance
+from .station.entity import StationDiagnosticEntity, is_station
 
 # Device class, active values, inactive values.
 SENSOR_TYPES = {
@@ -25,6 +26,11 @@ async def async_setup_entry(hass, entry, async_add_entities):
     entities = []
 
     for device in account.get_devices(entry.options):
+        if is_station(device):
+            entities.append(
+                YandexLocalConnection(account.coordinator, device, "local_connection")
+            )
+
         for prop in device.get("properties", []):
             if prop.get("type") != EVENT:
                 continue
@@ -58,3 +64,11 @@ class YandexBinarySensor(YandexIoTPropertyEntity, BinarySensorEntity):
             return False
 
         return None
+
+
+class YandexLocalConnection(StationDiagnosticEntity, BinarySensorEntity):
+    _attr_device_class = BinarySensorDeviceClass.CONNECTIVITY
+
+    @property
+    def is_on(self):
+        return self.station_state[0]
