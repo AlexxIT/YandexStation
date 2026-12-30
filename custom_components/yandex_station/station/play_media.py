@@ -10,13 +10,16 @@ from ..media import playback
 
 
 async def play_media(station, media_type, media_id, **kwargs):
+    extra = kwargs.get("extra") or {}
+
     if media_source.is_media_source_id(media_id):
         await playback.play_media_source(station, media_id, kwargs.get("extra"))
 
     elif media_type in ("text", "tts"):
         if station.local:
-            await station.update_form(
+            await station.async_speak(
                 "personal_assistant.scenarios.quasar.iot.repeat_phrase",
+                extra.get("volume_level"),
                 phrase_to_repeat=media_id,
             )
         else:
@@ -29,8 +32,9 @@ async def play_media(station, media_type, media_id, **kwargs):
             await station.send_cloud(media_id)
 
     elif media_type == "dialog":
-        await station.update_form(
+        await station.async_speak(
             "personal_assistant.scenarios.repeat_after_me",
+            extra.get("volume_level"),
             request=re.sub("[а-яё]+", lambda m: m.group(0).upper(), media_id),
         )
 
@@ -52,8 +56,6 @@ async def play_media(station, media_type, media_id, **kwargs):
 
     elif re.fullmatch(r"\d+(?::\d+)?", media_id):
         payload = {"id": media_id, "type": media_type}
-        extra = kwargs.get("extra") or {}
-
         if (shuffle := extra.get("shuffle")) is not None:
             payload["shuffle"] = bool(shuffle)
 

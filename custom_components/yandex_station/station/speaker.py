@@ -58,6 +58,9 @@ class YandexStation(YandexMediaPlayer):
         self.task = None
         self.local = False
         self.local_features = LOCAL_FEATURES
+        self.tts_lock = asyncio.Lock()
+        self.tts_done = None
+        self.tts_speaking = False
         self.glagol = YandexGlagol(session, device_id, platform, self.update_state)
 
         self._attr_device_class = MediaPlayerDeviceClass.SPEAKER
@@ -239,6 +242,15 @@ class YandexStation(YandexMediaPlayer):
     def update_state(self, state):
         self.local = state is not None
         self.coordinator.set_station_state(self.device_id, state)
+
+        if self.tts_done is not None:
+            alice_state = (state or {}).get("aliceState")
+
+            if alice_state in ("SPEAKING", "NONE"):
+                self.tts_speaking = True
+            elif state is None or (self.tts_speaking and alice_state == "IDLE"):
+                self.tts_done.set()
+
         player = (state or {}).get("playerState") or {}
 
         self._attr_volume_level = (state or {}).get("volume")
@@ -434,6 +446,45 @@ class YandexStation(YandexMediaPlayer):
 
     async def update_form(self, name, **slots):
         await self.send(**commands.update_form(name, **slots))
+
+    async def async_speak(self, form, volume, **slots):
+        if volume is None:
+            await self.update_form(form, **slots)
+            return
+
+        if type(volume) not in (int, float) or not 0 <= volume <= 1:
+            raise HomeAssistantError("TTS volume must be between 0 and 1")
+
+        async with self.tts_lock:
+            if not self.local:
+                raise HomeAssistantError(
+                    "Temporary TTS volume requires a local station"
+                )
+
+            previous = self.volume_level
+            if previous is None:
+                raise HomeAssistantError("Station volume is unavailable")
+
+            if round(volume, 1) == round(previous, 1):
+                await self.update_form(form, **slots)
+                return
+
+            self.tts_done = asyncio.Event()
+            self.tts_speaking = False
+
+            try:
+                await self.async_set_volume_level(volume)
+                await self.update_form(form, **slots)
+
+                try:
+                    await asyncio.wait_for(self.tts_done.wait(), 30)
+                except TimeoutError:
+                    pass
+            finally:
+                self.tts_done = None
+
+                if self.local:
+                    await self.async_set_volume_level(previous)
 
     async def async_play_media(self, media_type, media_id, **kwargs):
         await play_media(self, media_type, media_id, **kwargs)
