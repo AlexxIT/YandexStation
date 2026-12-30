@@ -1,6 +1,8 @@
 """Local and cloud Yandex Smart Home media players."""
 
 import asyncio
+import json
+import re
 from datetime import datetime, timezone
 from math import isfinite
 
@@ -622,10 +624,32 @@ class YandexStation(YandexMediaPlayer):
         else:
             await super().async_change_volume(direction)
 
+    async def update_form(self, name, **slots):
+        await self.send(
+            "serverAction",
+            serverActionEventPayload={
+                "type": "server_action",
+                "name": "update_form",
+                "payload": {
+                    "form_update": {
+                        "name": name,
+                        "slots": [
+                            {"type": "string", "name": k, "value": v}
+                            for k, v in slots.items()
+                        ],
+                    },
+                    "resubmit": True,
+                },
+            },
+        )
+
     async def async_play_media(self, media_type, media_id, **kwargs):
         if media_type in ("text", "tts"):
             if self.local:
-                await self.send("sendText", text=f"Повтори за мной {media_id}")
+                await self.update_form(
+                    "personal_assistant.scenarios.quasar.iot.repeat_phrase",
+                    phrase_to_repeat=media_id,
+                )
             else:
                 await self.send_cloud(media_id, is_tts=True)
 
@@ -634,6 +658,32 @@ class YandexStation(YandexMediaPlayer):
                 await self.send("sendText", text=media_id)
             else:
                 await self.send_cloud(media_id)
+
+        elif media_type == "dialog":
+            await self.update_form(
+                "personal_assistant.scenarios.repeat_after_me",
+                request=re.sub("[а-яё]+", lambda m: m.group(0).upper(), media_id),
+            )
+
+        elif media_type == "json":
+            try:
+                payload = json.loads(media_id)
+                command = payload.pop("command")
+                if not isinstance(command, str):
+                    raise ValueError("Invalid command")
+            except (ValueError, TypeError, KeyError, AttributeError) as exc:
+                raise HomeAssistantError("Invalid Glagol JSON payload") from exc
+
+            await self.send(command, **payload)
+
+        elif re.fullmatch(r"\d+(?::\d+)?", media_id):
+            payload = {"id": media_id, "type": media_type}
+            extra = kwargs.get("extra") or {}
+
+            if (shuffle := extra.get("shuffle")) is not None:
+                payload["shuffle"] = bool(shuffle)
+
+            await self.send("playMusic", **payload)
 
         else:
             raise HomeAssistantError("Unsupported media type")
