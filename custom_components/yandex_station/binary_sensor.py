@@ -8,6 +8,7 @@ from homeassistant.components.binary_sensor import (
 )
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .api.device import EVENT, get_property_instance
@@ -71,6 +72,9 @@ class YandexBinarySensor(YandexIoTPropertyEntity, BinarySensorEntity):
     ) -> None:
         super().__init__(coordinator, device, EVENT, instance)
         self._attr_device_class, self.on_values, self.off_values = description
+
+        if instance == "battery_level":
+            self._attr_entity_category = EntityCategory.DIAGNOSTIC
 
     @property
     def is_on(self) -> bool | None:

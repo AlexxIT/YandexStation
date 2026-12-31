@@ -14,7 +14,12 @@ from .session import YandexSession
 
 
 def load_devices() -> dict[str, Any]:
-    root = Path(__file__).resolve().parents[3] / "tests"
+    root = next(
+        parent / "tests"
+        for parent in Path(__file__).resolve().parents
+        if (parent / "tests" / "common.py").is_file()
+    )
+
     devices = []
     rooms = []
 

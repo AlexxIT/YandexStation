@@ -5,6 +5,7 @@ from typing import Any
 from homeassistant.components.switch import SwitchDeviceClass, SwitchEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .api.device import (
@@ -135,6 +136,9 @@ class YandexToggle(YandexIoTEntity, SwitchEntity):
 
         self.instance = instance
         self._attr_translation_key = instance
+
+        if instance in ("controls_locked", "mute"):
+            self._attr_entity_category = EntityCategory.CONFIG
 
     @property
     def is_on(self) -> bool | None:

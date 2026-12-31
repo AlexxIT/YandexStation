@@ -10,6 +10,7 @@ from homeassistant.components.sensor import (
 )
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .api.device import FLOAT, get_property_instance
@@ -96,6 +97,9 @@ class YandexSensor(YandexIoTPropertyEntity, SensorEntity):
             if instance == "meter" or instance.endswith("_meter")
             else SensorStateClass.MEASUREMENT
         )
+
+        if instance == "battery_level":
+            self._attr_entity_category = EntityCategory.DIAGNOSTIC
 
     @property
     def native_value(self) -> float | None:
