@@ -8,6 +8,7 @@ from homeassistant.components.media_player import (
     MediaPlayerEntity,
     MediaPlayerEntityFeature,
     MediaPlayerState,
+    MediaType,
 )
 from homeassistant.exceptions import HomeAssistantError
 
@@ -22,6 +23,7 @@ from ..api.device import (
     get_modes,
     make_action,
 )
+from ..api.quasar_info import is_station
 
 DEVICE_CLASSES = {
     "devices.types.media_device.tv": MediaPlayerDeviceClass.TV,
@@ -101,11 +103,15 @@ class YandexMediaPlayer(YandexIoTEntity, MediaPlayerEntity):
             if self.volume_parameters.get("random_access", True) and self.volume_range:
                 features |= MediaPlayerEntityFeature.VOLUME_SET
 
-        if get_capability(device, RANGE, "channel") is not None:
+        if (channel := get_capability(device, RANGE, "channel")) is not None:
             features |= (
                 MediaPlayerEntityFeature.NEXT_TRACK
                 | MediaPlayerEntityFeature.PREVIOUS_TRACK
             )
+            if not is_station(device) and (channel.get("parameters") or {}).get(
+                "random_access"
+            ):
+                features |= MediaPlayerEntityFeature.PLAY_MEDIA
 
         if self.source_list:
             features |= MediaPlayerEntityFeature.SELECT_SOURCE
@@ -145,6 +151,11 @@ class YandexMediaPlayer(YandexIoTEntity, MediaPlayerEntity):
         return None
 
     @property
+    def assumed_state(self) -> bool:
+        # Keep native HA controls available for devices without a player state.
+        return not is_station(self.device) and self.state is None
+
+    @property
     def volume_level(self) -> float | None:
         value = self.get_value(RANGE, "volume")
         limits = self.volume_range
@@ -159,7 +170,7 @@ class YandexMediaPlayer(YandexIoTEntity, MediaPlayerEntity):
     def is_volume_muted(self) -> bool | None:
         value = self.get_value(TOGGLE, "mute")
 
-        return value if isinstance(value, bool) else None
+        return value if isinstance(value, bool) else self._attr_is_volume_muted
 
     @property
     def source_list(self) -> list[str]:
@@ -207,10 +218,38 @@ class YandexMediaPlayer(YandexIoTEntity, MediaPlayerEntity):
         action["state"]["relative"] = True
         await self.async_cloud_action(MediaPlayerEntityFeature.PREVIOUS_TRACK, action)
 
+    async def async_play_media(
+        self, media_type: str, media_id: str | int, **kwargs: Any
+    ) -> None:
+        if media_type != MediaType.CHANNEL:
+            raise HomeAssistantError("Only channel selection is supported")
+
+        try:
+            channel = int(media_id)
+        except (ValueError, TypeError) as exc:
+            raise HomeAssistantError("Invalid channel number") from exc
+
+        if channel < 0:
+            raise HomeAssistantError("Invalid channel number")
+
+        await self.async_cloud_action(
+            MediaPlayerEntityFeature.PLAY_MEDIA, make_action(RANGE, "channel", channel)
+        )
+
     async def async_mute_volume(self, mute: bool) -> None:
         await self.async_cloud_action(
             MediaPlayerEntityFeature.VOLUME_MUTE, make_action(TOGGLE, "mute", mute)
         )
+
+        capability = get_capability(self.device, TOGGLE, "mute") or {}
+
+        if (
+            not is_station(self.device)
+            and not capability.get("retrievable")
+            and not capability.get("reportable")
+        ):
+            self._attr_is_volume_muted = mute
+            self.async_write_ha_state()
 
     async def async_select_source(self, source: str) -> None:
         await self.async_cloud_action(

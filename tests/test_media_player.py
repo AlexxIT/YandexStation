@@ -1,7 +1,7 @@
 """Entity layout and behavior tests for media_player devices."""
 
 import json
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, Mock
 
 from homeassistant.components.media_player import MediaPlayerEntityFeature
 
@@ -48,6 +48,19 @@ RELEASE_DEVICES = json.loads(r"""
         "state": null,
         "parameters": {"instance": "pause", "name": "пауза"}
       }
+    ],
+    "properties": []
+  },
+  "media_player/tv_stateless": {
+    "type": "devices.types.media_device.tv",
+    "original_type": "devices.types.media_device.tv",
+    "state": "online",
+    "capabilities": [
+      {"reportable": false, "retrievable": false, "type": "devices.capabilities.on_off", "state": null, "parameters": {"split": false}, "can_be_deferred": true},
+      {"reportable": false, "retrievable": false, "type": "devices.capabilities.range", "state": null, "parameters": {"instance": "volume", "name": "громкость", "unit": "", "random_access": false, "looped": false}},
+      {"reportable": false, "retrievable": false, "type": "devices.capabilities.range", "state": null, "parameters": {"instance": "channel", "name": "канал", "unit": "", "random_access": true, "looped": true}},
+      {"reportable": false, "retrievable": false, "type": "devices.capabilities.mode", "state": null, "parameters": {"instance": "input_source", "name": "источник сигнала", "modes": [{"value": "one", "name": "Один"}]}},
+      {"reportable": false, "retrievable": false, "type": "devices.capabilities.toggle", "state": null, "parameters": {"instance": "mute", "name": "без звука"}}
     ],
     "properties": []
   },
@@ -292,6 +305,9 @@ RELEASE_DEVICES = json.loads(r"""
 """)
 
 EXPECTED_RELEASE = {
+    "media_player/tv_stateless": [
+        "media_player:device_media_player",
+    ],
     "media_player/tv_rf": [
         "media_player:device_media_player",
     ],
@@ -363,3 +379,75 @@ class TestMediaPlayer(DeviceTestCase):
                 "state": {"instance": "channel", "value": 1, "relative": True},
             },
         )
+
+    async def test_stateless_tv_controls(self) -> None:
+        for quasar in (False, True):
+            entities = await create_entities(
+                RELEASE_DEVICES["media_player/tv_stateless"], quasar
+            )
+            self.assertEqual(set(entities), {"media_player"})
+            player = entities["media_player"][0]
+            self.assertIsNone(player.state)
+            self.assertTrue(player.assumed_state)
+            self.assertIsNone(player.volume_level)
+            self.assertIsNone(player.is_volume_muted)
+            self.assertIsNone(player.source)
+            self.assertEqual(player.source_list, ["one"])
+            self.assertEqual(
+                player.supported_features,
+                MediaPlayerEntityFeature.TURN_ON
+                | MediaPlayerEntityFeature.TURN_OFF
+                | MediaPlayerEntityFeature.VOLUME_STEP
+                | MediaPlayerEntityFeature.VOLUME_MUTE
+                | MediaPlayerEntityFeature.NEXT_TRACK
+                | MediaPlayerEntityFeature.PREVIOUS_TRACK
+                | MediaPlayerEntityFeature.SELECT_SOURCE
+                | MediaPlayerEntityFeature.PLAY_MEDIA,
+            )
+            player.async_send = AsyncMock()
+            player.async_write_ha_state = Mock()
+
+            for method, args, type_, instance, value, relative in (
+                (player.async_turn_on, (), "on_off", "on", True, False),
+                (player.async_turn_off, (), "on_off", "on", False, False),
+                (player.async_volume_up, (), "range", "volume", 1, True),
+                (player.async_volume_down, (), "range", "volume", -1, True),
+                (player.async_media_next_track, (), "range", "channel", 1, True),
+                (player.async_media_previous_track, (), "range", "channel", -1, True),
+                (
+                    player.async_select_source,
+                    ("one",),
+                    "mode",
+                    "input_source",
+                    "one",
+                    False,
+                ),
+                (
+                    player.async_play_media,
+                    ("channel", "42"),
+                    "range",
+                    "channel",
+                    42,
+                    False,
+                ),
+                (player.async_mute_volume, (True,), "toggle", "mute", True, False),
+                (player.async_mute_volume, (False,), "toggle", "mute", False, False),
+            ):
+                player.async_send.reset_mock()
+                await method(*args)
+                state = {"instance": instance, "value": value}
+                if relative:
+                    state["relative"] = True
+                player.async_send.assert_awaited_once_with(
+                    [{"type": f"devices.capabilities.{type_}", "state": state}]
+                )
+                if instance == "mute":
+                    self.assertIs(player.is_volume_muted, value)
+
+            self.assertIsNone(player.state)
+
+    async def test_reported_player_state(self) -> None:
+        entities = await create_entities(RELEASE_DEVICES["media_player/tv_lg"], True)
+        player = entities["media_player"][0]
+        self.assertEqual(player.state, "on")
+        self.assertFalse(player.assumed_state)
