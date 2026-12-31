@@ -9,7 +9,7 @@ from tests.common import DeviceTestCase, capability, create_entities, device
 
 RELEASE_DEVICES = json.loads(r"""
 {
-  "light/station3_device": {
+  "station/station3_device": {
     "type": "devices.types.smart_speaker.yandex.station.orion",
     "state": "online",
     "capabilities": [
@@ -92,7 +92,7 @@ RELEASE_DEVICES = json.loads(r"""
 """)
 
 EXPECTED_RELEASE = {
-    "light/station3_device": [
+    "station/station3_device": [
         "binary_sensor:station_local_connection",
         "light:device_light",
         "media_player:station",
@@ -118,7 +118,9 @@ class TestStation(DeviceTestCase):
         await self.check_synthetic_devices(SYNTHETIC_DEVICES)
 
     async def test_station_backlight_actions(self) -> None:
-        entities = await create_entities(RELEASE_DEVICES["light/station3_device"], True)
+        entities = await create_entities(
+            RELEASE_DEVICES["station/station3_device"], True
+        )
         light = entities["light"][0]
         self.assertTrue(light.is_on)
         self.assertEqual(light.brightness, 84)

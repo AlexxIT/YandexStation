@@ -6,7 +6,7 @@ from tests.common import DeviceTestCase
 
 RELEASE_DEVICES = json.loads(r"""
 {
-  "climate/purifier_ballu": {
+  "fan/purifier_ballu": {
     "type": "devices.types.purifier",
     "state": "online",
     "capabilities": [
@@ -73,7 +73,7 @@ RELEASE_DEVICES = json.loads(r"""
       }
     ]
   },
-  "climate/purifier_xiaomi": {
+  "fan/purifier_xiaomi": {
     "type": "devices.types.purifier",
     "state": "online",
     "capabilities": [
@@ -208,13 +208,13 @@ RELEASE_DEVICES = json.loads(r"""
 """)
 
 EXPECTED_RELEASE = {
-    "climate/purifier_ballu": [
+    "fan/purifier_ballu": [
         "fan:device_fan",
         "number:device_range_temperature",
         "select:device_mode_work_speed",
         "sensor:device_float_temperature",
     ],
-    "climate/purifier_xiaomi": [
+    "fan/purifier_xiaomi": [
         "fan:device_fan",
         "sensor:device_float_humidity",
         "sensor:device_float_pm2.5_density",

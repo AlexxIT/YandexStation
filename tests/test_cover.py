@@ -6,7 +6,7 @@ from tests.common import DeviceTestCase
 
 RELEASE_DEVICES = json.loads(r"""
 {
-  "curtain/curtain": {
+  "cover/curtain": {
     "type": "devices.types.openable.curtain",
     "state": "online",
     "capabilities": [
@@ -37,7 +37,7 @@ RELEASE_DEVICES = json.loads(r"""
       }
     ]
   },
-  "curtain/curtain2": {
+  "cover/curtain2": {
     "type": "devices.types.openable.curtain",
     "state": "online",
     "capabilities": [
@@ -76,16 +76,16 @@ RELEASE_DEVICES = json.loads(r"""
 """)
 
 EXPECTED_RELEASE = {
-    "curtain/curtain": [
+    "cover/curtain": [
         "cover:device_cover",
         "sensor:device_float_battery_level",
     ],
-    "curtain/curtain2": [
+    "cover/curtain2": [
         "cover:device_cover",
     ],
 }
 STATE_CHECKS = {
-    "curtain/curtain": {
+    "cover/curtain": {
         "device_cover": {"current_cover_position": 100, "is_closed": False},
         "device_float_battery_level": {"native_value": 50},
     },

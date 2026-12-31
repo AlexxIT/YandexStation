@@ -329,6 +329,40 @@ RELEASE_DEVICES = json.loads(r"""
       }
     ],
     "properties": []
+  },
+  "light/energy": {
+    "type": "devices.types.light.ceiling",
+    "state": "online",
+    "capabilities": [
+      {
+        "reportable": true,
+        "retrievable": true,
+        "type": "devices.capabilities.on_off",
+        "state": {"instance": "on", "value": false},
+        "parameters": {"split": false},
+        "can_be_deferred": true
+      }
+    ],
+    "properties": [
+      {
+        "type": "devices.properties.float",
+        "retrievable": true,
+        "reportable": true,
+        "parameters": {"instance": "power", "name": "потребляемая мощность", "unit": "unit.watt"},
+        "state": {"percent": null, "status": null, "value": 0},
+        "state_changed_at": "2026-06-27T01:43:01Z",
+        "last_updated": "2026-06-27T07:09:08Z"
+      },
+      {
+        "type": "devices.properties.float",
+        "retrievable": true,
+        "reportable": true,
+        "parameters": {"instance": "electricity_meter", "name": "расход электричества", "unit": "unit.kilowatt_hour"},
+        "state": {"percent": null, "status": null, "value": 0.001},
+        "state_changed_at": "2026-06-26T20:28:03Z",
+        "last_updated": "2026-06-27T07:09:08Z"
+      }
+    ]
   }
 }
 """)
@@ -352,6 +386,11 @@ EXPECTED_RELEASE = {
     ],
     "light/strip": [
         "light:device_light",
+    ],
+    "light/energy": [
+        "light:device_light",
+        "sensor:device_float_electricity_meter",
+        "sensor:device_float_power",
     ],
 }
 

@@ -6,7 +6,7 @@ from tests.common import DeviceTestCase
 
 RELEASE_DEVICES = json.loads(r"""
 {
-  "cooking/cooking": {
+  "other/multicooker": {
     "type": "devices.types.cooking.multicooker",
     "state": "online",
     "capabilities": [
@@ -70,7 +70,7 @@ RELEASE_DEVICES = json.loads(r"""
     ],
     "properties": []
   },
-  "unknown/washing_machine": {
+  "other/washing_machine": {
     "type": "devices.types.washing_machine",
     "state": "offline",
     "capabilities": [
@@ -93,14 +93,14 @@ RELEASE_DEVICES = json.loads(r"""
 """)
 
 EXPECTED_RELEASE = {
-    "cooking/cooking": [
+    "other/multicooker": [
         "number:device_range_temperature",
         "select:device_mode_program",
         "switch:device_on",
         "switch:device_toggle_controls_locked",
         "switch:device_toggle_keep_warm",
     ],
-    "unknown/washing_machine": [
+    "other/washing_machine": [
         "switch:device_on",
         "switch:device_toggle_pause",
     ],
