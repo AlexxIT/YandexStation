@@ -16,11 +16,13 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .api.device import (
     FLOAT,
+    HVAC_MODE_VALUES,
     MODE,
     ON_OFF,
     RANGE,
     TEMPERATURE_OFFSETS,
     get_capability,
+    get_hvac_mode_instance,
     get_modes,
     get_property,
     is_climate_device,
@@ -30,13 +32,7 @@ from .hass.account import AccountData
 from .hass.coordinator import YandexCoordinator
 from .hass.entity import YandexIoTEntity
 
-HVAC_MODES = {
-    "auto": HVACMode.AUTO,
-    "cool": HVACMode.COOL,
-    "dry": HVACMode.DRY,
-    "fan_only": HVACMode.FAN_ONLY,
-    "heat": HVACMode.HEAT,
-}
+HVAC_MODES = {mode: HVACMode(mode) for mode in HVAC_MODE_VALUES}
 SWING_MODES = {
     "auto": "on",
     "horizontal": "horizontal",
@@ -80,10 +76,11 @@ class YandexClimate(YandexIoTEntity, ClimateEntity):
     ) -> None:
         super().__init__(coordinator, device, "climate")
         self.default_mode = default_mode
+        self.mode_instance = get_hvac_mode_instance(device)
 
         self.thermostat_modes = [
             HVAC_MODES[mode]
-            for mode in get_modes(device, "thermostat")
+            for mode in get_modes(device, self.mode_instance)
             if mode in HVAC_MODES
         ]
         self._attr_hvac_modes = [
@@ -145,7 +142,7 @@ class YandexClimate(YandexIoTEntity, ClimateEntity):
         if not self.thermostat_modes:
             return self.default_mode
 
-        return HVAC_MODES.get(self.get_value(MODE, "thermostat"))
+        return HVAC_MODES.get(self.get_value(MODE, self.mode_instance))
 
     @property
     def native_current_temperature(self) -> float | None:
@@ -190,7 +187,7 @@ class YandexClimate(YandexIoTEntity, ClimateEntity):
             actions.append(make_action(ON_OFF, "on", True))
 
         if hvac_mode in self.thermostat_modes:
-            actions.append(make_action(MODE, "thermostat", str(hvac_mode)))
+            actions.append(make_action(MODE, self.mode_instance, str(hvac_mode)))
 
         return actions
 

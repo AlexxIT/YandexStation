@@ -15,6 +15,8 @@ EVENT = "devices.properties.event"
 LOCK = "devices.capabilities.lock"
 KETTLE = "devices.types.cooking.kettle"
 
+HVAC_MODE_VALUES = {"auto", "cool", "dry", "fan_only", "heat"}
+
 TEMPERATURE_OFFSETS = {
     "unit.temperature.celsius": 0,
     "unit.temperature.kelvin": 273.15,
@@ -125,6 +127,18 @@ def get_modes(device: dict[str, Any], instance: str) -> list[str]:
     parameters = capability.get("parameters") or {}
 
     return list(dict.fromkeys(mode["value"] for mode in parameters.get("modes") or []))
+
+
+def get_hvac_mode_instance(device: dict[str, Any]) -> str:
+    if get_modes(device, "thermostat"):
+        return "thermostat"
+
+    modes = get_modes(device, "program")
+
+    if modes and HVAC_MODE_VALUES.issuperset(modes):
+        return "program"
+
+    return "thermostat"
 
 
 def get_kettle_temperature(

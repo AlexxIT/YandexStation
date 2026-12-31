@@ -217,46 +217,6 @@ RELEASE_DEVICES = json.loads(r"""
     ],
     "properties": []
   },
-  "climate/thermostat_heat": {
-    "type": "unknown",
-    "state": "online",
-    "capabilities": [
-      {
-        "retrievable": true,
-        "type": "devices.capabilities.on_off",
-        "state": {"instance": "on", "value": true},
-        "parameters": {"split": false}
-      },
-      {
-        "retrievable": true,
-        "type": "devices.capabilities.range",
-        "state": {"instance": "temperature", "value": 40},
-        "parameters": {
-          "instance": "temperature",
-          "name": "температура",
-          "unit": "unit.temperature.celsius",
-          "random_access": true,
-          "looped": false,
-          "range": {"min": 35, "max": 75, "precision": 1}
-        }
-      },
-      {
-        "retrievable": true,
-        "type": "devices.capabilities.mode",
-        "state": {"instance": "heat", "value": "normal"},
-        "parameters": {
-          "instance": "heat",
-          "name": "нагрев",
-          "modes": [
-            {"value": "low", "name": "Низкая"},
-            {"value": "normal", "name": "Нормальный"},
-            {"value": "turbo", "name": "Турбо"}
-          ]
-        }
-      }
-    ],
-    "properties": []
-  },
   "climate/thermostat_aqara": {
     "type": "devices.types.thermostat",
     "state": "online",
@@ -787,7 +747,6 @@ EXPECTED_RELEASE = {
     ],
     "climate/thermostat_haier": [
         "climate:device_climate",
-        "select:device_mode_program",
         "switch:device_toggle_controls_locked",
         "switch:device_toggle_mute",
     ],
@@ -797,11 +756,6 @@ EXPECTED_RELEASE = {
     "climate/thermostat_ecto": [
         "number:device_range_temperature",
         "select:device_mode_program",
-    ],
-    "climate/thermostat_heat": [
-        "number:device_range_temperature",
-        "select:device_mode_heat",
-        "switch:device_on",
     ],
     "climate/thermostat_aqara": [
         "climate:device_climate",
@@ -834,6 +788,47 @@ EXPECTED_RELEASE = {
 
 SYNTHETIC_DEVICES = json.loads(r"""
 {
+  "climate_mixed_program": [
+    {
+      "type": "devices.types.thermostat.ac",
+      "capabilities": [
+        {
+          "type": "devices.capabilities.on_off",
+          "parameters": {"split": false},
+          "state": {"instance": "on", "value": true}
+        },
+        {
+          "type": "devices.capabilities.mode",
+          "parameters": {"instance": "program", "modes": [{"value": "cool"}, {"value": "eco"}]},
+          "state": {"instance": "program", "value": "cool"}
+        }
+      ]
+    },
+    ["climate:device_climate", "select:device_mode_program"]
+  ],
+  "climate_thermostat_and_program": [
+    {
+      "type": "devices.types.thermostat.ac",
+      "capabilities": [
+        {
+          "type": "devices.capabilities.on_off",
+          "parameters": {"split": false},
+          "state": {"instance": "on", "value": true}
+        },
+        {
+          "type": "devices.capabilities.mode",
+          "parameters": {"instance": "thermostat", "modes": [{"value": "cool"}, {"value": "heat"}]},
+          "state": {"instance": "thermostat", "value": "cool"}
+        },
+        {
+          "type": "devices.capabilities.mode",
+          "parameters": {"instance": "program", "modes": [{"value": "auto"}, {"value": "cool"}]},
+          "state": {"instance": "program", "value": "auto"}
+        }
+      ]
+    },
+    ["climate:device_climate", "select:device_mode_program"]
+  ],
   "thermostat_sensor_only": [{"type": "devices.types.thermostat", "capabilities": [], "properties": [{"type": "devices.properties.float", "parameters": {"instance": "temperature", "unit": "unit.temperature.celsius"}, "state": {"instance": "temperature", "value": 42}}]}, ["sensor:device_float_temperature"]],
   "thermostat_kelvin": [{"type": "devices.types.thermostat", "capabilities": [{"type": "devices.capabilities.on_off", "retrievable": true, "parameters": {"instance": "on", "split": false}, "state": {"instance": "on", "value": true}}, {"type": "devices.capabilities.range", "retrievable": true, "parameters": {"instance": "temperature", "random_access": true, "unit": "unit.temperature.kelvin", "range": {"min": 280, "max": 320, "precision": 1}}, "state": {"instance": "temperature", "value": 300}}], "properties": [{"type": "devices.properties.float", "parameters": {"instance": "temperature", "unit": "unit.temperature.kelvin"}, "state": {"instance": "temperature", "value": 300}}]}, ["climate:device_climate"]],
   "thermostat_relative": [{"type": "devices.types.thermostat", "capabilities": [{"type": "devices.capabilities.on_off", "retrievable": true, "parameters": {"instance": "on", "split": false}, "state": {"instance": "on", "value": true}}, {"type": "devices.capabilities.range", "retrievable": true, "parameters": {"instance": "temperature", "random_access": false, "unit": "unit.temperature.celsius", "range": {"min": 0, "max": 100, "precision": 1}}, "state": {"instance": "temperature", "value": 50}}], "properties": []}, ["climate:device_climate", "button:device_range_temperature_increase", "button:device_range_temperature_decrease"]]
@@ -841,6 +836,15 @@ SYNTHETIC_DEVICES = json.loads(r"""
 """)
 
 STATE_CHECKS = {
+    "climate/thermostat_haier": {
+        "device_climate": {
+            "hvac_modes": ["off", "cool", "heat", "fan_only", "dry", "auto"],
+            "hvac_mode": "cool",
+            "native_current_temperature": 23,
+            "native_target_temperature": 24,
+            "fan_mode": "min",
+        },
+    },
     "climate/issue744": {
         "device_climate": {
             "native_current_temperature": 26.3,
@@ -910,3 +914,32 @@ class TestClimate(DeviceTestCase):
                         }
                     ]
                 )
+
+    async def test_hvac_program_commands(self) -> None:
+        for name, instance in (
+            ("climate/thermostat_haier", "program"),
+            ("climate/issue746", "thermostat"),
+        ):
+            with self.subTest(device=name):
+                entities = await create_entities(RELEASE_DEVICES[name], True)
+                climate = entities["climate"][0]
+                climate.async_send = AsyncMock()
+
+                await climate.async_set_hvac_mode("heat")
+
+                actions = []
+                if name == "climate/issue746":
+                    actions.append(
+                        {
+                            "type": "devices.capabilities.on_off",
+                            "state": {"instance": "on", "value": True},
+                        }
+                    )
+
+                actions.append(
+                    {
+                        "type": "devices.capabilities.mode",
+                        "state": {"instance": instance, "value": "heat"},
+                    }
+                )
+                climate.async_send.assert_awaited_once_with(actions)

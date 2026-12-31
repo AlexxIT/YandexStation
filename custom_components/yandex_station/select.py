@@ -13,8 +13,10 @@ from .api.device import (
     MODE,
     ON_OFF,
     get_capability,
+    get_hvac_mode_instance,
     get_modes,
     get_speed_instance,
+    is_climate_device,
     is_media_device,
     make_action,
 )
@@ -50,8 +52,8 @@ def get_native_modes(device: dict[str, Any]) -> set[str]:
 
     device_type = device.get("type")
 
-    if device_type in ("devices.types.thermostat", "devices.types.thermostat.ac"):
-        return {"thermostat", "fan_speed", "swing"}
+    if is_climate_device(device):
+        return {"thermostat", "fan_speed", "swing", get_hvac_mode_instance(device)}
 
     if device_type in FAN_DEVICE_TYPES or device_type == "devices.types.humidifier":
         return {get_speed_instance(device)}
