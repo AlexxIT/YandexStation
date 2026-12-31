@@ -163,8 +163,11 @@ EXPECTED_RELEASE = {
         "cover:device_cover",
     ],
     "cover/curtain_speed": [
+        "button:device_identify",
         "cover:device_cover",
         "select:device_mode_work_speed",
+        "sensor:device_float_signal_level",
+        "switch:device_toggle_reverse",
     ],
 }
 STATE_CHECKS = {

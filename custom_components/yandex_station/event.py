@@ -1,4 +1,4 @@
-"""Yandex Smart Home button and vibration events."""
+"""Yandex Smart Home events."""
 
 from math import isfinite
 from typing import Any
@@ -9,12 +9,16 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .api.device import EVENT, get_property, get_property_instance
+from .api.quasar_info import is_station
 from .hass.account import AccountData
 from .hass.coordinator import YandexCoordinator
 from .hass.entity import YandexIoTPropertyEntity
 
 EVENT_TYPES = {
     "button": EventDeviceClass.BUTTON,
+    "door": EventDeviceClass.DOORBELL,
+    "noise": None,
+    "voice_activity": None,
     "vibration": None,
 }
 
@@ -37,6 +41,9 @@ async def async_setup_entry(
     entities = []
 
     for device in account.get_devices(entry.options):
+        if is_station(device):
+            continue
+
         for prop in device.get("properties", []):
             if prop.get("type") != EVENT:
                 continue

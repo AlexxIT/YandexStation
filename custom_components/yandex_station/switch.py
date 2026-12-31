@@ -26,12 +26,15 @@ from .hass.openable import OPENABLE_TYPES, get_openable_controls
 
 TOGGLE_INSTANCES = {
     "backlight",
+    "camera_sw_mute",
     "controls_locked",
     "ionization",
     "keep_warm",
     "mute",
     "oscillation",
+    "partial_lock_enabled",
     "pause",
+    "reverse",
 }
 
 
@@ -137,7 +140,13 @@ class YandexToggle(YandexIoTEntity, SwitchEntity):
         self.instance = instance
         self._attr_translation_key = instance
 
-        if instance in ("backlight", "controls_locked", "mute"):
+        if instance in (
+            "backlight",
+            "controls_locked",
+            "mute",
+            "partial_lock_enabled",
+            "reverse",
+        ):
             self._attr_entity_category = EntityCategory.CONFIG
 
     @property

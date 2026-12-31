@@ -146,6 +146,7 @@ EXPECTED_RELEASE = {
     ],
     "switch/wireless_button": [
         "event:device_event_button",
+        "sensor:device_float_signal_level",
     ],
 }
 

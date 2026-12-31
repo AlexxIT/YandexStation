@@ -114,9 +114,17 @@ RELEASE_DEVICES = json.loads(r"""
 
 EXPECTED_RELEASE = {
     "lock/door_lock": [
+        "event:device_event_door",
         "lock:device_lock",
+        "number:device_range_door_lock_auto_relock",
+        "number:device_range_door_lock_doorbell_ringtone",
+        "select:device_mode_close_direction",
+        "select:device_mode_doorbell_volume",
+        "select:device_mode_error_volume",
+        "select:device_mode_unlock_volume",
         "sensor:device_float_battery_level",
         "switch:device_toggle_controls_locked",
+        "switch:device_toggle_partial_lock_enabled",
     ],
 }
 

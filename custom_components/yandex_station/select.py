@@ -5,6 +5,7 @@ from typing import Any
 from homeassistant.components.select import SelectEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .api.device import (
@@ -26,16 +27,22 @@ from .hass.entity import YandexIoTEntity
 
 MODE_INSTANCES = {
     "cleanup_mode",
+    "close_direction",
     "coffee_mode",
     "dishwashing",
+    "doorbell_volume",
+    "error_volume",
     "fan_speed",
     "heat",
     "input_source",
+    "noise_canceling",
     "program",
     "swing",
     "tea_mode",
     "thermostat",
+    "unlock_volume",
     "ventilation_mode",
+    "video_resolution",
     "work_speed",
 }
 
@@ -105,6 +112,15 @@ class YandexSelect(YandexIoTEntity, SelectEntity):
         self.instance = instance
         self._attr_translation_key = instance
         self._attr_options = options
+
+        if instance in (
+            "close_direction",
+            "doorbell_volume",
+            "error_volume",
+            "unlock_volume",
+            "video_resolution",
+        ):
+            self._attr_entity_category = EntityCategory.CONFIG
 
     @property
     def current_option(self) -> str | None:

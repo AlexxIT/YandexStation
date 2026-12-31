@@ -2,7 +2,7 @@
 
 import json
 
-from tests.common import DeviceTestCase
+from tests.common import DeviceTestCase, create_entities
 
 RELEASE_DEVICES = json.loads(r"""
 {
@@ -570,6 +570,7 @@ EXPECTED_RELEASE = {
     "sensor/button": [
         "event:device_event_button",
         "sensor:device_float_battery_level",
+        "sensor:device_float_signal_level",
     ],
     "sensor/climate_air_quality": [
         "sensor:device_float_co2_level",
@@ -584,7 +585,9 @@ EXPECTED_RELEASE = {
     "sensor/climate_tvoc_ppb": [
         "sensor:device_float_battery_level",
         "sensor:device_float_humidity",
+        "sensor:device_float_signal_level",
         "sensor:device_float_temperature",
+        "sensor:device_float_tvoc",
     ],
     "sensor/gas": [
         "binary_sensor:device_event_gas",
@@ -597,6 +600,7 @@ EXPECTED_RELEASE = {
         "binary_sensor:device_event_motion",
         "sensor:device_float_battery_level",
         "sensor:device_float_illumination",
+        "sensor:device_float_signal_level",
     ],
     "sensor/open": [
         "binary_sensor:device_event_open",
@@ -604,8 +608,10 @@ EXPECTED_RELEASE = {
     ],
     "sensor/presence_illumination": [
         "sensor:device_float_illumination",
+        "sensor:device_float_occupancy",
+        "sensor:device_float_signal_level",
     ],
-    "sensor/presence_occupancy_only": [],
+    "sensor/presence_occupancy_only": ["sensor:device_float_occupancy"],
     "sensor/smoke": [
         "binary_sensor:device_event_smoke",
         "sensor:device_float_battery_level",
@@ -625,6 +631,7 @@ EXPECTED_RELEASE = {
     "sensor/water_leak": [
         "binary_sensor:device_event_water_leak",
         "sensor:device_float_battery_level",
+        "sensor:device_float_signal_level",
     ],
     "sensor/gas_meter": [
         "sensor:device_float_battery_level",
@@ -665,3 +672,51 @@ class TestSensor(DeviceTestCase):
 
     async def test_release_states(self) -> None:
         await self.check_release_states(RELEASE_DEVICES, STATE_CHECKS)
+
+    async def test_extended_binary_states(self) -> None:
+        for name, instance, values in (
+            (
+                "sensor/motion",
+                "motion",
+                {"detected_multiple": True, "not_detected_within_10m": False},
+            ),
+            (
+                "sensor/open",
+                "open",
+                {"opened_for_1m": True, "opened_for_10m": True, "closed": False},
+            ),
+        ):
+            entities = await create_entities(RELEASE_DEVICES[name], True)
+            sensor = next(
+                entity
+                for entity in entities["binary_sensor"]
+                if entity.instance == instance
+            )
+            prop = next(
+                prop
+                for prop in sensor.device["properties"]
+                if prop.get("parameters", {}).get("instance") == instance
+            )
+            for value, expected in values.items():
+                with self.subTest(instance=instance, value=value):
+                    prop["state"] = {"instance": instance, "value": value}
+                    self.assertIs(sensor.is_on, expected)
+
+    async def test_new_numeric_properties(self) -> None:
+        for name, instance, unit in (
+            ("sensor/presence_occupancy_only", "occupancy", None),
+            ("sensor/climate_tvoc_ppb", "tvoc", "ppb"),
+            ("sensor/button", "signal_level", "%"),
+        ):
+            entities = await create_entities(RELEASE_DEVICES[name], True)
+            sensor = next(
+                entity for entity in entities["sensor"] if entity.instance == instance
+            )
+            self.assertEqual(sensor.native_unit_of_measurement, unit)
+            prop = next(
+                prop
+                for prop in sensor.device["properties"]
+                if prop.get("parameters", {}).get("instance") == instance
+            )
+            prop["state"] = {"instance": instance, "value": 2}
+            self.assertEqual(sensor.native_value, 2)

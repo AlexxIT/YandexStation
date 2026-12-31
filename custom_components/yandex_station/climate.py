@@ -78,11 +78,20 @@ class YandexClimate(YandexIoTEntity, ClimateEntity):
         self.default_mode = default_mode
         self.mode_instance = get_hvac_mode_instance(device)
 
+        modes = get_modes(device, self.mode_instance)
         self.thermostat_modes = [
-            HVAC_MODES[mode]
-            for mode in get_modes(device, self.mode_instance)
-            if mode in HVAC_MODES
+            HVAC_MODES[mode] for mode in modes if mode in HVAC_MODES
         ]
+        self.extra_modes = [mode for mode in modes if mode not in HVAC_MODES]
+        self._attr_preset_modes = (
+            ["none", *self.extra_modes] if self.extra_modes else []
+        )
+        # The API reports a preset instead of the underlying HVAC mode.
+        self.preset_hvac_mode = (
+            HVACMode.AUTO
+            if HVACMode.AUTO in self.thermostat_modes
+            else (self.thermostat_modes or [default_mode])[0]
+        )
         self._attr_hvac_modes = [
             HVACMode.OFF,
             *(self.thermostat_modes or [default_mode]),
@@ -90,6 +99,9 @@ class YandexClimate(YandexIoTEntity, ClimateEntity):
         self._attr_supported_features = (
             ClimateEntityFeature.TURN_ON | ClimateEntityFeature.TURN_OFF
         )
+
+        if self.extra_modes:
+            self._attr_supported_features |= ClimateEntityFeature.PRESET_MODE
 
         capability = get_capability(device, RANGE, "temperature") or {}
         parameters = capability.get("parameters") or {}
@@ -142,7 +154,28 @@ class YandexClimate(YandexIoTEntity, ClimateEntity):
         if not self.thermostat_modes:
             return self.default_mode
 
-        return HVAC_MODES.get(self.get_value(MODE, self.mode_instance))
+        mode = self.get_value(MODE, self.mode_instance)
+
+        if mode in self.extra_modes:
+            return self.preset_hvac_mode
+
+        return HVAC_MODES.get(mode)
+
+    @property
+    def preset_mode(self) -> str | None:
+        if not self.extra_modes:
+            return None
+
+        power = self.get_value(ON_OFF, "on")
+        mode = self.get_value(MODE, self.mode_instance)
+
+        if power is False:
+            return "none"
+
+        if power is not True or mode is None:
+            return None
+
+        return mode if mode in self.extra_modes else "none"
 
     @property
     def native_current_temperature(self) -> float | None:
@@ -219,6 +252,19 @@ class YandexClimate(YandexIoTEntity, ClimateEntity):
 
         if actions:
             await self.async_send(actions)
+
+    async def async_set_preset_mode(self, preset_mode: str) -> None:
+        if preset_mode == "none":
+            if self.preset_mode in self.extra_modes:
+                await self.async_set_hvac_mode(self.preset_hvac_mode)
+            return
+
+        actions = []
+        if self.get_value(ON_OFF, "on") is not True:
+            actions.append(make_action(ON_OFF, "on", True))
+        actions.append(make_action(MODE, self.mode_instance, preset_mode))
+
+        await self.async_send(actions)
 
     async def async_set_fan_mode(self, fan_mode: str) -> None:
         await self.async_send([make_action(MODE, "fan_speed", fan_mode)])

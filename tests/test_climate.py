@@ -809,6 +809,8 @@ EXPECTED_RELEASE = {
         "select:device_mode_work_speed",
     ],
     "climate/issue744": [
+        "button:device_identify",
+        "binary_sensor:device_event_serviceability",
         "climate:device_climate",
         "sensor:device_float_battery_level",
         "switch:device_toggle_controls_locked",
@@ -828,11 +830,7 @@ EXPECTED_RELEASE = {
         "select:device_mode_program",
     ],
     # The heater subtype is not a native climate device yet.
-    "climate/heater": [
-        "number:device_range_temperature",
-        "select:device_mode_thermostat",
-        "sensor:device_float_temperature",
-    ],
+    "climate/heater": ["climate:device_climate"],
 }
 
 SYNTHETIC_DEVICES = json.loads(r"""
@@ -942,6 +940,27 @@ class TestClimate(DeviceTestCase):
     async def test_release_states(self) -> None:
         await self.check_release_states(RELEASE_DEVICES, STATE_CHECKS)
 
+    async def test_identify(self) -> None:
+        for quasar in (False, True):
+            entities = await create_entities(
+                RELEASE_DEVICES["climate/issue744"], quasar
+            )
+            identify = next(
+                entity
+                for entity in entities["button"]
+                if entity.unique_id == "device_identify"
+            )
+            identify.async_send = AsyncMock()
+            await identify.async_press()
+            identify.async_send.assert_awaited_once_with(
+                [
+                    {
+                        "type": "devices.capabilities.identify",
+                        "state": {"instance": "identify", "value": 45},
+                    }
+                ]
+            )
+
     async def test_swing_commands(self) -> None:
         for name, mode, value in (
             ("climate/issue746", "medium", "medium"),
@@ -992,3 +1011,32 @@ class TestClimate(DeviceTestCase):
                     }
                 )
                 climate.async_send.assert_awaited_once_with(actions)
+
+    async def test_thermostat_presets(self) -> None:
+        entities = await create_entities(RELEASE_DEVICES["climate/rusclimate"], True)
+        climate = entities["climate"][0]
+        self.assertEqual(climate.preset_modes, ["none", "quiet", "eco"])
+        self.assertEqual(climate.preset_mode, "quiet")
+        self.assertEqual(climate.hvac_mode, "auto")
+
+        climate.async_send = AsyncMock()
+        await climate.async_set_preset_mode("eco")
+        climate.async_send.assert_awaited_once_with(
+            [
+                {
+                    "type": "devices.capabilities.mode",
+                    "state": {"instance": "thermostat", "value": "eco"},
+                }
+            ]
+        )
+
+        climate.async_send.reset_mock()
+        await climate.async_set_preset_mode("none")
+        climate.async_send.assert_awaited_once_with(
+            [
+                {
+                    "type": "devices.capabilities.mode",
+                    "state": {"instance": "thermostat", "value": "auto"},
+                }
+            ]
+        )

@@ -4,18 +4,21 @@ from math import isfinite
 from typing import Any
 
 from aiohttp import ClientError
-from homeassistant.components.button import ButtonEntity
+from homeassistant.components.button import ButtonDeviceClass, ButtonEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .api.device import (
+    IDENTIFY,
     ON_OFF,
     RANGE,
     RANGE_INSTANCES,
     SWITCH_TYPES,
+    get_capability,
     get_light_power,
     is_media_device,
     is_stateless_switch,
@@ -46,6 +49,9 @@ async def async_setup_entry(
             and is_stateless_switch(device)
         ):
             entities.append(YandexButton(coordinator, device))
+
+        if get_capability(device, IDENTIFY, "identify") is not None:
+            entities.append(YandexIdentify(coordinator, device, "identify"))
 
         for capability in device.get("capabilities", []):
             if capability.get("type") != RANGE:
@@ -86,6 +92,19 @@ class YandexButton(YandexIoTEntity, ButtonEntity):
 
     async def async_press(self) -> None:
         await self.async_send([make_action(ON_OFF, "on", True)])
+
+
+class YandexIdentify(YandexIoTEntity, ButtonEntity):
+    _attr_device_class = ButtonDeviceClass.IDENTIFY
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_translation_key = "identify"
+
+    async def async_press(self) -> None:
+        capability = get_capability(self.device, IDENTIFY, "identify") or {}
+        bounds = (capability.get("parameters") or {}).get("time_range_sec") or {}
+        duration = max(bounds.get("min", 0), min(bounds.get("max", 45), 45))
+
+        await self.async_send([make_action(IDENTIFY, "identify", duration)])
 
 
 class YandexRangeButton(YandexIoTEntity, ButtonEntity):

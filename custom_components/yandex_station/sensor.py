@@ -14,6 +14,7 @@ from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .api.device import (
+    EVENT,
     FLOAT,
     get_property_instance,
     is_climate_device,
@@ -37,6 +38,7 @@ SENSOR_TYPES = {
     ("humidity", "unit.percent"): (SensorDeviceClass.HUMIDITY, "%"),
     ("illumination", "unit.illumination.lux"): (SensorDeviceClass.ILLUMINANCE, "lx"),
     ("meter", None): (None, None),
+    ("occupancy", "unit.object_quantity"): (None, None),
     ("pm1_density", "unit.density.mcg_m3"): (SensorDeviceClass.PM1, "μg/m³"),
     ("pm2.5_density", "unit.density.mcg_m3"): (SensorDeviceClass.PM25, "μg/m³"),
     ("pm10_density", "unit.density.mcg_m3"): (SensorDeviceClass.PM10, "μg/m³"),
@@ -45,12 +47,14 @@ SENSOR_TYPES = {
     ("pressure", "unit.pressure.pascal"): (SensorDeviceClass.PRESSURE, "Pa"),
     ("pressure", "unit.pressure.bar"): (SensorDeviceClass.PRESSURE, "bar"),
     ("pressure", "unit.pressure.mmhg"): (SensorDeviceClass.PRESSURE, "mmHg"),
+    ("signal_level", "unit.percent"): (None, "%"),
     ("temperature", "unit.temperature.celsius"): (SensorDeviceClass.TEMPERATURE, "°C"),
     ("temperature", "unit.temperature.kelvin"): (SensorDeviceClass.TEMPERATURE, "K"),
     ("tvoc", "unit.density.mcg_m3"): (
         SensorDeviceClass.VOLATILE_ORGANIC_COMPOUNDS,
         "μg/m³",
     ),
+    ("tvoc", "unit.ppb"): (SensorDeviceClass.VOLATILE_ORGANIC_COMPOUNDS_PARTS, "ppb"),
     ("voltage", "unit.volt"): (SensorDeviceClass.VOLTAGE, "V"),
     ("water_level", "unit.percent"): (None, "%"),
     ("water_meter", "unit.cubic_meter"): (SensorDeviceClass.WATER, "m³"),
@@ -72,10 +76,22 @@ async def async_setup_entry(
             )
 
         for prop in device.get("properties", []):
+            instance = get_property_instance(prop)
+
+            if prop.get("type") == EVENT and instance == "charging_status":
+                options = [
+                    event["value"]
+                    for event in (prop.get("parameters") or {}).get("events", [])
+                ]
+                if options:
+                    entities.append(
+                        YandexChargingStatus(
+                            account.coordinator, device, instance, options
+                        )
+                    )
+
             if prop.get("type") != FLOAT:
                 continue
-
-            instance = get_property_instance(prop)
 
             if instance == "temperature" and (
                 is_climate_device(device) or is_water_heater_device(device)
@@ -113,7 +129,7 @@ class YandexSensor(YandexIoTPropertyEntity, SensorEntity):
             else SensorStateClass.MEASUREMENT
         )
 
-        if instance == "battery_level":
+        if instance in ("battery_level", "signal_level"):
             self._attr_entity_category = EntityCategory.DIAGNOSTIC
 
     @property
@@ -124,6 +140,27 @@ class YandexSensor(YandexIoTPropertyEntity, SensorEntity):
             return value
 
         return None
+
+
+class YandexChargingStatus(YandexIoTPropertyEntity, SensorEntity):
+    _attr_device_class = SensorDeviceClass.ENUM
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(
+        self,
+        coordinator: YandexCoordinator,
+        device: dict[str, Any],
+        instance: str,
+        options: list[str],
+    ) -> None:
+        super().__init__(coordinator, device, EVENT, instance)
+        self._attr_options = options
+
+    @property
+    def native_value(self) -> str | None:
+        value = self.property_value
+
+        return value if value in self.options else None
 
 
 class YandexAliceState(StationDiagnosticEntity, SensorEntity):

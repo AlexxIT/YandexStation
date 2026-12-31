@@ -171,6 +171,21 @@
           "NONE": "Нет состояния",
           "SPEAKING": "Говорит"
         }
+      },
+      "occupancy": {
+        "name": "Количество людей"
+      },
+      "signal_level": {
+        "name": "Уровень сигнала"
+      },
+      "charging_status": {
+        "name": "Состояние зарядки",
+        "state": {
+          "charging": "Заряжается",
+          "charging_fast": "Быстрая зарядка",
+          "charging_slow": "Медленная зарядка",
+          "discharging": "Разряжается"
+        }
       }
     },
     "binary_sensor": {
@@ -200,6 +215,15 @@
       },
       "local_connection": {
         "name": "Локальное подключение"
+      },
+      "camera_hw_mute": {
+        "name": "Аппаратное отключение камеры"
+      },
+      "serviceability": {
+        "name": "Неисправность устройства"
+      },
+      "video_detection": {
+        "name": "Обнаружение человека"
       }
     },
     "select": {
@@ -383,6 +407,58 @@
           "slow": "Медленная",
           "turbo": "Турбо"
         }
+      },
+      "close_direction": {
+        "name": "Направление закрытия замка",
+        "state": {
+          "clockwise": "По часовой стрелке",
+          "counterclockwise": "Против часовой стрелки"
+        }
+      },
+      "noise_canceling": {
+        "name": "Шумоподавление",
+        "state": {
+          "noise_cancelling_active": "Активное",
+          "noise_cancelling_adaptive": "Адаптивное",
+          "noise_cancelling_off": "Выключено",
+          "noise_cancelling_transparent": "Прозрачность"
+        }
+      },
+      "video_resolution": {
+        "name": "Разрешение видео",
+        "state": {
+          "video_resolution_1080": "1080p",
+          "video_resolution_1440": "1440p",
+          "video_resolution_480": "480p",
+          "video_resolution_auto": "Авто"
+        }
+      },
+      "doorbell_volume": {
+        "name": "Громкость звонка",
+        "state": {
+          "high": "Высокая",
+          "low": "Низкая",
+          "medium": "Средняя",
+          "silent": "Без звука"
+        }
+      },
+      "error_volume": {
+        "name": "Громкость сигнала ошибки",
+        "state": {
+          "high": "Высокая",
+          "low": "Низкая",
+          "medium": "Средняя",
+          "silent": "Без звука"
+        }
+      },
+      "unlock_volume": {
+        "name": "Громкость сигнала открытия",
+        "state": {
+          "high": "Высокая",
+          "low": "Низкая",
+          "medium": "Средняя",
+          "silent": "Без звука"
+        }
       }
     },
     "switch": {
@@ -406,6 +482,15 @@
       },
       "pause": {
         "name": "Пауза"
+      },
+      "camera_sw_mute": {
+        "name": "Отключение камеры"
+      },
+      "partial_lock_enabled": {
+        "name": "Частичная блокировка"
+      },
+      "reverse": {
+        "name": "Обратное направление"
       }
     },
     "number": {
@@ -426,9 +511,18 @@
       },
       "volume": {
         "name": "Громкость"
+      },
+      "door_lock_auto_relock": {
+        "name": "Автоматическое запирание"
+      },
+      "door_lock_doorbell_ringtone": {
+        "name": "Мелодия звонка"
       }
     },
     "button": {
+      "identify": {
+        "name": "Проверить связь с устройством"
+      },
       "brightness_increase": {
         "name": "Увеличить яркость"
       },
@@ -464,6 +558,18 @@
       },
       "volume_decrease": {
         "name": "Уменьшить громкость"
+      },
+      "camera_pan_increase": {
+        "name": "Поворот вправо"
+      },
+      "camera_pan_decrease": {
+        "name": "Поворот влево"
+      },
+      "camera_tilt_increase": {
+        "name": "Поворот вверх"
+      },
+      "camera_tilt_decrease": {
+        "name": "Поворот вниз"
       }
     },
     "event": {
@@ -487,6 +593,53 @@
               "vibration": "Вибрация",
               "tilt": "Наклон",
               "fall": "Падение"
+            }
+          }
+        }
+      },
+      "door": {
+        "name": "Дверной звонок",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "door_rang": "Звонок в дверь"
+            }
+          }
+        }
+      },
+      "noise": {
+        "name": "Звук",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "alarm": "Сигнализация",
+              "break_glass": "Разбитое стекло",
+              "child_cry": "Детский плач",
+              "clap": "Хлопок",
+              "custom_noise": "Пользовательский звук",
+              "dog_bark": "Лай собаки",
+              "double_clap": "Двойной хлопок",
+              "fall": "Падение",
+              "meow": "Мяуканье",
+              "snap": "Щелчок пальцами",
+              "sneezing": "Чихание",
+              "stomp": "Топот",
+              "unidentified": "Неопознанный звук",
+              "water_sound": "Звук воды"
+            }
+          }
+        }
+      },
+      "voice_activity": {
+        "name": "Голосовая активность",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "no_speech_within_10m": "Нет речи 10 минут",
+              "no_speech_within_30m": "Нет речи 30 минут",
+              "no_speech_within_5m": "Нет речи 5 минут",
+              "speech_finished": "Речь завершена",
+              "speech_finished_multiple": "Повторная речь"
             }
           }
         }
@@ -519,6 +672,13 @@
               "off": "Выключено",
               "on": "Включено",
               "vertical": "Вертикальное"
+            }
+          },
+          "preset_mode": {
+            "state": {
+              "none": "Нет",
+              "eco": "Эко",
+              "quiet": "Тихий"
             }
           }
         }

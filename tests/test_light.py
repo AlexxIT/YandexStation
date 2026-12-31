@@ -783,9 +783,7 @@ EXPECTED_RELEASE = {
         "light:device_light",
         "switch:device_toggle_controls_locked",
     ],
-    "light/lamp_color": [
-        "light:device_light",
-    ],
+    "light/lamp_color": ["light:device_light", "sensor:device_float_signal_level"],
     "light/sconce": [
         "light:device_light",
     ],
@@ -794,7 +792,9 @@ EXPECTED_RELEASE = {
         "switch:device_toggle_pause",
     ],
     "light/strip_on_off": [
+        "button:device_identify",
         "light:device_light",
+        "sensor:device_float_signal_level",
     ],
 }
 

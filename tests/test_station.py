@@ -2672,6 +2672,7 @@ EXPECTED_RELEASE = {
         "binary_sensor:station_local_connection",
         "calendar:station_calendar",
         "media_player:station",
+        "sensor:device_event_charging_status",
         "sensor:device_float_battery_level",
         "sensor:station_alice_state",
     ],

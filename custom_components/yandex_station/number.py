@@ -6,6 +6,7 @@ from typing import Any
 from homeassistant.components.number import NumberEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .api.device import (
@@ -17,6 +18,7 @@ from .api.device import (
     get_capability,
     get_kettle_temperature,
     get_light_power,
+    is_climate_device,
     is_media_device,
     make_action,
 )
@@ -51,7 +53,7 @@ def get_native_ranges(device: dict[str, Any]) -> set[str]:
     if get_capability(device, ON_OFF) is None:
         return native
 
-    if device_type in ("devices.types.thermostat", "devices.types.thermostat.ac"):
+    if is_climate_device(device):
         capability = get_capability(device, RANGE, "temperature") or {}
         parameters = capability.get("parameters") or {}
 
@@ -137,6 +139,9 @@ class YandexNumber(YandexIoTEntity, NumberEntity):
 
         self.instance = instance
         self._attr_translation_key = instance
+
+        if instance in ("door_lock_auto_relock", "door_lock_doorbell_ringtone"):
+            self._attr_entity_category = EntityCategory.CONFIG
 
         unit = parameters.get("unit")
 

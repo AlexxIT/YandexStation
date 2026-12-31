@@ -13,6 +13,7 @@ COLOR_SETTING = "devices.capabilities.color_setting"
 FLOAT = "devices.properties.float"
 EVENT = "devices.properties.event"
 LOCK = "devices.capabilities.lock"
+IDENTIFY = "devices.capabilities.identify"
 KETTLE = "devices.types.cooking.kettle"
 
 HVAC_MODE_VALUES = {"auto", "cool", "dry", "fan_only", "heat"}
@@ -22,7 +23,18 @@ TEMPERATURE_OFFSETS = {
     "unit.temperature.kelvin": 273.15,
 }
 
-RANGE_INSTANCES = {"brightness", "channel", "humidity", "open", "temperature", "volume"}
+RANGE_INSTANCES = {
+    "brightness",
+    "camera_pan",
+    "camera_tilt",
+    "channel",
+    "door_lock_auto_relock",
+    "door_lock_doorbell_ringtone",
+    "humidity",
+    "open",
+    "temperature",
+    "volume",
+}
 
 SWITCH_TYPES = {
     "devices.types.switch",
@@ -31,6 +43,7 @@ SWITCH_TYPES = {
     "devices.types.cooking.multicooker",
     "devices.types.washing_machine",
     "devices.types.other",
+    "devices.types.pet_drinking_fountain",
     "unknown",
 }
 
@@ -173,6 +186,7 @@ def is_climate_device(device: dict[str, Any]) -> bool:
         in (
             "devices.types.thermostat",
             "devices.types.thermostat.ac",
+            "devices.types.thermostat.heater",
         )
         and get_capability(device, ON_OFF) is not None
     )

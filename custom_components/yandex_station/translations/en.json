@@ -171,6 +171,21 @@
           "NONE": "None",
           "SPEAKING": "Speaking"
         }
+      },
+      "occupancy": {
+        "name": "People count"
+      },
+      "signal_level": {
+        "name": "Signal level"
+      },
+      "charging_status": {
+        "name": "Charging status",
+        "state": {
+          "charging": "Charging",
+          "charging_fast": "Fast charging",
+          "charging_slow": "Slow charging",
+          "discharging": "Discharging"
+        }
       }
     },
     "binary_sensor": {
@@ -200,6 +215,15 @@
       },
       "local_connection": {
         "name": "Local connection"
+      },
+      "camera_hw_mute": {
+        "name": "Hardware camera mute"
+      },
+      "serviceability": {
+        "name": "Device problem"
+      },
+      "video_detection": {
+        "name": "Person detected"
       }
     },
     "select": {
@@ -383,6 +407,58 @@
           "slow": "Slow",
           "turbo": "Turbo"
         }
+      },
+      "close_direction": {
+        "name": "Lock closing direction",
+        "state": {
+          "clockwise": "Clockwise",
+          "counterclockwise": "Counterclockwise"
+        }
+      },
+      "noise_canceling": {
+        "name": "Noise cancellation",
+        "state": {
+          "noise_cancelling_active": "Active",
+          "noise_cancelling_adaptive": "Adaptive",
+          "noise_cancelling_off": "Off",
+          "noise_cancelling_transparent": "Transparency"
+        }
+      },
+      "video_resolution": {
+        "name": "Video resolution",
+        "state": {
+          "video_resolution_1080": "1080p",
+          "video_resolution_1440": "1440p",
+          "video_resolution_480": "480p",
+          "video_resolution_auto": "Auto"
+        }
+      },
+      "doorbell_volume": {
+        "name": "Doorbell volume",
+        "state": {
+          "high": "High",
+          "low": "Low",
+          "medium": "Medium",
+          "silent": "Silent"
+        }
+      },
+      "error_volume": {
+        "name": "Error sound volume",
+        "state": {
+          "high": "High",
+          "low": "Low",
+          "medium": "Medium",
+          "silent": "Silent"
+        }
+      },
+      "unlock_volume": {
+        "name": "Unlock sound volume",
+        "state": {
+          "high": "High",
+          "low": "Low",
+          "medium": "Medium",
+          "silent": "Silent"
+        }
       }
     },
     "switch": {
@@ -406,6 +482,15 @@
       },
       "pause": {
         "name": "Pause"
+      },
+      "camera_sw_mute": {
+        "name": "Camera mute"
+      },
+      "partial_lock_enabled": {
+        "name": "Partial locking"
+      },
+      "reverse": {
+        "name": "Reverse direction"
       }
     },
     "number": {
@@ -426,9 +511,18 @@
       },
       "volume": {
         "name": "Volume"
+      },
+      "door_lock_auto_relock": {
+        "name": "Auto relock"
+      },
+      "door_lock_doorbell_ringtone": {
+        "name": "Doorbell ringtone"
       }
     },
     "button": {
+      "identify": {
+        "name": "Identify"
+      },
       "brightness_increase": {
         "name": "Increase brightness"
       },
@@ -464,6 +558,18 @@
       },
       "volume_decrease": {
         "name": "Volume down"
+      },
+      "camera_pan_increase": {
+        "name": "Pan right"
+      },
+      "camera_pan_decrease": {
+        "name": "Pan left"
+      },
+      "camera_tilt_increase": {
+        "name": "Tilt up"
+      },
+      "camera_tilt_decrease": {
+        "name": "Tilt down"
       }
     },
     "event": {
@@ -487,6 +593,53 @@
               "vibration": "Vibration",
               "tilt": "Tilt",
               "fall": "Fall"
+            }
+          }
+        }
+      },
+      "door": {
+        "name": "Doorbell",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "door_rang": "Doorbell rang"
+            }
+          }
+        }
+      },
+      "noise": {
+        "name": "Noise",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "alarm": "Alarm",
+              "break_glass": "Glass breaking",
+              "child_cry": "Child crying",
+              "clap": "Clap",
+              "custom_noise": "Custom noise",
+              "dog_bark": "Dog barking",
+              "double_clap": "Double clap",
+              "fall": "Fall",
+              "meow": "Meow",
+              "snap": "Finger snap",
+              "sneezing": "Sneezing",
+              "stomp": "Stomp",
+              "unidentified": "Unidentified",
+              "water_sound": "Water sound"
+            }
+          }
+        }
+      },
+      "voice_activity": {
+        "name": "Voice activity",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "no_speech_within_10m": "No speech for 10 minutes",
+              "no_speech_within_30m": "No speech for 30 minutes",
+              "no_speech_within_5m": "No speech for 5 minutes",
+              "speech_finished": "Speech finished",
+              "speech_finished_multiple": "Repeated speech"
             }
           }
         }
@@ -519,6 +672,13 @@
               "off": "Off",
               "on": "On",
               "vertical": "Vertical"
+            }
+          },
+          "preset_mode": {
+            "state": {
+              "none": "None",
+              "eco": "Eco",
+              "quiet": "Quiet"
             }
           }
         }

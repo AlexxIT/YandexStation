@@ -20,8 +20,48 @@ from .station.entity import StationDiagnosticEntity
 
 # Device class, active values, inactive values.
 SENSOR_TYPES = {
-    "open": (BinarySensorDeviceClass.OPENING, ("opened",), ("closed",)),
-    "motion": (BinarySensorDeviceClass.MOTION, ("detected",), ("not_detected",)),
+    "open": (
+        BinarySensorDeviceClass.OPENING,
+        ("opened", "opened_for_1m", "opened_for_2m", "opened_for_5m", "opened_for_10m"),
+        ("closed",),
+    ),
+    "motion": (
+        BinarySensorDeviceClass.MOTION,
+        ("detected", "detected_multiple"),
+        (
+            "not_detected",
+            "not_detected_within_1m",
+            "not_detected_within_2m",
+            "not_detected_within_5m",
+            "not_detected_within_10m",
+            "not_detected_within_30m",
+        ),
+    ),
+    "camera_hw_mute": (None, ("hw_mute_enabled",), ("hw_mute_disabled",)),
+    "serviceability": (
+        BinarySensorDeviceClass.PROBLEM,
+        (
+            "short_or_open_circuit",
+            "radiator_valve_blockage",
+            "radiator_valve_too_long",
+            "radiator_valve_too_short",
+            "radiator_valve_has_no_resistance",
+            "button_pressed_for_too_long",
+        ),
+        ("normal",),
+    ),
+    "video_detection": (
+        BinarySensorDeviceClass.OCCUPANCY,
+        ("human_present",),
+        (
+            "human_not_present",
+            "not_present_within_1m",
+            "not_present_within_2m",
+            "not_present_within_5m",
+            "not_present_within_10m",
+            "not_present_within_30m",
+        ),
+    ),
     "smoke": (BinarySensorDeviceClass.SMOKE, ("detected", "high"), ("not_detected",)),
     "gas": (BinarySensorDeviceClass.GAS, ("detected", "high"), ("not_detected",)),
     "battery_level": (BinarySensorDeviceClass.BATTERY, ("low",), ("normal",)),
@@ -68,12 +108,14 @@ class YandexBinarySensor(YandexIoTPropertyEntity, BinarySensorEntity):
         coordinator: YandexCoordinator,
         device: dict[str, Any],
         instance: str,
-        description: tuple[BinarySensorDeviceClass, tuple[str, ...], tuple[str, ...]],
+        description: tuple[
+            BinarySensorDeviceClass | None, tuple[str, ...], tuple[str, ...]
+        ],
     ) -> None:
         super().__init__(coordinator, device, EVENT, instance)
         self._attr_device_class, self.on_values, self.off_values = description
 
-        if instance == "battery_level":
+        if instance in ("battery_level", "serviceability"):
             self._attr_entity_category = EntityCategory.DIAGNOSTIC
 
     @property

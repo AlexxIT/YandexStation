@@ -302,6 +302,7 @@ EXPECTED_RELEASE = {
     ],
     "other/headphones_cherry": [
         "number:device_range_volume",
+        "select:device_mode_noise_canceling",
     ],
     "other/headphones_cherry_case": [
         "sensor:device_float_battery_level",
@@ -325,7 +326,7 @@ EXPECTED_RELEASE = {
         "switch:device_on",
     ],
     "other/custom_button": [],
-    "other/pet_drinking_fountain": [],
+    "other/pet_drinking_fountain": ["switch:device_on"],
     "other/ir_remote": [
         "sensor:device_float_humidity",
         "sensor:device_float_temperature",

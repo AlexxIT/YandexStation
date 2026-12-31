@@ -1,8 +1,9 @@
 """Entity layout tests for camera devices."""
 
 import json
+from unittest.mock import AsyncMock
 
-from tests.common import DeviceTestCase
+from tests.common import DeviceTestCase, create_entities
 
 # Export-derived fixtures: device metadata only, with synthetic states.
 RELEASE_DEVICES = json.loads(r"""
@@ -143,7 +144,16 @@ EXPECTED_RELEASE = {
         "camera:device_camera",
     ],
     "camera/yandex_mike": [
+        "binary_sensor:device_event_camera_hw_mute",
         "binary_sensor:device_event_motion",
+        "binary_sensor:device_event_video_detection",
+        "button:device_range_camera_pan_decrease",
+        "button:device_range_camera_pan_increase",
+        "button:device_range_camera_tilt_decrease",
+        "button:device_range_camera_tilt_increase",
+        "event:device_event_noise",
+        "select:device_mode_video_resolution",
+        "switch:device_toggle_camera_sw_mute",
     ],
     "camera/intercom": [
         "camera:device_camera",
@@ -157,3 +167,44 @@ class TestCamera(DeviceTestCase):
 
     async def test_missing_states(self) -> None:
         await self.check_missing_states(RELEASE_DEVICES, EXPECTED_RELEASE)
+
+    async def test_camera_controls(self) -> None:
+        entities = await create_entities(RELEASE_DEVICES["camera/yandex_mike"], True)
+        controls = {
+            entity.unique_id: entity for group in entities.values() for entity in group
+        }
+
+        for instance, direction, value in (
+            ("camera_pan", "increase", 1),
+            ("camera_pan", "decrease", -1),
+            ("camera_tilt", "increase", 1),
+            ("camera_tilt", "decrease", -1),
+        ):
+            with self.subTest(instance=instance, direction=direction):
+                button = controls[f"device_range_{instance}_{direction}"]
+                button.async_send = AsyncMock()
+                await button.async_press()
+                button.async_send.assert_awaited_once_with(
+                    [
+                        {
+                            "type": "devices.capabilities.range",
+                            "state": {
+                                "instance": instance,
+                                "value": value,
+                                "relative": True,
+                            },
+                        }
+                    ]
+                )
+
+        mute = controls["device_toggle_camera_sw_mute"]
+        mute.async_send = AsyncMock()
+        await mute.async_turn_on()
+        mute.async_send.assert_awaited_once_with(
+            [
+                {
+                    "type": "devices.capabilities.toggle",
+                    "state": {"instance": "camera_sw_mute", "value": True},
+                }
+            ]
+        )
