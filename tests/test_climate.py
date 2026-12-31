@@ -311,134 +311,6 @@ RELEASE_DEVICES = json.loads(r"""
       }
     ]
   },
-  "climate/thermostat_ballu": {
-    "type": "devices.types.thermostat.ac",
-    "state": "online",
-    "capabilities": [
-      {
-        "reportable": true,
-        "retrievable": true,
-        "type": "devices.capabilities.on_off",
-        "state": {"instance": "on", "value": false},
-        "parameters": {"split": false}
-      },
-      {
-        "reportable": true,
-        "retrievable": true,
-        "type": "devices.capabilities.range",
-        "state": {"instance": "temperature", "value": 16},
-        "parameters": {
-          "instance": "temperature",
-          "name": "температура",
-          "unit": "unit.temperature.celsius",
-          "random_access": true,
-          "looped": false,
-          "range": {"min": 16, "max": 30, "precision": 1}
-        }
-      },
-      {
-        "reportable": true,
-        "retrievable": true,
-        "type": "devices.capabilities.mode",
-        "state": {"instance": "swing", "value": "auto"},
-        "parameters": {
-          "instance": "swing",
-          "name": "направление воздуха",
-          "modes": [
-            {"value": "auto", "name": "Авто"},
-            {"value": "vertical", "name": "Вертикальный"},
-            {"value": "horizontal", "name": "Горизонтальный"},
-            {"value": "stationary", "name": "Статичный"}
-          ]
-        }
-      },
-      {
-        "reportable": true,
-        "retrievable": true,
-        "type": "devices.capabilities.mode",
-        "state": {"instance": "work_speed", "value": "low"},
-        "parameters": {
-          "instance": "work_speed",
-          "name": "скорость работы",
-          "modes": [
-            {"value": "auto", "name": "Авто"},
-            {"value": "low", "name": "Низкая"},
-            {"value": "medium", "name": "Средняя"},
-            {"value": "high", "name": "Высокая"},
-            {"value": "quiet", "name": "Тихий"},
-            {"value": "turbo", "name": "Турбо"}
-          ]
-        }
-      },
-      {
-        "reportable": true,
-        "retrievable": true,
-        "type": "devices.capabilities.mode",
-        "state": {"instance": "thermostat", "value": "auto"},
-        "parameters": {
-          "instance": "thermostat",
-          "name": "термостат",
-          "modes": [
-            {"value": "cool", "name": "Охлаждение"},
-            {"value": "heat", "name": "Нагрев"},
-            {"value": "fan_only", "name": "Вентиляция"},
-            {"value": "dry", "name": "Осушение"},
-            {"value": "auto", "name": "Авто"},
-            {"value": "quiet", "name": "Тихий"},
-            {"value": "turbo", "name": "Турбо"},
-            {"value": "eco", "name": "Эко"}
-          ]
-        }
-      }
-    ],
-    "properties": []
-  },
-  "climate/elari": {
-    "type": "devices.types.thermostat.ac",
-    "state": "online",
-    "capabilities": [
-      {
-        "reportable": false,
-        "retrievable": true,
-        "type": "devices.capabilities.on_off",
-        "state": {"instance": "on", "value": true},
-        "parameters": {"split": false},
-        "can_be_deferred": true
-      },
-      {
-        "reportable": false,
-        "retrievable": true,
-        "type": "devices.capabilities.range",
-        "state": {"instance": "temperature", "value": 24},
-        "parameters": {
-          "instance": "temperature",
-          "name": "температура",
-          "unit": "unit.temperature.celsius",
-          "random_access": true,
-          "looped": false,
-          "range": {"min": 16, "max": 30, "precision": 1}
-        }
-      },
-      {
-        "reportable": false,
-        "retrievable": false,
-        "type": "devices.capabilities.mode",
-        "state": null,
-        "parameters": {
-          "instance": "thermostat",
-          "name": "термостат",
-          "modes": [
-            {"value": "cool", "name": "Охлаждение"},
-            {"value": "heat", "name": "Нагрев"},
-            {"value": "fan_only", "name": "Вентиляция"},
-            {"value": "dry", "name": "Осушение"},
-            {"value": "auto", "name": "Авто"}
-          ]
-        }
-      }
-    ],
-    "properties": []
-  },
   "climate/rusclimate": {
     "type": "devices.types.thermostat.ac",
     "state": "online",
@@ -737,6 +609,173 @@ RELEASE_DEVICES = json.loads(r"""
         "parameters": {}
       }
     ]
+  },
+  "climate/thermostat_program": {
+    "type": "devices.types.thermostat", "state": "online",
+    "capabilities": [
+      {
+        "type": "devices.capabilities.on_off", "retrievable": true, "reportable": true, "parameters": {"split": false},
+        "state": {"instance": "on", "value": true}
+      },
+      {
+        "type": "devices.capabilities.range", "retrievable": true, "reportable": true,
+        "parameters": {
+          "instance": "temperature", "random_access": true, "looped": false, "unit": "unit.temperature.celsius",
+          "range": {"min": 16, "max": 32, "precision": 1}
+        },
+        "state": {"instance": "temperature", "value": 22}
+      },
+      {
+        "type": "devices.capabilities.mode", "retrievable": true, "reportable": true,
+        "parameters": {
+          "instance": "swing",
+          "modes": [{"value": "auto"}, {"value": "vertical"}, {"value": "horizontal"}, {"value": "stationary"}]
+        },
+        "state": {"instance": "swing", "value": "auto"}
+      },
+      {
+        "type": "devices.capabilities.mode", "retrievable": true, "reportable": true,
+        "parameters": {
+          "instance": "program", "modes": [{"value": "auto"}, {"value": "three"}, {"value": "four"}, {"value": "quiet"}]
+        },
+        "state": {"instance": "program", "value": "auto"}
+      },
+      {
+        "type": "devices.capabilities.mode", "retrievable": true, "reportable": true,
+        "parameters": {
+          "instance": "fan_speed",
+          "modes": [
+            {"value": "auto"}, {"value": "low"}, {"value": "medium"}, {"value": "high"}, {"value": "five"},
+            {"value": "turbo"}
+          ]
+        },
+        "state": {"instance": "fan_speed", "value": "auto"}
+      },
+      {
+        "type": "devices.capabilities.mode", "retrievable": true, "reportable": true,
+        "parameters": {"instance": "thermostat", "modes": [{"value": "cool"}, {"value": "fan_only"}, {"value": "dry"}]},
+        "state": {"instance": "thermostat", "value": "cool"}
+      }
+    ],
+    "properties": [
+      {
+        "type": "devices.properties.float", "retrievable": true, "reportable": true,
+        "parameters": {"instance": "temperature", "unit": "unit.temperature.celsius"},
+        "state": {"instance": "temperature", "value": 22.5}
+      }
+    ]
+  },
+  "climate/thermostat_modes": {
+    "type": "devices.types.thermostat", "state": "online",
+    "capabilities": [
+      {
+        "type": "devices.capabilities.on_off", "retrievable": true, "reportable": false, "parameters": {"split": false},
+        "state": {"instance": "on", "value": true}
+      },
+      {
+        "type": "devices.capabilities.range", "retrievable": true, "reportable": false,
+        "parameters": {
+          "instance": "temperature", "random_access": true, "looped": false, "unit": "unit.temperature.celsius",
+          "range": {"min": 5, "max": 30, "precision": 0.5}
+        },
+        "state": {"instance": "temperature", "value": 22}
+      },
+      {
+        "type": "devices.capabilities.mode", "retrievable": true, "reportable": false,
+        "parameters": {
+          "instance": "thermostat",
+          "modes": [{"value": "cool"}, {"value": "heat"}, {"value": "fan_only"}, {"value": "dry"}, {"value": "auto"}]
+        },
+        "state": {"instance": "thermostat", "value": "cool"}
+      }
+    ],
+    "properties": [
+      {
+        "type": "devices.properties.float", "retrievable": true, "reportable": false,
+        "parameters": {"instance": "temperature", "unit": "unit.temperature.celsius"},
+        "state": {"instance": "temperature", "value": 22.5}
+      }
+    ]
+  },
+  "climate/ac_program": {
+    "type": "devices.types.thermostat.ac", "state": "online",
+    "capabilities": [
+      {
+        "type": "devices.capabilities.on_off", "retrievable": true, "reportable": true, "parameters": {"split": false},
+        "state": {"instance": "on", "value": true}
+      },
+      {
+        "type": "devices.capabilities.range", "retrievable": true, "reportable": true,
+        "parameters": {
+          "instance": "temperature", "random_access": true, "looped": false, "unit": "unit.temperature.celsius",
+          "range": {"min": 16, "max": 32, "precision": 1}
+        },
+        "state": {"instance": "temperature", "value": 22}
+      },
+      {
+        "type": "devices.capabilities.mode", "retrievable": true, "reportable": true,
+        "parameters": {"instance": "swing", "modes": [{"value": "vertical"}, {"value": "stationary"}]},
+        "state": {"instance": "swing", "value": "vertical"}
+      },
+      {
+        "type": "devices.capabilities.mode", "retrievable": true, "reportable": true,
+        "parameters": {
+          "instance": "program",
+          "modes": [{"value": "auto"}, {"value": "three"}, {"value": "four"}, {"value": "five"}, {"value": "quiet"}]
+        },
+        "state": {"instance": "program", "value": "auto"}
+      },
+      {
+        "type": "devices.capabilities.mode", "retrievable": true, "reportable": true,
+        "parameters": {
+          "instance": "fan_speed", "modes": [{"value": "auto"}, {"value": "low"}, {"value": "high"}, {"value": "turbo"}]
+        },
+        "state": {"instance": "fan_speed", "value": "auto"}
+      },
+      {
+        "type": "devices.capabilities.mode", "retrievable": true, "reportable": true,
+        "parameters": {
+          "instance": "thermostat",
+          "modes": [{"value": "cool"}, {"value": "heat"}, {"value": "fan_only"}, {"value": "dry"}, {"value": "auto"}]
+        },
+        "state": {"instance": "thermostat", "value": "cool"}
+      }
+    ],
+    "properties": [
+      {
+        "type": "devices.properties.float", "retrievable": true, "reportable": true,
+        "parameters": {"instance": "temperature", "unit": "unit.temperature.celsius"},
+        "state": {"instance": "temperature", "value": 22.5}
+      }
+    ]
+  },
+  "climate/heater": {
+    "type": "devices.types.thermostat.heater", "state": "online",
+    "capabilities": [
+      {
+        "type": "devices.capabilities.on_off", "retrievable": true, "reportable": true, "parameters": {"split": false},
+        "state": {"instance": "on", "value": true}
+      },
+      {
+        "type": "devices.capabilities.range", "retrievable": true, "reportable": true,
+        "parameters": {
+          "instance": "temperature", "random_access": true, "looped": false, "unit": "unit.temperature.celsius",
+          "range": {"min": 18, "max": 28, "precision": 1}
+        },
+        "state": {"instance": "temperature", "value": 22}
+      },
+      {
+        "type": "devices.capabilities.mode", "retrievable": true, "reportable": true,
+        "parameters": {"instance": "thermostat", "modes": [{"value": "auto"}]},
+        "state": {"instance": "thermostat", "value": "auto"}
+      }
+    ],
+    "properties": [
+      {
+        "type": "devices.properties.float", "retrievable": true, "reportable": true,
+        "parameters": {"instance": "temperature", "unit": "unit.temperature.celsius"}, "state": null
+      }
+    ]
   }
 }
 """)
@@ -765,13 +804,6 @@ EXPECTED_RELEASE = {
         "climate:device_climate",
         "select:device_mode_heat",
     ],
-    "climate/thermostat_ballu": [
-        "climate:device_climate",
-        "select:device_mode_work_speed",
-    ],
-    "climate/elari": [
-        "climate:device_climate",
-    ],
     "climate/rusclimate": [
         "climate:device_climate",
         "select:device_mode_work_speed",
@@ -783,6 +815,23 @@ EXPECTED_RELEASE = {
     ],
     "climate/issue746": [
         "climate:device_climate",
+    ],
+    "climate/thermostat_program": [
+        "climate:device_climate",
+        "select:device_mode_program",
+    ],
+    "climate/thermostat_modes": [
+        "climate:device_climate",
+    ],
+    "climate/ac_program": [
+        "climate:device_climate",
+        "select:device_mode_program",
+    ],
+    # The heater subtype is not a native climate device yet.
+    "climate/heater": [
+        "number:device_range_temperature",
+        "select:device_mode_thermostat",
+        "sensor:device_float_temperature",
     ],
 }
 

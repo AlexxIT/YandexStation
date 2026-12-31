@@ -71,6 +71,82 @@ RELEASE_DEVICES = json.loads(r"""
       }
     ],
     "properties": []
+  },
+  "cover/openable": {
+    "type": "devices.types.openable", "state": "online",
+    "capabilities": [
+      {
+        "type": "devices.capabilities.on_off", "retrievable": true, "reportable": false, "parameters": {"split": true},
+        "state": {"instance": "on", "value": true}
+      },
+      {
+        "type": "devices.capabilities.range", "retrievable": true, "reportable": false,
+        "parameters": {
+          "instance": "open", "random_access": true, "looped": false, "unit": "unit.percent",
+          "range": {"min": 0, "max": 100, "precision": 1}
+        },
+        "state": {"instance": "open", "value": 50}
+      },
+      {
+        "type": "devices.capabilities.toggle", "retrievable": false, "reportable": false,
+        "parameters": {"instance": "pause"}, "state": null
+      }
+    ],
+    "properties": []
+  },
+  "cover/curtain_speed": {
+    "type": "devices.types.openable.curtain", "state": "online",
+    "capabilities": [
+      {
+        "type": "devices.capabilities.on_off", "retrievable": true, "reportable": true, "parameters": {"split": true},
+        "state": {"instance": "on", "value": true}
+      },
+      {
+        "type": "devices.capabilities.range", "retrievable": true, "reportable": true,
+        "parameters": {
+          "instance": "open", "random_access": true, "looped": false, "unit": "unit.percent",
+          "range": {"min": 0, "max": 100, "precision": 1}
+        },
+        "state": {"instance": "open", "value": 50}
+      },
+      {
+        "type": "devices.capabilities.mode", "retrievable": true, "reportable": true,
+        "parameters": {"instance": "work_speed", "modes": [{"value": "low"}, {"value": "medium"}, {"value": "high"}]},
+        "state": {"instance": "work_speed", "value": "low"}
+      },
+      {
+        "type": "devices.capabilities.toggle", "retrievable": true, "reportable": true,
+        "parameters": {"instance": "reverse"}, "state": {"instance": "reverse", "value": false}
+      },
+      {
+        "type": "devices.capabilities.toggle", "retrievable": false, "reportable": false,
+        "parameters": {"instance": "pause"}, "state": null
+      },
+      {
+        "type": "devices.capabilities.identify", "retrievable": false, "reportable": false,
+        "parameters": {"instance": "identify", "time_range_sec": {"min": 0, "max": 65535, "precision": 0}}, "state": null
+      },
+      {
+        "type": "devices.capabilities.auto_calibration", "retrievable": false, "reportable": true,
+        "parameters": {"instance": "auto_calibration", "not_allowed_recalibration": true},
+        "state": {"instance": "auto_calibration"}
+      },
+      {
+        "type": "devices.capabilities.zigbee_node", "retrievable": false, "reportable": true, "parameters": {},
+        "state": null
+      },
+      {
+        "type": "devices.capabilities.borders", "retrievable": true, "reportable": true,
+        "parameters": {"instance": "borders_limit"}, "state": {"instance": "borders_limit"}
+      }
+    ],
+    "properties": [
+      {
+        "type": "devices.properties.float", "retrievable": false, "reportable": true,
+        "parameters": {"instance": "signal_level", "unit": "unit.percent"},
+        "state": {"instance": "signal_level", "value": 10}
+      }
+    ]
   }
 }
 """)
@@ -82,6 +158,13 @@ EXPECTED_RELEASE = {
     ],
     "cover/curtain2": [
         "cover:device_cover",
+    ],
+    "cover/openable": [
+        "cover:device_cover",
+    ],
+    "cover/curtain_speed": [
+        "cover:device_cover",
+        "select:device_mode_work_speed",
     ],
 }
 STATE_CHECKS = {

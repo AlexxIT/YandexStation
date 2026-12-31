@@ -94,6 +94,199 @@ RELEASE_DEVICES = json.loads(r"""
       }
     ],
     "properties": []
+  },
+  "media_player/media_device": {
+    "type": "devices.types.media_device", "state": "online",
+    "capabilities": [
+      {
+        "type": "devices.capabilities.on_off", "retrievable": true, "reportable": false, "parameters": {"split": false},
+        "state": {"instance": "on", "value": true}
+      },
+      {
+        "type": "devices.capabilities.range", "retrievable": true, "reportable": false,
+        "parameters": {
+          "instance": "volume", "random_access": true, "looped": false, "unit": "",
+          "range": {"min": 0, "max": 100, "precision": 1}
+        },
+        "state": {"instance": "volume", "value": 40}
+      },
+      {
+        "type": "devices.capabilities.range", "retrievable": false, "reportable": false,
+        "parameters": {"instance": "channel", "random_access": false, "looped": false, "unit": ""}, "state": null
+      },
+      {
+        "type": "devices.capabilities.mode", "retrievable": true, "reportable": false,
+        "parameters": {
+          "instance": "input_source",
+          "modes": [
+            {"value": "one"}, {"value": "two"}, {"value": "three"}, {"value": "four"}, {"value": "five"}, {"value": "six"},
+            {"value": "seven"}, {"value": "eight"}
+          ]
+        },
+        "state": {"instance": "input_source", "value": "one"}
+      },
+      {
+        "type": "devices.capabilities.toggle", "retrievable": false, "reportable": false,
+        "parameters": {"instance": "mute"}, "state": {"instance": "mute", "value": false}
+      }
+    ],
+    "properties": []
+  },
+  "media_player/receiver_absolute_volume": {
+    "type": "devices.types.media_device.receiver", "state": "online",
+    "capabilities": [
+      {
+        "type": "devices.capabilities.range", "retrievable": true, "reportable": false,
+        "parameters": {
+          "instance": "volume", "random_access": true, "looped": false, "unit": "",
+          "range": {"min": 0, "max": 100, "precision": 1}
+        },
+        "state": {"instance": "volume", "value": 40}
+      },
+      {
+        "type": "devices.capabilities.range", "retrievable": false, "reportable": false,
+        "parameters": {"instance": "channel", "random_access": false, "looped": false, "unit": ""}, "state": null
+      },
+      {
+        "type": "devices.capabilities.mode", "retrievable": true, "reportable": false,
+        "parameters": {
+          "instance": "input_source",
+          "modes": [
+            {"value": "one"}, {"value": "two"}, {"value": "three"}, {"value": "four"}, {"value": "five"}, {"value": "six"},
+            {"value": "seven"}
+          ]
+        },
+        "state": {"instance": "input_source", "value": "one"}
+      },
+      {
+        "type": "devices.capabilities.toggle", "retrievable": true, "reportable": false,
+        "parameters": {"instance": "mute"}, "state": {"instance": "mute", "value": false}
+      },
+      {
+        "type": "devices.capabilities.toggle", "retrievable": true, "reportable": false,
+        "parameters": {"instance": "pause"}, "state": {"instance": "pause", "value": false}
+      }
+    ],
+    "properties": []
+  },
+  "media_player/receiver_relative_volume": {
+    "type": "devices.types.media_device.receiver", "state": "online",
+    "capabilities": [
+      {
+        "type": "devices.capabilities.on_off", "retrievable": true, "reportable": true, "parameters": {"split": false},
+        "state": {"instance": "on", "value": true}
+      },
+      {
+        "type": "devices.capabilities.range", "retrievable": false, "reportable": true,
+        "parameters": {"instance": "volume", "random_access": false, "looped": false, "unit": ""}, "state": null
+      },
+      {
+        "type": "devices.capabilities.range", "retrievable": false, "reportable": true,
+        "parameters": {"instance": "channel", "random_access": false, "looped": false, "unit": ""}, "state": null
+      },
+      {
+        "type": "devices.capabilities.mode", "retrievable": true, "reportable": true,
+        "parameters": {
+          "instance": "input_source", "modes": [{"value": "one"}, {"value": "two"}, {"value": "three"}, {"value": "four"}]
+        },
+        "state": {"instance": "input_source", "value": "one"}
+      },
+      {
+        "type": "devices.capabilities.toggle", "retrievable": false, "reportable": true,
+        "parameters": {"instance": "mute"}, "state": {"instance": "mute", "value": false}
+      }
+    ],
+    "properties": []
+  },
+  "media_player/tv_absolute_channel": {
+    "type": "devices.types.media_device.tv", "state": "online",
+    "capabilities": [
+      {
+        "type": "devices.capabilities.on_off", "retrievable": true, "reportable": false, "parameters": {"split": false},
+        "state": {"instance": "on", "value": true}
+      },
+      {
+        "type": "devices.capabilities.range", "retrievable": true, "reportable": false,
+        "parameters": {
+          "instance": "volume", "random_access": true, "looped": false, "unit": "",
+          "range": {"min": 0, "max": 100, "precision": 1}
+        },
+        "state": {"instance": "volume", "value": 40}
+      },
+      {
+        "type": "devices.capabilities.range", "retrievable": true, "reportable": false,
+        "parameters": {
+          "instance": "channel", "random_access": true, "looped": false, "unit": "",
+          "range": {"min": 0, "max": 999, "precision": 1}
+        },
+        "state": {"instance": "channel", "value": 1}
+      },
+      {
+        "type": "devices.capabilities.mode", "retrievable": true, "reportable": false,
+        "parameters": {
+          "instance": "input_source",
+          "modes": [{"value": "one"}, {"value": "two"}, {"value": "three"}, {"value": "four"}, {"value": "five"}]
+        },
+        "state": {"instance": "input_source", "value": "one"}
+      },
+      {
+        "type": "devices.capabilities.toggle", "retrievable": false, "reportable": false,
+        "parameters": {"instance": "mute"}, "state": {"instance": "mute", "value": false}
+      },
+      {
+        "type": "devices.capabilities.toggle", "retrievable": true, "reportable": false,
+        "parameters": {"instance": "pause"}, "state": {"instance": "pause", "value": false}
+      }
+    ],
+    "properties": []
+  },
+  "media_player/tv_ir_split": {
+    "type": "devices.types.media_device.tv", "state": "online",
+    "capabilities": [
+      {
+        "type": "devices.capabilities.on_off", "retrievable": false, "reportable": false, "parameters": {"split": true},
+        "state": null
+      },
+      {
+        "type": "devices.capabilities.range", "retrievable": false, "reportable": false,
+        "parameters": {"instance": "volume", "random_access": false, "looped": true, "unit": ""}, "state": null
+      },
+      {
+        "type": "devices.capabilities.mode", "retrievable": false, "reportable": false,
+        "parameters": {"instance": "input_source", "modes": [{"value": "one"}, {"value": "two"}]}, "state": null
+      },
+      {
+        "type": "devices.capabilities.toggle", "retrievable": false, "reportable": false,
+        "parameters": {"instance": "mute"}, "state": null
+      },
+      {
+        "type": "devices.capabilities.toggle", "retrievable": false, "reportable": false,
+        "parameters": {"instance": "pause"}, "state": null
+      },
+      {
+        "type": "devices.capabilities.ir_remote", "retrievable": false, "reportable": false, "parameters": {},
+        "state": null
+      }
+    ],
+    "properties": []
+  },
+  "media_player/tv_box": {
+    "type": "devices.types.media_device.tv_box", "state": "online",
+    "capabilities": [
+      {
+        "type": "devices.capabilities.on_off", "retrievable": true, "reportable": true, "parameters": {"split": false},
+        "state": {"instance": "on", "value": true}
+      },
+      {
+        "type": "devices.capabilities.range", "retrievable": false, "reportable": true,
+        "parameters": {"instance": "channel", "random_access": false, "looped": false, "unit": ""}, "state": null
+      },
+      {
+        "type": "devices.capabilities.toggle", "retrievable": true, "reportable": true,
+        "parameters": {"instance": "pause"}, "state": {"instance": "pause", "value": false}
+      }
+    ],
+    "properties": []
   }
 }
 """)
@@ -103,6 +296,25 @@ EXPECTED_RELEASE = {
         "media_player:device_media_player",
     ],
     "media_player/tv_lg": [
+        "media_player:device_media_player",
+    ],
+    "media_player/media_device": [
+        "media_player:device_media_player",
+    ],
+    "media_player/receiver_absolute_volume": [
+        "media_player:device_media_player",
+    ],
+    "media_player/receiver_relative_volume": [
+        "media_player:device_media_player",
+    ],
+    "media_player/tv_absolute_channel": [
+        "media_player:device_media_player",
+        "number:device_range_channel",
+    ],
+    "media_player/tv_ir_split": [
+        "media_player:device_media_player",
+    ],
+    "media_player/tv_box": [
         "media_player:device_media_player",
     ],
 }

@@ -49,6 +49,122 @@ RELEASE_DEVICES = json.loads(r"""
         "last_updated": "2023-12-12T00:52:55Z"
       }
     ]
+  },
+  "vacuum/cleanup_and_speed": {
+    "type": "devices.types.vacuum_cleaner", "state": "online",
+    "capabilities": [
+      {
+        "type": "devices.capabilities.on_off", "retrievable": true, "reportable": true, "parameters": {"split": false},
+        "state": {"instance": "on", "value": true}
+      },
+      {
+        "type": "devices.capabilities.mode", "retrievable": true, "reportable": true,
+        "parameters": {"instance": "work_speed", "modes": [{"value": "medium"}, {"value": "max"}, {"value": "min"}]},
+        "state": {"instance": "work_speed", "value": "medium"}
+      },
+      {
+        "type": "devices.capabilities.mode", "retrievable": true, "reportable": true,
+        "parameters": {
+          "instance": "cleanup_mode",
+          "modes": [{"value": "wet_cleaning"}, {"value": "mixed_cleaning"}, {"value": "dry_cleaning"}]
+        },
+        "state": {"instance": "cleanup_mode", "value": "wet_cleaning"}
+      },
+      {
+        "type": "devices.capabilities.toggle", "retrievable": true, "reportable": true, "parameters": {"instance": "mute"},
+        "state": {"instance": "mute", "value": false}
+      },
+      {
+        "type": "devices.capabilities.toggle", "retrievable": true, "reportable": true,
+        "parameters": {"instance": "pause"}, "state": {"instance": "pause", "value": false}
+      }
+    ],
+    "properties": [
+      {
+        "type": "devices.properties.float", "retrievable": true, "reportable": true,
+        "parameters": {"instance": "battery_level", "unit": "unit.percent"},
+        "state": {"instance": "battery_level", "value": 85}
+      }
+    ]
+  },
+  "vacuum/cleanup_only": {
+    "type": "devices.types.vacuum_cleaner", "state": "online",
+    "capabilities": [
+      {
+        "type": "devices.capabilities.on_off", "retrievable": true, "reportable": false, "parameters": {"split": false},
+        "state": {"instance": "on", "value": true}
+      },
+      {
+        "type": "devices.capabilities.mode", "retrievable": true, "reportable": false,
+        "parameters": {
+          "instance": "cleanup_mode",
+          "modes": [{"value": "medium"}, {"value": "max"}, {"value": "normal"}, {"value": "quiet"}, {"value": "turbo"}]
+        },
+        "state": {"instance": "cleanup_mode", "value": "medium"}
+      },
+      {
+        "type": "devices.capabilities.toggle", "retrievable": true, "reportable": false,
+        "parameters": {"instance": "pause"}, "state": {"instance": "pause", "value": false}
+      }
+    ],
+    "properties": [
+      {
+        "type": "devices.properties.float", "retrievable": true, "reportable": false,
+        "parameters": {"instance": "battery_level", "unit": "unit.percent"}, "state": null
+      }
+    ]
+  },
+  "vacuum/fan_speed": {
+    "type": "devices.types.vacuum_cleaner", "state": "online",
+    "capabilities": [
+      {
+        "type": "devices.capabilities.on_off", "retrievable": true, "reportable": false, "parameters": {"split": false},
+        "state": {"instance": "on", "value": true}
+      },
+      {
+        "type": "devices.capabilities.mode", "retrievable": true, "reportable": false,
+        "parameters": {
+          "instance": "fan_speed", "modes": [{"value": "low"}, {"value": "medium"}, {"value": "high"}, {"value": "turbo"}]
+        },
+        "state": {"instance": "fan_speed", "value": "low"}
+      },
+      {
+        "type": "devices.capabilities.toggle", "retrievable": true, "reportable": false,
+        "parameters": {"instance": "pause"}, "state": {"instance": "pause", "value": false}
+      }
+    ],
+    "properties": [
+      {
+        "type": "devices.properties.float", "retrievable": true, "reportable": false,
+        "parameters": {"instance": "battery_level", "unit": "unit.percent"},
+        "state": {"instance": "battery_level", "value": 85}
+      }
+    ]
+  },
+  "vacuum/without_battery": {
+    "type": "devices.types.vacuum_cleaner", "state": "online",
+    "capabilities": [
+      {
+        "type": "devices.capabilities.on_off", "retrievable": true, "reportable": true, "parameters": {"split": false},
+        "state": {"instance": "on", "value": true}
+      },
+      {
+        "type": "devices.capabilities.mode", "retrievable": true, "reportable": true,
+        "parameters": {
+          "instance": "cleanup_mode",
+          "modes": [
+            {"value": "auto"}, {"value": "low"}, {"value": "medium"}, {"value": "normal"}, {"value": "quiet"},
+            {"value": "turbo"}
+          ]
+        },
+        "state": {"instance": "cleanup_mode", "value": "auto"}
+      },
+      {
+        "type": "devices.capabilities.toggle", "retrievable": true, "reportable": true,
+        "parameters": {"instance": "pause"}, "state": {"instance": "pause", "value": false}
+      }
+    ],
+    "properties": []
   }
 }
 """)
@@ -56,6 +172,26 @@ RELEASE_DEVICES = json.loads(r"""
 EXPECTED_RELEASE = {
     "vacuum/roborock": [
         "sensor:device_float_battery_level",
+        "vacuum:device_vacuum",
+    ],
+    "vacuum/cleanup_and_speed": [
+        "select:device_mode_cleanup_mode",
+        "sensor:device_float_battery_level",
+        "switch:device_toggle_mute",
+        "vacuum:device_vacuum",
+    ],
+    "vacuum/cleanup_only": [
+        "select:device_mode_cleanup_mode",
+        "sensor:device_float_battery_level",
+        "vacuum:device_vacuum",
+    ],
+    "vacuum/fan_speed": [
+        "select:device_mode_fan_speed",
+        "sensor:device_float_battery_level",
+        "vacuum:device_vacuum",
+    ],
+    "vacuum/without_battery": [
+        "select:device_mode_cleanup_mode",
         "vacuum:device_vacuum",
     ],
 }

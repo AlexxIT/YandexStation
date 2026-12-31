@@ -88,6 +88,198 @@ RELEASE_DEVICES = json.loads(r"""
       }
     ],
     "properties": []
+  },
+  "other/multicooker_basic": {
+    "type": "devices.types.cooking.multicooker", "state": "online",
+    "capabilities": [
+      {
+        "type": "devices.capabilities.on_off", "retrievable": true, "reportable": true, "parameters": {"split": false},
+        "state": {"instance": "on", "value": true}
+      }
+    ],
+    "properties": [
+      {
+        "type": "devices.properties.float", "retrievable": true, "reportable": true,
+        "parameters": {"instance": "temperature", "unit": "unit.temperature.celsius"},
+        "state": {"instance": "temperature", "value": 22.5}
+      }
+    ]
+  },
+  "other/headphones_cherry": {
+    "type": "devices.types.headphones.yandex.portable.cherry", "state": "online",
+    "capabilities": [
+      {
+        "type": "devices.capabilities.on_off", "retrievable": true, "reportable": true, "parameters": {"split": false},
+        "state": {"instance": "on", "value": true}
+      },
+      {
+        "type": "devices.capabilities.range", "retrievable": true, "reportable": true,
+        "parameters": {
+          "instance": "volume", "random_access": true, "looped": false, "unit": "unit.percent",
+          "range": {"min": 0, "max": 100, "precision": 1}
+        },
+        "state": {"instance": "volume", "value": 40}
+      },
+      {
+        "type": "devices.capabilities.mode", "retrievable": true, "reportable": true,
+        "parameters": {
+          "instance": "noise_canceling",
+          "modes": [
+            {"value": "noise_cancelling_adaptive"}, {"value": "noise_cancelling_active"},
+            {"value": "noise_cancelling_off"}, {"value": "noise_cancelling_transparent"}
+          ]
+        },
+        "state": {"instance": "noise_canceling", "value": "noise_cancelling_adaptive"}
+      },
+      {
+        "type": "devices.capabilities.equalizer", "retrievable": false, "reportable": true,
+        "parameters": {"instance": "equalizer"}, "state": {"instance": "equalizer"}
+      },
+      {
+        "type": "devices.capabilities.audio_player", "retrievable": false, "reportable": true,
+        "parameters": {
+          "instance": "audio_player", "generic_hls_playback_support": false, "auto_quality_enabled": false,
+          "karaoke_support": false, "music_set_support": false
+        },
+        "state": {"instance": "audio_player", "state_type": "", "title": "", "subtitle": ""}
+      }
+    ],
+    "properties": [], "quasar_info": {"device_id": "station", "platform": "cherry"}
+  },
+  "other/headphones_cherry_case": {
+    "type": "devices.types.headphones.yandex.portable.cherry.case", "state": "online", "capabilities": [],
+    "properties": [
+      {
+        "type": "devices.properties.float", "retrievable": false, "reportable": true,
+        "parameters": {"instance": "battery_level", "unit": "unit.percent"},
+        "state": {"instance": "battery_level", "value": 85}
+      }
+    ],
+    "quasar_info": {"device_id": "station", "platform": "cherry"}
+  },
+  "other/headphones_cherry_left": {
+    "type": "devices.types.headphones.yandex.portable.cherry.left", "state": "online", "capabilities": [],
+    "properties": [
+      {
+        "type": "devices.properties.float", "retrievable": false, "reportable": true,
+        "parameters": {"instance": "battery_level", "unit": "unit.percent"},
+        "state": {"instance": "battery_level", "value": 85}
+      }
+    ],
+    "quasar_info": {"device_id": "station", "platform": "cherry"}
+  },
+  "other/headphones_cherry_right": {
+    "type": "devices.types.headphones.yandex.portable.cherry.right", "state": "online", "capabilities": [],
+    "properties": [
+      {
+        "type": "devices.properties.float", "retrievable": false, "reportable": true,
+        "parameters": {"instance": "battery_level", "unit": "unit.percent"},
+        "state": {"instance": "battery_level", "value": 85}
+      }
+    ],
+    "quasar_info": {"device_id": "station", "platform": "cherry"}
+  },
+  "other/hub": {"type": "devices.types.hub", "state": "online", "capabilities": [], "properties": []},
+  "other/hub_saturn": {
+    "type": "devices.types.hub.yandex.saturn", "state": "online",
+    "capabilities": [
+      {
+        "type": "devices.capabilities.buzzer", "retrievable": false, "reportable": false,
+        "parameters": {"instance": "buzzer_sound_play"}, "state": {"instance": "buzzer_sound_play"}
+      },
+      {
+        "type": "devices.capabilities.zigbee_coordinator", "retrievable": true, "reportable": true,
+        "parameters": {"instance": "zigbee_coordinator"}, "state": {"instance": "zigbee_coordinator"}
+      }
+    ],
+    "properties": [], "quasar_info": {"device_id": "station", "platform": "saturn"}
+  },
+  "other/battery_only": {
+    "type": "devices.types.other", "state": "online", "capabilities": [],
+    "properties": [
+      {
+        "type": "devices.properties.float", "retrievable": false, "reportable": true,
+        "parameters": {"instance": "battery_level", "unit": "unit.percent"},
+        "state": {"instance": "battery_level", "value": 85}
+      }
+    ]
+  },
+  "other/stateless_action": {
+    "type": "devices.types.other", "state": "online",
+    "capabilities": [
+      {
+        "type": "devices.capabilities.on_off", "retrievable": false, "reportable": false, "parameters": {"split": false},
+        "state": null
+      }
+    ],
+    "properties": []
+  },
+  "other/discovery_only": {
+    "type": "devices.types.other", "state": "online",
+    "capabilities": [
+      {"type": "devices.capabilities.ota", "retrievable": false, "reportable": true, "parameters": {}, "state": null},
+      {
+        "type": "devices.capabilities.door_lock_discovery", "retrievable": true, "reportable": true,
+        "parameters": {"instance": "door_lock_discovery"}, "state": {"instance": "door_lock_discovery"}
+      }
+    ],
+    "properties": []
+  },
+  "other/power": {
+    "type": "devices.types.other", "state": "online",
+    "capabilities": [
+      {
+        "type": "devices.capabilities.on_off", "retrievable": true, "reportable": true, "parameters": {"split": false},
+        "state": {"instance": "on", "value": true}
+      }
+    ],
+    "properties": []
+  },
+  "other/custom_button": {
+    "type": "devices.types.other", "state": "online",
+    "capabilities": [
+      {
+        "type": "devices.capabilities.custom.button", "retrievable": false, "reportable": false,
+        "parameters": {"instance": "custom_1"}, "state": null
+      }
+    ],
+    "properties": []
+  },
+  "other/pet_drinking_fountain": {
+    "type": "devices.types.pet_drinking_fountain", "state": "online",
+    "capabilities": [
+      {
+        "type": "devices.capabilities.on_off", "retrievable": true, "reportable": true, "parameters": {"split": false},
+        "state": {"instance": "on", "value": true}
+      }
+    ],
+    "properties": []
+  },
+  "other/ir_remote": {
+    "type": "devices.types.remote.ir", "state": "online",
+    "capabilities": [
+      {"type": "devices.capabilities.ir", "retrievable": false, "reportable": false, "parameters": {}, "state": null},
+      {"type": "devices.capabilities.ota", "retrievable": false, "reportable": true, "parameters": {}, "state": null},
+      {
+        "type": "devices.capabilities.zenoh_locality", "retrievable": false, "reportable": false, "parameters": {},
+        "state": null
+      }
+    ],
+    "properties": [
+      {
+        "type": "devices.properties.float", "retrievable": false, "reportable": true,
+        "parameters": {
+          "instance": "temperature", "unit": "unit.temperature.celsius",
+          "range": {"min": -40, "max": 125, "precision": 0.01}
+        },
+        "state": null
+      },
+      {
+        "type": "devices.properties.float", "retrievable": false, "reportable": true,
+        "parameters": {"instance": "humidity", "unit": "unit.percent", "range": {"min": 0, "max": 100, "precision": 0.01}},
+        "state": null
+      }
+    ]
   }
 }
 """)
@@ -103,6 +295,40 @@ EXPECTED_RELEASE = {
     "other/washing_machine": [
         "switch:device_on",
         "switch:device_toggle_pause",
+    ],
+    "other/multicooker_basic": [
+        "sensor:device_float_temperature",
+        "switch:device_on",
+    ],
+    "other/headphones_cherry": [
+        "number:device_range_volume",
+    ],
+    "other/headphones_cherry_case": [
+        "sensor:device_float_battery_level",
+    ],
+    "other/headphones_cherry_left": [
+        "sensor:device_float_battery_level",
+    ],
+    "other/headphones_cherry_right": [
+        "sensor:device_float_battery_level",
+    ],
+    "other/hub": [],
+    "other/hub_saturn": [],
+    "other/battery_only": [
+        "sensor:device_float_battery_level",
+    ],
+    "other/stateless_action": [
+        "button:device_button",
+    ],
+    "other/discovery_only": [],
+    "other/power": [
+        "switch:device_on",
+    ],
+    "other/custom_button": [],
+    "other/pet_drinking_fountain": [],
+    "other/ir_remote": [
+        "sensor:device_float_humidity",
+        "sensor:device_float_temperature",
     ],
 }
 

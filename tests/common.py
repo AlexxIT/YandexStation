@@ -1,5 +1,9 @@
 """Regression tests for the complete entity layout of cloud devices.
 
+Export-derived examples preserve device types and capability/property descriptors;
+identifiers and state values are synthetic. Only include publicly released devices
+and omit unconfirmed hardware platforms from exports.
+
 Run with Home Assistant installed: python -m unittest discover -s tests -t . -v
 """
 
@@ -207,8 +211,17 @@ class DeviceTestCase(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(set(expected_release), set(release_devices))
 
         for name, device in release_devices.items():
-            with self.subTest(device=name):
-                await self.assert_layout(device, expected_release[name], quasar=True)
+            for quasar in (False, True):
+                expected = expected_release[name]
+                if not quasar:
+                    expected = [
+                        entity
+                        for entity in expected
+                        if not entity.startswith(("camera:", "calendar:"))
+                    ]
+
+                with self.subTest(device=name, quasar=quasar):
+                    await self.assert_layout(device, expected, quasar)
 
     async def check_missing_states(self, release_devices, expected_release) -> None:
         # Discovery metadata alone must determine the same entities as the

@@ -1,8 +1,9 @@
 """Entity layout and behavior tests for fan devices."""
 
 import json
+from copy import deepcopy
 
-from tests.common import DeviceTestCase
+from tests.common import DeviceTestCase, create_entities
 
 RELEASE_DEVICES = json.loads(r"""
 {
@@ -159,47 +160,125 @@ RELEASE_DEVICES = json.loads(r"""
     ],
     "properties": []
   },
-  "fan/fan_off": {
-    "type": "devices.types.ventilation.fan",
-    "state": "online",
+  "fan/purifier_programs": {
+    "type": "devices.types.purifier", "state": "online",
     "capabilities": [
       {
-        "reportable": true,
-        "retrievable": true,
-        "type": "devices.capabilities.on_off",
-        "state": {"instance": "on", "value": false},
-        "parameters": {"split": false},
-        "can_be_deferred": true
+        "type": "devices.capabilities.on_off", "retrievable": true, "reportable": true, "parameters": {"split": false},
+        "state": {"instance": "on", "value": true}
       },
       {
-        "reportable": true,
-        "retrievable": true,
-        "type": "devices.capabilities.mode",
-        "state": {"instance": "fan_speed", "value": "high"},
+        "type": "devices.capabilities.mode", "retrievable": true, "reportable": true,
+        "parameters": {"instance": "fan_speed", "modes": [{"value": "low"}, {"value": "medium"}, {"value": "high"}]},
+        "state": {"instance": "fan_speed", "value": "low"}
+      },
+      {
+        "type": "devices.capabilities.mode", "retrievable": true, "reportable": true,
+        "parameters": {"instance": "work_speed", "modes": [{"value": "auto"}, {"value": "intensive"}]},
+        "state": {"instance": "work_speed", "value": "auto"}
+      },
+      {
+        "type": "devices.capabilities.toggle", "retrievable": true, "reportable": true,
+        "parameters": {"instance": "ionization"}, "state": {"instance": "ionization", "value": false}
+      },
+      {
+        "type": "devices.capabilities.toggle", "retrievable": true, "reportable": true,
+        "parameters": {"instance": "backlight"}, "state": {"instance": "backlight", "value": false}
+      }
+    ],
+    "properties": [
+      {
+        "type": "devices.properties.float", "retrievable": true, "reportable": true,
+        "parameters": {"instance": "pm2.5_density", "unit": "unit.density.mcg_m3"},
+        "state": {"instance": "pm2.5_density", "value": 10}
+      }
+    ]
+  },
+  "fan/purifier_locked": {
+    "type": "devices.types.purifier", "state": "online",
+    "capabilities": [
+      {
+        "type": "devices.capabilities.on_off", "retrievable": true, "reportable": true, "parameters": {"split": false},
+        "state": {"instance": "on", "value": true}
+      },
+      {
+        "type": "devices.capabilities.mode", "retrievable": true, "reportable": true,
         "parameters": {
           "instance": "fan_speed",
-          "name": "скорость вентиляции",
+          "modes": [{"value": "auto"}, {"value": "medium"}, {"value": "high"}, {"value": "quiet"}]
+        },
+        "state": {"instance": "fan_speed", "value": "auto"}
+      },
+      {
+        "type": "devices.capabilities.toggle", "retrievable": true, "reportable": true,
+        "parameters": {"instance": "controls_locked"}, "state": {"instance": "controls_locked", "value": false}
+      },
+      {
+        "type": "devices.capabilities.toggle", "retrievable": true, "reportable": true,
+        "parameters": {"instance": "ionization"}, "state": {"instance": "ionization", "value": false}
+      },
+      {
+        "type": "devices.capabilities.toggle", "retrievable": true, "reportable": true,
+        "parameters": {"instance": "backlight"}, "state": {"instance": "backlight", "value": false}
+      }
+    ],
+    "properties": [
+      {
+        "type": "devices.properties.float", "retrievable": true, "reportable": true,
+        "parameters": {"instance": "pm2.5_density", "unit": "unit.density.mcg_m3"},
+        "state": {"instance": "pm2.5_density", "value": 10}
+      }
+    ]
+  },
+  "fan/ventilation_power": {
+    "type": "devices.types.ventilation", "state": "online",
+    "capabilities": [
+      {
+        "type": "devices.capabilities.on_off", "retrievable": true, "reportable": true, "parameters": {"split": false},
+        "state": {"instance": "on", "value": true}
+      }
+    ],
+    "properties": [
+      {
+        "type": "devices.properties.float", "retrievable": true, "reportable": true,
+        "parameters": {"instance": "power", "unit": "unit.watt"}, "state": {"instance": "power", "value": 12.5}
+      }
+    ]
+  },
+  "fan/fan_program": {
+    "type": "devices.types.ventilation.fan", "state": "online",
+    "capabilities": [
+      {
+        "type": "devices.capabilities.on_off", "retrievable": true, "reportable": true, "parameters": {"split": false},
+        "state": {"instance": "on", "value": true}
+      },
+      {
+        "type": "devices.capabilities.mode", "retrievable": true, "reportable": true,
+        "parameters": {
+          "instance": "program", "modes": [{"value": "one"}, {"value": "two"}, {"value": "three"}, {"value": "four"}]
+        },
+        "state": {"instance": "program", "value": "one"}
+      },
+      {
+        "type": "devices.capabilities.mode", "retrievable": true, "reportable": true,
+        "parameters": {
+          "instance": "fan_speed",
           "modes": [
-            {"value": "low", "name": "Низкая"},
-            {"value": "medium", "name": "Средняя"},
-            {"value": "high", "name": "Высокая"},
-            {"value": "turbo", "name": "Турбо"}
+            {"value": "low"}, {"value": "medium"}, {"value": "high"}, {"value": "normal"}, {"value": "quiet"},
+            {"value": "turbo"}, {"value": "eco"}
           ]
-        }
-      },
+        },
+        "state": {"instance": "fan_speed", "value": "low"}
+      }
+    ],
+    "properties": []
+  },
+  "fan/fan_basic": {
+    "type": "devices.types.ventilation.fan", "state": "online",
+    "capabilities": [
       {
-        "reportable": true,
-        "retrievable": true,
-        "type": "devices.capabilities.toggle",
-        "state": {"instance": "controls_locked", "value": false},
-        "parameters": {"instance": "controls_locked", "name": "блокировка управления"}
-      },
-      {
-        "reportable": true,
-        "retrievable": true,
-        "type": "devices.capabilities.toggle",
-        "state": {"instance": "oscillation", "value": false},
-        "parameters": {"instance": "oscillation", "name": "вращение"}
+        "type": "devices.capabilities.on_off", "retrievable": true, "reportable": true, "parameters": {"split": false},
+        "state": {"instance": "on", "value": true}
       }
     ],
     "properties": []
@@ -224,9 +303,30 @@ EXPECTED_RELEASE = {
         "fan:device_fan",
         "switch:device_toggle_controls_locked",
     ],
-    "fan/fan_off": [
+    "fan/purifier_programs": [
         "fan:device_fan",
+        "select:device_mode_work_speed",
+        "sensor:device_float_pm2.5_density",
+        "switch:device_toggle_backlight",
+        "switch:device_toggle_ionization",
+    ],
+    "fan/purifier_locked": [
+        "fan:device_fan",
+        "sensor:device_float_pm2.5_density",
+        "switch:device_toggle_backlight",
         "switch:device_toggle_controls_locked",
+        "switch:device_toggle_ionization",
+    ],
+    "fan/ventilation_power": [
+        "fan:device_fan",
+        "sensor:device_float_power",
+    ],
+    "fan/fan_program": [
+        "fan:device_fan",
+        "select:device_mode_program",
+    ],
+    "fan/fan_basic": [
+        "fan:device_fan",
     ],
 }
 
@@ -239,9 +339,6 @@ SYNTHETIC_DEVICES = json.loads(r"""
 
 STATE_CHECKS = {
     "fan/fan_device": {"device_fan": {"is_on": True, "oscillating": True}},
-    "fan/fan_off": {
-        "device_fan": {"is_on": False, "percentage": 0, "oscillating": False}
-    },
 }
 
 
@@ -257,3 +354,18 @@ class TestFan(DeviceTestCase):
 
     async def test_release_states(self) -> None:
         await self.check_release_states(RELEASE_DEVICES, STATE_CHECKS)
+
+    async def test_fan_off(self) -> None:
+        data = deepcopy(RELEASE_DEVICES["fan/fan_device"])
+        for capability in data["capabilities"]:
+            state = capability["state"]
+            if state["instance"] in ("on", "oscillation"):
+                state["value"] = False
+            elif state["instance"] == "fan_speed":
+                state["value"] = "high"
+
+        entities = await create_entities(data, True)
+        fan = entities["fan"][0]
+        self.assertFalse(fan.is_on)
+        self.assertEqual(fan.percentage, 0)
+        self.assertFalse(fan.oscillating)

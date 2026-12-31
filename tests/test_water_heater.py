@@ -92,6 +92,126 @@ RELEASE_DEVICES = json.loads(r"""
       }
     ],
     "properties": []
+  },
+  "water_heater/kettle_with_light": {
+    "type": "devices.types.cooking.kettle", "state": "online",
+    "capabilities": [
+      {
+        "type": "devices.capabilities.on_off", "retrievable": true, "reportable": true, "parameters": {"split": false},
+        "state": {"instance": "on", "value": true}
+      },
+      {
+        "type": "devices.capabilities.color_setting", "retrievable": true, "reportable": true,
+        "parameters": {
+          "instance": "color", "custom_scenes_available": false, "color_model": "rgb",
+          "temperature_k": {"min": 4500, "max": 4500},
+          "palette": [{"id": "red", "type": "multicolor", "value": {"h": 0, "s": 100, "v": 100}}], "custom_palette": null,
+          "custom_scenes": null
+        },
+        "state": {"instance": "color", "value": {"id": "red", "value": {"h": 0, "s": 100, "v": 100}}}
+      },
+      {
+        "type": "devices.capabilities.range", "retrievable": true, "reportable": true,
+        "parameters": {
+          "instance": "temperature", "random_access": true, "looped": false, "unit": "unit.temperature.celsius",
+          "range": {"min": 25, "max": 100, "precision": 5}
+        },
+        "state": {"instance": "temperature", "value": 25}
+      },
+      {
+        "type": "devices.capabilities.range", "retrievable": true, "reportable": true,
+        "parameters": {
+          "instance": "brightness", "random_access": true, "looped": false, "unit": "unit.percent",
+          "range": {"min": 1, "max": 100, "precision": 1}
+        },
+        "state": {"instance": "brightness", "value": 60}
+      },
+      {
+        "type": "devices.capabilities.mode", "retrievable": true, "reportable": true,
+        "parameters": {
+          "instance": "heat",
+          "modes": [{"value": "heat"}, {"value": "three"}, {"value": "four"}, {"value": "five"}, {"value": "six"}]
+        },
+        "state": {"instance": "heat", "value": "heat"}
+      },
+      {
+        "type": "devices.capabilities.toggle", "retrievable": true, "reportable": true,
+        "parameters": {"instance": "backlight"}, "state": {"instance": "backlight", "value": false}
+      }
+    ],
+    "properties": [
+      {
+        "type": "devices.properties.float", "retrievable": true, "reportable": true,
+        "parameters": {"instance": "temperature", "unit": "unit.temperature.celsius"},
+        "state": {"instance": "temperature", "value": 22.5}
+      }
+    ]
+  },
+  "water_heater/kettle_with_programs": {
+    "type": "devices.types.cooking.kettle", "state": "online",
+    "capabilities": [
+      {
+        "type": "devices.capabilities.on_off", "retrievable": true, "reportable": true, "parameters": {"split": false},
+        "state": {"instance": "on", "value": true}
+      },
+      {
+        "type": "devices.capabilities.color_setting", "retrievable": true, "reportable": true,
+        "parameters": {
+          "instance": "color", "custom_scenes_available": false, "color_model": "rgb",
+          "palette": [{"id": "red", "type": "multicolor", "value": {"h": 0, "s": 100, "v": 100}}], "custom_palette": null,
+          "custom_scenes": null
+        },
+        "state": {"instance": "color", "value": {"id": "red", "value": {"h": 0, "s": 100, "v": 100}}}
+      },
+      {
+        "type": "devices.capabilities.range", "retrievable": true, "reportable": true,
+        "parameters": {
+          "instance": "temperature", "random_access": true, "looped": false, "unit": "unit.temperature.celsius",
+          "range": {"min": 30, "max": 100, "precision": 5}
+        },
+        "state": {"instance": "temperature", "value": 30}
+      },
+      {
+        "type": "devices.capabilities.mode", "retrievable": false, "reportable": false,
+        "parameters": {
+          "instance": "input_source", "modes": [{"value": "one"}, {"value": "two"}, {"value": "three"}, {"value": "four"}]
+        },
+        "state": {"instance": "input_source", "value": "one"}
+      },
+      {
+        "type": "devices.capabilities.mode", "retrievable": false, "reportable": false,
+        "parameters": {
+          "instance": "tea_mode",
+          "modes": [
+            {"value": "white_tea"}, {"value": "green_tea"}, {"value": "red_tea"}, {"value": "herbal_tea"},
+            {"value": "flower_tea"}, {"value": "puerh_tea"}, {"value": "oolong_tea"}, {"value": "black_tea"}
+          ]
+        },
+        "state": {"instance": "tea_mode", "value": "white_tea"}
+      },
+      {
+        "type": "devices.capabilities.toggle", "retrievable": true, "reportable": true, "parameters": {"instance": "mute"},
+        "state": {"instance": "mute", "value": false}
+      },
+      {
+        "type": "devices.capabilities.toggle", "retrievable": true, "reportable": true,
+        "parameters": {"instance": "controls_locked"}, "state": {"instance": "controls_locked", "value": false}
+      },
+      {
+        "type": "devices.capabilities.toggle", "retrievable": true, "reportable": true,
+        "parameters": {"instance": "keep_warm"}, "state": {"instance": "keep_warm", "value": false}
+      },
+      {
+        "type": "devices.capabilities.toggle", "retrievable": true, "reportable": true,
+        "parameters": {"instance": "backlight"}, "state": {"instance": "backlight", "value": false}
+      }
+    ],
+    "properties": [
+      {
+        "type": "devices.properties.float", "retrievable": true, "reportable": true,
+        "parameters": {"instance": "temperature", "unit": "unit.temperature.celsius"}, "state": null
+      }
+    ]
   }
 }
 """)
@@ -104,6 +224,20 @@ EXPECTED_RELEASE = {
         "water_heater:device_water_heater",
     ],
     "water_heater/tuya": [
+        "water_heater:device_water_heater",
+    ],
+    "water_heater/kettle_with_light": [
+        "number:device_range_brightness",
+        "select:device_mode_heat",
+        "switch:device_toggle_backlight",
+        "water_heater:device_water_heater",
+    ],
+    "water_heater/kettle_with_programs": [
+        "select:device_mode_input_source",
+        "switch:device_toggle_backlight",
+        "switch:device_toggle_controls_locked",
+        "switch:device_toggle_keep_warm",
+        "switch:device_toggle_mute",
         "water_heater:device_water_heater",
     ],
 }

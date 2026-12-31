@@ -60,6 +60,66 @@ RELEASE_DEVICES = json.loads(r"""
         "last_updated": "2024-01-14T12:09:44Z"
       }
     ]
+  },
+  "switch/socket_energy": {
+    "type": "devices.types.socket", "state": "online",
+    "capabilities": [
+      {
+        "type": "devices.capabilities.on_off", "retrievable": true, "reportable": true, "parameters": {"split": false},
+        "state": {"instance": "on", "value": true}
+      }
+    ],
+    "properties": [
+      {
+        "type": "devices.properties.float", "retrievable": true, "reportable": true,
+        "parameters": {"instance": "amperage", "unit": "unit.ampere"}, "state": null
+      },
+      {
+        "type": "devices.properties.float", "retrievable": true, "reportable": true,
+        "parameters": {"instance": "power", "unit": "unit.watt"}, "state": null
+      },
+      {
+        "type": "devices.properties.float", "retrievable": true, "reportable": true,
+        "parameters": {"instance": "electricity_meter", "unit": "unit.kilowatt_hour"}, "state": null
+      },
+      {
+        "type": "devices.properties.float", "retrievable": true, "reportable": true,
+        "parameters": {"instance": "voltage", "unit": "unit.volt"}, "state": null
+      }
+    ]
+  },
+  "switch/socket_basic": {
+    "type": "devices.types.socket", "state": "online",
+    "capabilities": [
+      {
+        "type": "devices.capabilities.on_off", "retrievable": true, "reportable": true, "parameters": {"split": false},
+        "state": {"instance": "on", "value": true}
+      }
+    ],
+    "properties": []
+  },
+  "switch/wireless_button": {
+    "type": "devices.types.switch", "state": "online",
+    "capabilities": [
+      {
+        "type": "devices.capabilities.zigbee_node", "retrievable": false, "reportable": true, "parameters": {},
+        "state": null
+      }
+    ],
+    "properties": [
+      {
+        "type": "devices.properties.event", "retrievable": false, "reportable": true,
+        "parameters": {
+          "instance": "button", "events": [{"value": "click"}, {"value": "double_click"}, {"value": "long_press"}]
+        },
+        "state": {"instance": "button", "value": "click"}
+      },
+      {
+        "type": "devices.properties.float", "retrievable": false, "reportable": true,
+        "parameters": {"instance": "signal_level", "unit": "unit.percent"},
+        "state": {"instance": "signal_level", "value": 10}
+      }
+    ]
   }
 }
 """)
@@ -73,6 +133,19 @@ EXPECTED_RELEASE = {
         "sensor:device_float_power",
         "sensor:device_float_voltage",
         "switch:device_on",
+    ],
+    "switch/socket_energy": [
+        "sensor:device_float_amperage",
+        "sensor:device_float_electricity_meter",
+        "sensor:device_float_power",
+        "sensor:device_float_voltage",
+        "switch:device_on",
+    ],
+    "switch/socket_basic": [
+        "switch:device_on",
+    ],
+    "switch/wireless_button": [
+        "event:device_event_button",
     ],
 }
 

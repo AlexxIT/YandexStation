@@ -134,6 +134,104 @@ RELEASE_DEVICES = json.loads(r"""
         "last_updated": "2024-01-11T13:58:58Z"
       }
     ]
+  },
+  "humidifier/humidifier_water_event": {
+    "type": "devices.types.humidifier", "state": "online",
+    "capabilities": [
+      {
+        "type": "devices.capabilities.on_off", "retrievable": true, "reportable": true, "parameters": {"split": false},
+        "state": {"instance": "on", "value": true}
+      },
+      {
+        "type": "devices.capabilities.range", "retrievable": true, "reportable": true,
+        "parameters": {
+          "instance": "humidity", "random_access": true, "looped": false, "unit": "unit.percent",
+          "range": {"min": 40, "max": 90, "precision": 5}
+        },
+        "state": {"instance": "humidity", "value": 45}
+      },
+      {
+        "type": "devices.capabilities.mode", "retrievable": true, "reportable": true,
+        "parameters": {"instance": "program", "modes": [{"value": "auto"}, {"value": "intensive"}]},
+        "state": {"instance": "program", "value": "auto"}
+      },
+      {
+        "type": "devices.capabilities.mode", "retrievable": true, "reportable": true,
+        "parameters": {
+          "instance": "fan_speed", "modes": [{"value": "low"}, {"value": "medium"}, {"value": "high"}, {"value": "min"}]
+        },
+        "state": {"instance": "fan_speed", "value": "low"}
+      },
+      {
+        "type": "devices.capabilities.toggle", "retrievable": true, "reportable": true,
+        "parameters": {"instance": "ionization"}, "state": {"instance": "ionization", "value": false}
+      },
+      {
+        "type": "devices.capabilities.toggle", "retrievable": true, "reportable": true,
+        "parameters": {"instance": "backlight"}, "state": {"instance": "backlight", "value": false}
+      }
+    ],
+    "properties": [
+      {
+        "type": "devices.properties.event", "retrievable": true, "reportable": true,
+        "parameters": {"instance": "water_level", "events": [{"value": "empty"}, {"value": "low"}, {"value": "normal"}]},
+        "state": null
+      },
+      {
+        "type": "devices.properties.float", "retrievable": true, "reportable": true,
+        "parameters": {"instance": "temperature", "unit": "unit.temperature.celsius"}, "state": null
+      },
+      {
+        "type": "devices.properties.float", "retrievable": true, "reportable": true,
+        "parameters": {"instance": "humidity", "unit": "unit.percent"}, "state": null
+      }
+    ]
+  },
+  "humidifier/humidifier_water_level": {
+    "type": "devices.types.humidifier", "state": "online",
+    "capabilities": [
+      {
+        "type": "devices.capabilities.on_off", "retrievable": true, "reportable": true, "parameters": {"split": false},
+        "state": {"instance": "on", "value": true}
+      },
+      {
+        "type": "devices.capabilities.range", "retrievable": true, "reportable": true,
+        "parameters": {
+          "instance": "humidity", "random_access": true, "looped": false, "unit": "unit.percent",
+          "range": {"min": 30, "max": 80, "precision": 1}
+        },
+        "state": {"instance": "humidity", "value": 45}
+      },
+      {
+        "type": "devices.capabilities.mode", "retrievable": true, "reportable": true,
+        "parameters": {
+          "instance": "fan_speed", "modes": [{"value": "auto"}, {"value": "low"}, {"value": "medium"}, {"value": "high"}]
+        },
+        "state": {"instance": "fan_speed", "value": "auto"}
+      },
+      {
+        "type": "devices.capabilities.toggle", "retrievable": true, "reportable": true,
+        "parameters": {"instance": "controls_locked"}, "state": {"instance": "controls_locked", "value": false}
+      },
+      {
+        "type": "devices.capabilities.toggle", "retrievable": true, "reportable": true,
+        "parameters": {"instance": "backlight"}, "state": {"instance": "backlight", "value": false}
+      }
+    ],
+    "properties": [
+      {
+        "type": "devices.properties.float", "retrievable": true, "reportable": true,
+        "parameters": {"instance": "temperature", "unit": "unit.temperature.celsius"}, "state": null
+      },
+      {
+        "type": "devices.properties.float", "retrievable": true, "reportable": true,
+        "parameters": {"instance": "humidity", "unit": "unit.percent"}, "state": null
+      },
+      {
+        "type": "devices.properties.float", "retrievable": true, "reportable": true,
+        "parameters": {"instance": "water_level", "unit": "unit.percent"}, "state": null
+      }
+    ]
   }
 }
 """)
@@ -150,6 +248,21 @@ EXPECTED_RELEASE = {
         "switch:device_toggle_controls_locked",
         "switch:device_toggle_ionization",
         "switch:device_toggle_mute",
+    ],
+    "humidifier/humidifier_water_event": [
+        "binary_sensor:device_event_water_level",
+        "humidifier:device_humidifier",
+        "select:device_mode_program",
+        "sensor:device_float_temperature",
+        "switch:device_toggle_backlight",
+        "switch:device_toggle_ionization",
+    ],
+    "humidifier/humidifier_water_level": [
+        "humidifier:device_humidifier",
+        "sensor:device_float_temperature",
+        "sensor:device_float_water_level",
+        "switch:device_toggle_backlight",
+        "switch:device_toggle_controls_locked",
     ],
 }
 

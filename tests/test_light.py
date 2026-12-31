@@ -363,6 +363,367 @@ RELEASE_DEVICES = json.loads(r"""
         "last_updated": "2026-06-27T07:09:08Z"
       }
     ]
+  },
+  "light/light_motion": {
+    "type": "devices.types.light", "state": "online",
+    "capabilities": [
+      {
+        "type": "devices.capabilities.on_off", "retrievable": true, "reportable": true, "parameters": {"split": false},
+        "state": {"instance": "on", "value": true}
+      },
+      {
+        "type": "devices.capabilities.range", "retrievable": true, "reportable": true,
+        "parameters": {
+          "instance": "brightness", "random_access": true, "looped": false, "unit": "unit.percent",
+          "range": {"min": 1, "max": 100, "precision": 1}
+        },
+        "state": {"instance": "brightness", "value": 60}
+      }
+    ],
+    "properties": [
+      {
+        "type": "devices.properties.event", "retrievable": true, "reportable": true,
+        "parameters": {
+          "instance": "motion",
+          "events": [
+            {"value": "detected"}, {"value": "not_detected"}, {"value": "not_detected_within_1m"},
+            {"value": "not_detected_within_2m"}, {"value": "not_detected_within_5m"}, {"value": "not_detected_within_10m"}
+          ]
+        },
+        "state": {"instance": "motion", "value": "detected"}
+      }
+    ]
+  },
+  "light/brightness_remote": {
+    "type": "devices.types.light", "state": "online",
+    "capabilities": [
+      {
+        "type": "devices.capabilities.range", "retrievable": true, "reportable": true,
+        "parameters": {
+          "instance": "brightness", "random_access": true, "looped": false, "unit": "unit.percent",
+          "range": {"min": 1, "max": 100, "precision": 1}
+        },
+        "state": {"instance": "brightness", "value": 60}
+      }
+    ],
+    "properties": [
+      {
+        "type": "devices.properties.event", "retrievable": false, "reportable": true,
+        "parameters": {
+          "instance": "button", "events": [{"value": "click"}, {"value": "double_click"}, {"value": "long_press"}]
+        },
+        "state": null
+      },
+      {
+        "type": "devices.properties.float", "retrievable": true, "reportable": true,
+        "parameters": {"instance": "battery_level", "unit": "unit.percent"},
+        "state": {"instance": "battery_level", "value": 85}
+      }
+    ]
+  },
+  "light/light_animation": {
+    "type": "devices.types.light", "state": "online",
+    "capabilities": [
+      {
+        "type": "devices.capabilities.on_off", "retrievable": true, "reportable": true, "parameters": {"split": false},
+        "state": {"instance": "on", "value": true}
+      },
+      {
+        "type": "devices.capabilities.color_setting", "retrievable": true, "reportable": true,
+        "parameters": {
+          "instance": "color", "custom_scenes_available": false, "color_model": "hsv",
+          "temperature_k": {"min": 2700, "max": 6500},
+          "palette": [{"id": "red", "type": "multicolor", "value": {"h": 0, "s": 100, "v": 100}}],
+          "scenes": [
+            {"id": "sunrise"}, {"id": "sunset"}, {"id": "circadian"}, {"id": "breath"}, {"id": "lava_lamp"},
+            {"id": "summer"}, {"id": "pendulum"}, {"id": "night"}, {"id": "fire"}, {"id": "pulse"}, {"id": "rainbow"},
+            {"id": "christmas"}, {"id": "romance"}, {"id": "northern"}, {"id": "reading"}, {"id": "miracle"},
+            {"id": "christmas_tree"}
+          ],
+          "custom_palette": null, "custom_scenes": null
+        },
+        "state": {"instance": "color", "value": {"id": "red", "value": {"h": 0, "s": 100, "v": 100}}}
+      },
+      {
+        "type": "devices.capabilities.color_animation", "retrievable": true, "reportable": true,
+        "parameters": {"instance": "color_animation"}, "state": {"instance": "color_animation"}
+      },
+      {
+        "type": "devices.capabilities.range", "retrievable": true, "reportable": true,
+        "parameters": {
+          "instance": "brightness", "random_access": true, "looped": false, "unit": "unit.percent",
+          "range": {"min": 1, "max": 100, "precision": 1}
+        },
+        "state": {"instance": "brightness", "value": 60}
+      },
+      {
+        "type": "devices.capabilities.toggle", "retrievable": true, "reportable": true,
+        "parameters": {"instance": "controls_locked"}, "state": {"instance": "controls_locked", "value": false}
+      },
+      {"type": "devices.capabilities.ota", "retrievable": false, "reportable": true, "parameters": {}, "state": null},
+      {
+        "type": "devices.capabilities.matter_locality", "retrievable": false, "reportable": false, "parameters": {},
+        "state": null
+      }
+    ],
+    "properties": []
+  },
+  "light/light_illumination": {
+    "type": "devices.types.light", "state": "online",
+    "capabilities": [
+      {
+        "type": "devices.capabilities.on_off", "retrievable": true, "reportable": true, "parameters": {"split": false},
+        "state": {"instance": "on", "value": true}
+      },
+      {
+        "type": "devices.capabilities.color_setting", "retrievable": true, "reportable": true,
+        "parameters": {
+          "instance": "color", "custom_scenes_available": false, "color_model": "rgb",
+          "temperature_k": {"min": 4500, "max": 4500},
+          "palette": [{"id": "red", "type": "multicolor", "value": {"h": 0, "s": 100, "v": 100}}], "custom_palette": null,
+          "custom_scenes": null
+        },
+        "state": {"instance": "color", "value": {"id": "red", "value": {"h": 0, "s": 100, "v": 100}}}
+      },
+      {
+        "type": "devices.capabilities.range", "retrievable": true, "reportable": true,
+        "parameters": {
+          "instance": "brightness", "random_access": true, "looped": false, "unit": "unit.percent",
+          "range": {"min": 1, "max": 100, "precision": 1}
+        },
+        "state": {"instance": "brightness", "value": 60}
+      }
+    ],
+    "properties": [
+      {
+        "type": "devices.properties.float", "retrievable": true, "reportable": true,
+        "parameters": {"instance": "illumination", "unit": "unit.illumination.lux"},
+        "state": {"instance": "illumination", "value": 120}
+      }
+    ]
+  },
+  "light/light_button": {
+    "type": "devices.types.light", "state": "online", "capabilities": [],
+    "properties": [
+      {
+        "type": "devices.properties.event", "retrievable": false, "reportable": true,
+        "parameters": {
+          "instance": "button", "events": [{"value": "click"}, {"value": "double_click"}, {"value": "long_press"}]
+        },
+        "state": null
+      }
+    ]
+  },
+  "light/ceiling_temperature": {
+    "type": "devices.types.light.ceiling", "state": "online",
+    "capabilities": [
+      {
+        "type": "devices.capabilities.on_off", "retrievable": true, "reportable": true, "parameters": {"split": false},
+        "state": {"instance": "on", "value": true}
+      },
+      {
+        "type": "devices.capabilities.color_setting", "retrievable": true, "reportable": true,
+        "parameters": {
+          "instance": "color", "custom_scenes_available": false, "temperature_k": {"min": 2700, "max": 5600},
+          "palette": [{"id": "red", "type": "multicolor", "value": {"h": 0, "s": 100, "v": 100}}],
+          "scenes": [{"id": "sunrise"}, {"id": "sunset"}, {"id": "circadian"}], "custom_palette": null,
+          "custom_scenes": null
+        },
+        "state": {"instance": "color", "value": {"id": "red", "value": {"h": 0, "s": 100, "v": 100}}}
+      },
+      {
+        "type": "devices.capabilities.range", "retrievable": true, "reportable": true,
+        "parameters": {
+          "instance": "brightness", "random_access": true, "looped": false, "unit": "unit.percent",
+          "range": {"min": 1, "max": 100, "precision": 1}
+        },
+        "state": {"instance": "brightness", "value": 60}
+      }
+    ],
+    "properties": []
+  },
+  "light/garland": {
+    "type": "devices.types.light.garland", "state": "online",
+    "capabilities": [
+      {
+        "type": "devices.capabilities.on_off", "retrievable": true, "reportable": false, "parameters": {"split": false},
+        "state": {"instance": "on", "value": true}
+      }
+    ],
+    "properties": []
+  },
+  "light/lamp_animation": {
+    "type": "devices.types.light.lamp", "state": "online",
+    "capabilities": [
+      {
+        "type": "devices.capabilities.on_off", "retrievable": true, "reportable": true, "parameters": {"split": false},
+        "state": {"instance": "on", "value": true}
+      },
+      {
+        "type": "devices.capabilities.color_setting", "retrievable": true, "reportable": true,
+        "parameters": {
+          "instance": "color", "custom_scenes_available": false, "color_model": "hsv",
+          "temperature_k": {"min": 2700, "max": 6500},
+          "palette": [{"id": "red", "type": "multicolor", "value": {"h": 0, "s": 100, "v": 100}}],
+          "scenes": [
+            {"id": "sunrise"}, {"id": "sunset"}, {"id": "circadian"}, {"id": "breath"}, {"id": "lava_lamp"},
+            {"id": "summer"}, {"id": "pendulum"}, {"id": "night"}, {"id": "fire"}, {"id": "pulse"}, {"id": "rainbow"},
+            {"id": "christmas"}, {"id": "romance"}, {"id": "northern"}, {"id": "reading"}, {"id": "miracle"},
+            {"id": "christmas_tree"}
+          ],
+          "custom_palette": null, "custom_scenes": null
+        },
+        "state": {"instance": "color", "value": {"id": "red", "value": {"h": 0, "s": 100, "v": 100}}}
+      },
+      {
+        "type": "devices.capabilities.color_animation", "retrievable": true, "reportable": true,
+        "parameters": {"instance": "color_animation"}, "state": {"instance": "color_animation"}
+      },
+      {
+        "type": "devices.capabilities.range", "retrievable": true, "reportable": true,
+        "parameters": {
+          "instance": "brightness", "random_access": true, "looped": false, "unit": "unit.percent",
+          "range": {"min": 1, "max": 100, "precision": 1}
+        },
+        "state": {"instance": "brightness", "value": 60}
+      },
+      {
+        "type": "devices.capabilities.toggle", "retrievable": true, "reportable": true,
+        "parameters": {"instance": "controls_locked"}, "state": {"instance": "controls_locked", "value": false}
+      },
+      {"type": "devices.capabilities.ota", "retrievable": false, "reportable": true, "parameters": {}, "state": null},
+      {
+        "type": "devices.capabilities.matter_locality", "retrievable": false, "reportable": false, "parameters": {},
+        "state": null
+      }
+    ],
+    "properties": []
+  },
+  "light/lamp_color": {
+    "type": "devices.types.light.lamp", "state": "online",
+    "capabilities": [
+      {
+        "type": "devices.capabilities.on_off", "retrievable": true, "reportable": true, "parameters": {"split": false},
+        "state": {"instance": "on", "value": true}
+      },
+      {
+        "type": "devices.capabilities.color_setting", "retrievable": true, "reportable": true,
+        "parameters": {
+          "instance": "color", "custom_scenes_available": true, "color_model": "hsv",
+          "temperature_k": {"min": 2700, "max": 6500},
+          "palette": [{"id": "red", "type": "multicolor", "value": {"h": 0, "s": 100, "v": 100}}],
+          "scenes": [
+            {"id": "sunrise"}, {"id": "sunset"}, {"id": "circadian"}, {"id": "party"}, {"id": "snake"}, {"id": "gaming"},
+            {"id": "night"}, {"id": "christmas"}, {"id": "romance"}, {"id": "candle"}, {"id": "northern"}, {"id": "fairy"},
+            {"id": "reading"}, {"id": "miracle"}
+          ],
+          "custom_palette": null, "custom_scenes": null
+        },
+        "state": {"instance": "scene", "value": {"id": "sunrise"}}
+      },
+      {
+        "type": "devices.capabilities.range", "retrievable": true, "reportable": true,
+        "parameters": {
+          "instance": "brightness", "random_access": true, "looped": false, "unit": "unit.percent",
+          "range": {"min": 1, "max": 100, "precision": 1}
+        },
+        "state": {"instance": "brightness", "value": 60}
+      }
+    ],
+    "properties": [
+      {
+        "type": "devices.properties.float", "retrievable": false, "reportable": true,
+        "parameters": {"instance": "signal_level", "unit": "unit.percent"}, "state": null
+      }
+    ]
+  },
+  "light/sconce": {
+    "type": "devices.types.light.sconce", "state": "online",
+    "capabilities": [
+      {
+        "type": "devices.capabilities.on_off", "retrievable": true, "reportable": true, "parameters": {"split": false},
+        "state": {"instance": "on", "value": true}
+      },
+      {
+        "type": "devices.capabilities.color_setting", "retrievable": true, "reportable": true,
+        "parameters": {
+          "instance": "color", "custom_scenes_available": false, "temperature_k": {"min": 2700, "max": 6500},
+          "palette": [{"id": "red", "type": "multicolor", "value": {"h": 0, "s": 100, "v": 100}}],
+          "scenes": [{"id": "sunrise"}, {"id": "sunset"}, {"id": "circadian"}], "custom_palette": null,
+          "custom_scenes": null
+        },
+        "state": {"instance": "color", "value": {"id": "red", "value": {"h": 0, "s": 100, "v": 100}}}
+      },
+      {
+        "type": "devices.capabilities.range", "retrievable": true, "reportable": true,
+        "parameters": {
+          "instance": "brightness", "random_access": true, "looped": false, "unit": "unit.percent",
+          "range": {"min": 1, "max": 100, "precision": 1}
+        },
+        "state": {"instance": "brightness", "value": 60}
+      }
+    ],
+    "properties": []
+  },
+  "light/strip_pause": {
+    "type": "devices.types.light.strip", "state": "online",
+    "capabilities": [
+      {
+        "type": "devices.capabilities.on_off", "retrievable": true, "reportable": true, "parameters": {"split": false},
+        "state": {"instance": "on", "value": true}
+      },
+      {
+        "type": "devices.capabilities.color_setting", "retrievable": true, "reportable": true,
+        "parameters": {
+          "instance": "color", "custom_scenes_available": false, "color_model": "rgb",
+          "temperature_k": {"min": 4500, "max": 4500},
+          "palette": [{"id": "red", "type": "multicolor", "value": {"h": 0, "s": 100, "v": 100}}],
+          "scenes": [
+            {"id": "party"}, {"id": "garland"}, {"id": "night"}, {"id": "ocean"}, {"id": "romance"}, {"id": "candle"},
+            {"id": "siren"}, {"id": "alarm"}, {"id": "fantasy"}
+          ],
+          "custom_palette": null, "custom_scenes": null
+        },
+        "state": {"instance": "color", "value": {"id": "red", "value": {"h": 0, "s": 100, "v": 100}}}
+      },
+      {
+        "type": "devices.capabilities.range", "retrievable": true, "reportable": true,
+        "parameters": {
+          "instance": "brightness", "random_access": true, "looped": false, "unit": "unit.percent",
+          "range": {"min": 1, "max": 100, "precision": 1}
+        },
+        "state": {"instance": "brightness", "value": 60}
+      },
+      {
+        "type": "devices.capabilities.toggle", "retrievable": false, "reportable": false,
+        "parameters": {"instance": "pause"}, "state": null
+      }
+    ],
+    "properties": []
+  },
+  "light/strip_on_off": {
+    "type": "devices.types.light.strip", "state": "online",
+    "capabilities": [
+      {
+        "type": "devices.capabilities.on_off", "retrievable": true, "reportable": true, "parameters": {"split": false},
+        "state": {"instance": "on", "value": true}
+      },
+      {
+        "type": "devices.capabilities.identify", "retrievable": false, "reportable": false,
+        "parameters": {"instance": "identify", "time_range_sec": {"min": 0, "max": 65535, "precision": 0}}, "state": null
+      },
+      {
+        "type": "devices.capabilities.zigbee_node", "retrievable": false, "reportable": true, "parameters": {},
+        "state": null
+      }
+    ],
+    "properties": [
+      {
+        "type": "devices.properties.float", "retrievable": false, "reportable": true,
+        "parameters": {"instance": "signal_level", "unit": "unit.percent"},
+        "state": {"instance": "signal_level", "value": 10}
+      }
+    ]
   }
 }
 """)
@@ -391,6 +752,49 @@ EXPECTED_RELEASE = {
         "light:device_light",
         "sensor:device_float_electricity_meter",
         "sensor:device_float_power",
+    ],
+    "light/light_motion": [
+        "binary_sensor:device_event_motion",
+        "light:device_light",
+    ],
+    "light/brightness_remote": [
+        "event:device_event_button",
+        "number:device_range_brightness",
+        "sensor:device_float_battery_level",
+    ],
+    "light/light_animation": [
+        "light:device_light",
+        "switch:device_toggle_controls_locked",
+    ],
+    "light/light_illumination": [
+        "light:device_light",
+        "sensor:device_float_illumination",
+    ],
+    "light/light_button": [
+        "event:device_event_button",
+    ],
+    "light/ceiling_temperature": [
+        "light:device_light",
+    ],
+    "light/garland": [
+        "light:device_light",
+    ],
+    "light/lamp_animation": [
+        "light:device_light",
+        "switch:device_toggle_controls_locked",
+    ],
+    "light/lamp_color": [
+        "light:device_light",
+    ],
+    "light/sconce": [
+        "light:device_light",
+    ],
+    "light/strip_pause": [
+        "light:device_light",
+        "switch:device_toggle_pause",
+    ],
+    "light/strip_on_off": [
+        "light:device_light",
     ],
 }
 
