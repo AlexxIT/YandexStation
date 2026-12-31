@@ -19,7 +19,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
 from .entity import station_device_info
 from .state import LOCAL_FEATURES, update_player_state
-from ..api.device import get_capability, make_action
+from ..api.device import RANGE, get_capability, make_action
 from ..api.glagol import YandexGlagol
 from ..api.quasar.data import QUASAR, SERVER_ACTION
 from ..api.quasar_info import TV_PLATFORMS
@@ -305,12 +305,16 @@ class YandexStation(YandexMediaPlayer):
     async def async_media_next_track(self) -> None:
         if self.local and self.local_features & MediaPlayerEntityFeature.NEXT_TRACK:
             await self.send("next")
+        elif not self.cloud_voice and get_capability(self.device, RANGE, "channel"):
+            await super().async_media_next_track()
         else:
             await self.send_cloud("следующий трек")
 
     async def async_media_previous_track(self) -> None:
         if self.local and self.local_features & MediaPlayerEntityFeature.PREVIOUS_TRACK:
             await self.send("prev")
+        elif not self.cloud_voice and get_capability(self.device, RANGE, "channel"):
+            await super().async_media_previous_track()
         else:
             await self.send_cloud("прошлый трек")
 

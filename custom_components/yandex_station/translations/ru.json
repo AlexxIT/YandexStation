@@ -46,6 +46,11 @@
     }
   },
   "entity": {
+    "light": {
+      "backlight": {
+        "name": "Подсветка"
+      }
+    },
     "calendar": {
       "alarms": {
         "name": "Будильники"

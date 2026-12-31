@@ -1,0 +1,1 @@
+"""Yandex Station integration tests."""

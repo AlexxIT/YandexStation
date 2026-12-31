@@ -6,15 +6,23 @@ from typing import Any
 from homeassistant.components.light import (
     ATTR_BRIGHTNESS,
     ATTR_COLOR_TEMP_KELVIN,
+    ATTR_EFFECT,
     ATTR_HS_COLOR,
     ColorMode,
     LightEntity,
+    LightEntityFeature,
 )
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .api.device import COLOR_SETTING, ON_OFF, RANGE, get_capability, make_action
+from .api.device import (
+    COLOR_SETTING,
+    RANGE,
+    get_capability,
+    get_light_power,
+    make_action,
+)
 from .hass.account import AccountData
 from .hass.coordinator import YandexCoordinator
 from .hass.entity import YandexIoTEntity
@@ -29,27 +37,27 @@ async def async_setup_entry(
     entities = []
 
     for device in account.get_devices(entry.options):
-        if device.get("quasar_info"):
-            continue
-
-        device_type = device.get("type", "")
-
-        if device_type != "devices.types.light" and not device_type.startswith(
-            "devices.types.light."
-        ):
-            continue
-
-        if get_capability(device, ON_OFF) is not None:
-            entities.append(YandexLight(account.coordinator, device))
+        if power := get_light_power(device):
+            entities.append(YandexLight(account.coordinator, device, power))
 
     async_add_entities(entities)
 
 
 class YandexLight(YandexIoTEntity, LightEntity):
-    _attr_name = None
-
-    def __init__(self, coordinator: YandexCoordinator, device: dict[str, Any]) -> None:
+    def __init__(
+        self,
+        coordinator: YandexCoordinator,
+        device: dict[str, Any],
+        power: tuple[str, str],
+    ) -> None:
         super().__init__(coordinator, device, "light")
+        self.power_type, self.power_instance = power
+
+        if self.power_instance == "backlight":
+            self._attr_translation_key = "backlight"
+        else:
+            self._attr_name = None
+
         modes = set()
 
         capability = get_capability(device, RANGE, "brightness") or {}
@@ -61,6 +69,10 @@ class YandexLight(YandexIoTEntity, LightEntity):
             self.brightness_range = parameters.get("range") or {}
 
         capability = get_capability(device, COLOR_SETTING) or {}
+        # Color animation uses a separate command protocol (e.g. Station 3).
+        if get_capability(device, "devices.capabilities.color_animation") is not None:
+            capability = {}
+
         parameters = capability.get("parameters") or {}
         self.color_model = parameters.get("color_model")
 
@@ -71,6 +83,19 @@ class YandexLight(YandexIoTEntity, LightEntity):
             modes.add(ColorMode.COLOR_TEMP)
             self._attr_min_color_temp_kelvin = temperature.get("min", 2000)
             self._attr_max_color_temp_kelvin = temperature.get("max", 9000)
+
+        scenes = parameters.get("scenes") or []
+        if isinstance(scene_parameters := parameters.get("color_scene"), dict):
+            scenes = scene_parameters.get("scenes") or scenes
+
+        self.scenes = {
+            scene.get("name") or scene["id"]: scene["id"]
+            for scene in scenes
+            if isinstance(scene, dict) and isinstance(scene.get("id"), str)
+        }
+        if self.scenes:
+            self._attr_effect_list = list(self.scenes)
+            self._attr_supported_features = LightEntityFeature.EFFECT
 
         if not modes:
             modes.add(
@@ -83,7 +108,7 @@ class YandexLight(YandexIoTEntity, LightEntity):
 
     @property
     def is_on(self) -> bool | None:
-        value = self.get_value(ON_OFF, "on")
+        value = self.get_value(self.power_type, self.power_instance)
 
         return value if isinstance(value, bool) else None
 
@@ -148,6 +173,13 @@ class YandexLight(YandexIoTEntity, LightEntity):
     def color_temp_kelvin(self) -> int | None:
         return self.get_value(COLOR_SETTING, "temperature_k")
 
+    @property
+    def effect(self) -> str | None:
+        scene_id = self.get_value(COLOR_SETTING, "scene")
+        return next(
+            (name for name, value in self.scenes.items() if value == scene_id), None
+        )
+
     def brightness_action(self, brightness: int) -> dict[str, Any]:
         limits = self.brightness_range
         minimum = limits.get("min", 0)
@@ -192,9 +224,12 @@ class YandexLight(YandexIoTEntity, LightEntity):
             await self.async_turn_off()
             return
 
-        actions = [make_action(ON_OFF, "on", True)]
+        actions = [make_action(self.power_type, self.power_instance, True)]
 
-        if ATTR_COLOR_TEMP_KELVIN in kwargs:
+        if (effect := kwargs.get(ATTR_EFFECT)) in self.scenes:
+            actions.append(make_action(COLOR_SETTING, "scene", self.scenes[effect]))
+
+        elif ATTR_COLOR_TEMP_KELVIN in kwargs:
             value = max(
                 self.min_color_temp_kelvin,
                 min(self.max_color_temp_kelvin, kwargs[ATTR_COLOR_TEMP_KELVIN]),
@@ -218,4 +253,6 @@ class YandexLight(YandexIoTEntity, LightEntity):
         await self.async_send(actions)
 
     async def async_turn_off(self, **kwargs: Any) -> None:
-        await self.async_send([make_action(ON_OFF, "on", False)])
+        await self.async_send(
+            [make_action(self.power_type, self.power_instance, False)]
+        )

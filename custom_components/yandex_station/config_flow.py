@@ -132,6 +132,15 @@ class YandexStationConfigFlow(ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             data = {k: v.strip() for k, v in user_input.items() if v.strip()}
 
+            if data == {"iot_token": "demo"} and self.context.get("source") != "reauth":
+                await self.async_set_unique_id("demo")
+                self._abort_if_unique_id_configured()
+                return self.async_create_entry(
+                    title="Yandex Demo",
+                    data=data,
+                    options={"include_homes": ["demo"]},
+                )
+
             if not data:
                 errors["base"] = "token_required"
             else:

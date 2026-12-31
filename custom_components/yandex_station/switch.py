@@ -10,8 +10,10 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from .api.device import (
     FAN_DEVICE_TYPES,
     ON_OFF,
+    SWITCH_TYPES,
     TOGGLE,
     get_capability,
+    get_light_power,
     is_media_device,
     is_stateless_switch,
     make_action,
@@ -21,11 +23,6 @@ from .hass.coordinator import YandexCoordinator
 from .hass.entity import YandexIoTEntity
 from .hass.openable import OPENABLE_TYPES, get_openable_controls
 
-DEVICE_CLASSES = {
-    "devices.types.switch": SwitchDeviceClass.SWITCH,
-    "devices.types.socket": SwitchDeviceClass.OUTLET,
-    "devices.types.switch.relay": SwitchDeviceClass.SWITCH,
-}
 TOGGLE_INSTANCES = {
     "backlight",
     "controls_locked",
@@ -40,7 +37,10 @@ TOGGLE_INSTANCES = {
 def get_native_toggles(device: dict[str, Any]) -> set[str]:
     device_type = device.get("type")
     if is_media_device(device):
-        return {"pause", "mute"}
+        native = {"pause", "mute"}
+        if get_light_power(device) is not None:
+            native.add("backlight")
+        return native
 
     if device_type in OPENABLE_TYPES:
         on_off, position_range = get_openable_controls(device)
@@ -67,14 +67,20 @@ async def async_setup_entry(
     entities = []
 
     for device in account.get_devices(entry.options):
-        device_class = DEVICE_CLASSES.get(device.get("type"))
+        device_type = device.get("type")
 
         if (
             not device.get("quasar_info")
-            and device_class is not None
+            and device_type in SWITCH_TYPES
             and get_capability(device, ON_OFF) is not None
+            and get_light_power(device) is None
             and not is_stateless_switch(device)
         ):
+            device_class = (
+                SwitchDeviceClass.OUTLET
+                if device_type == "devices.types.socket"
+                else SwitchDeviceClass.SWITCH
+            )
             entities.append(YandexSwitch(account.coordinator, device, device_class))
 
         native_toggles = get_native_toggles(device)

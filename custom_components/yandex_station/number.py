@@ -16,6 +16,7 @@ from .api.device import (
     TEMPERATURE_OFFSETS,
     get_capability,
     get_kettle_temperature,
+    get_light_power,
     is_media_device,
     make_action,
 )
@@ -34,7 +35,6 @@ UNITS = {
 def get_native_ranges(device: dict[str, Any]) -> set[str]:
     native = set()
     device_type = device.get("type") or ""
-    quasar = device.get("quasar_info") or {}
 
     if is_media_device(device):
         native.add("volume")
@@ -45,14 +45,11 @@ def get_native_ranges(device: dict[str, Any]) -> set[str]:
     if device_type == KETTLE and get_kettle_temperature(device) is not None:
         native.add("temperature")
 
+    if get_light_power(device) is not None:
+        native.add("brightness")
+
     if get_capability(device, ON_OFF) is None:
         return native
-
-    if not quasar and (
-        device_type == "devices.types.light"
-        or device_type.startswith("devices.types.light.")
-    ):
-        native.add("brightness")
 
     if device_type in ("devices.types.thermostat", "devices.types.thermostat.ac"):
         capability = get_capability(device, RANGE, "temperature") or {}

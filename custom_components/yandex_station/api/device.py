@@ -22,6 +22,16 @@ TEMPERATURE_OFFSETS = {
 
 RANGE_INSTANCES = {"brightness", "channel", "humidity", "open", "temperature", "volume"}
 
+SWITCH_TYPES = {
+    "devices.types.switch",
+    "devices.types.switch.relay",
+    "devices.types.socket",
+    "devices.types.cooking.multicooker",
+    "devices.types.washing_machine",
+    "devices.types.other",
+    "unknown",
+}
+
 FAN_DEVICE_TYPES = {
     "devices.types.ventilation",
     "devices.types.ventilation.fan",
@@ -64,6 +74,39 @@ def is_media_device(device: dict[str, Any]) -> bool:
     ) or device_type.startswith(
         ("devices.types.media_device.", "devices.types.smart_speaker.")
     )
+
+
+def get_light_power(device: dict[str, Any]) -> tuple[str, str] | None:
+    device_type = device.get("type") or ""
+    brightness = get_capability(device, RANGE, "brightness")
+    color = get_capability(device, COLOR_SETTING)
+
+    if is_station(device):
+        if get_capability(device, "devices.capabilities.color_animation") is not None:
+            color = None
+
+        if get_capability(device, TOGGLE, "backlight") is not None and (
+            brightness is not None or color is not None
+        ):
+            return TOGGLE, "backlight"
+
+        return None
+
+    if device.get("quasar_info") or get_capability(device, ON_OFF) is None:
+        return None
+
+    if device_type == "devices.types.light" or device_type.startswith(
+        "devices.types.light."
+    ):
+        return ON_OFF, "on"
+
+    if device_type in (
+        "devices.types.switch",
+        "devices.types.switch.relay",
+    ) and (brightness is not None or color is not None):
+        return ON_OFF, "on"
+
+    return None
 
 
 def is_stateless_switch(device: dict[str, Any]) -> bool:

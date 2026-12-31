@@ -15,6 +15,8 @@ from .api.device import (
     ON_OFF,
     RANGE,
     RANGE_INSTANCES,
+    SWITCH_TYPES,
+    get_light_power,
     is_media_device,
     is_stateless_switch,
     make_action,
@@ -23,12 +25,6 @@ from .api.session import InvalidAuth
 from .hass.account import AccountData
 from .hass.coordinator import YandexCoordinator
 from .hass.entity import YandexIoTEntity
-
-SWITCH_TYPES = {
-    "devices.types.switch",
-    "devices.types.switch.relay",
-    "devices.types.socket",
-}
 
 
 async def async_setup_entry(
@@ -46,6 +42,7 @@ async def async_setup_entry(
         if (
             not quasar
             and device.get("type") in SWITCH_TYPES
+            and get_light_power(device) is None
             and is_stateless_switch(device)
         ):
             entities.append(YandexButton(coordinator, device))
@@ -60,7 +57,7 @@ async def async_setup_entry(
             if instance not in RANGE_INSTANCES or parameters.get("random_access", True):
                 continue
 
-            if instance == "volume" and is_media_device(device):
+            if instance in ("volume", "channel") and is_media_device(device):
                 continue
 
             step = (parameters.get("range") or {}).get("precision") or 1

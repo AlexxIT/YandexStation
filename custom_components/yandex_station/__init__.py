@@ -73,7 +73,15 @@ async def async_setup_entry(
             entry, data={**entry.data, "iot_token": session.iot_token}
         )
 
-    cloud = YandexQuasar(session) if session.x_token else YandexIoT(session)
+    if session.iot_token == "demo":
+        from .api.demo import YandexDemo
+
+        cloud = await hass.async_add_executor_job(YandexDemo, session)
+    elif session.x_token:
+        cloud = YandexQuasar(session)
+    else:
+        cloud = YandexIoT(session)
+
     coordinator = YandexCoordinator(hass, entry, cloud)
 
     await coordinator.async_config_entry_first_refresh()

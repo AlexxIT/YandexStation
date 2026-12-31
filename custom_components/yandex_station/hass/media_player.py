@@ -100,6 +100,12 @@ class YandexMediaPlayer(YandexIoTEntity, MediaPlayerEntity):
             if self.volume_parameters.get("random_access", True) and self.volume_range:
                 features |= MediaPlayerEntityFeature.VOLUME_SET
 
+        if get_capability(device, RANGE, "channel") is not None:
+            features |= (
+                MediaPlayerEntityFeature.NEXT_TRACK
+                | MediaPlayerEntityFeature.PREVIOUS_TRACK
+            )
+
         if self.source_list:
             features |= MediaPlayerEntityFeature.SELECT_SOURCE
 
@@ -189,6 +195,16 @@ class YandexMediaPlayer(YandexIoTEntity, MediaPlayerEntity):
         await self.async_cloud_action(
             MediaPlayerEntityFeature.PAUSE, make_action(TOGGLE, "pause", True)
         )
+
+    async def async_media_next_track(self) -> None:
+        action = make_action(RANGE, "channel", 1)
+        action["state"]["relative"] = True
+        await self.async_cloud_action(MediaPlayerEntityFeature.NEXT_TRACK, action)
+
+    async def async_media_previous_track(self) -> None:
+        action = make_action(RANGE, "channel", -1)
+        action["state"]["relative"] = True
+        await self.async_cloud_action(MediaPlayerEntityFeature.PREVIOUS_TRACK, action)
 
     async def async_mute_volume(self, mute: bool) -> None:
         await self.async_cloud_action(

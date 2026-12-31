@@ -46,6 +46,11 @@
     }
   },
   "entity": {
+    "light": {
+      "backlight": {
+        "name": "Backlight"
+      }
+    },
     "calendar": {
       "alarms": {
         "name": "Alarms"
