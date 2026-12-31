@@ -1,6 +1,6 @@
 {
   "domain": "yandex_station",
-  "name": "Yandex.Station",
+  "name": "Яндекс Станция",
   "codeowners": ["@AlexxIT"],
   "config_flow": true,
   "dependencies": ["media_source", "stream", "zeroconf"],
