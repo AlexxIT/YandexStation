@@ -124,9 +124,7 @@ class YandexClimate(YandexIoTEntity, ClimateEntity):
             self._attr_supported_features |= ClimateEntityFeature.FAN_MODE
 
         self.swing_modes_map = {
-            SWING_MODES[mode]: mode
-            for mode in get_modes(device, "swing")
-            if mode in SWING_MODES
+            SWING_MODES.get(mode, mode): mode for mode in get_modes(device, "swing")
         }
         self._attr_swing_modes = list(self.swing_modes_map)
 
@@ -178,7 +176,8 @@ class YandexClimate(YandexIoTEntity, ClimateEntity):
 
     @property
     def swing_mode(self) -> str | None:
-        return SWING_MODES.get(self.get_value(MODE, "swing"))
+        mode = self.get_value(MODE, "swing")
+        return SWING_MODES.get(mode, mode)
 
     def mode_actions(self, hvac_mode: HVACMode) -> list[dict[str, Any]]:
         if hvac_mode == HVACMode.OFF:

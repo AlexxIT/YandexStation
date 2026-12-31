@@ -1,8 +1,9 @@
 """Entity layout and behavior tests for climate devices."""
 
 import json
+from unittest.mock import AsyncMock
 
-from tests.common import DeviceTestCase
+from tests.common import DeviceTestCase, create_entities
 
 RELEASE_DEVICES = json.loads(r"""
 {
@@ -844,6 +845,18 @@ SYNTHETIC_DEVICES = json.loads(r"""
 """)
 
 STATE_CHECKS = {
+    "climate/issue746": {
+        "device_climate": {
+            "swing_modes": ["low", "medium"],
+            "swing_mode": "low",
+        },
+    },
+    "climate/rusclimate": {
+        "device_climate": {
+            "swing_modes": ["on", "vertical", "horizontal", "off"],
+            "swing_mode": "off",
+        },
+    },
     "climate/thermostat_remote_rf": {
         "device_climate": {
             "hvac_mode": "cool",
@@ -873,3 +886,25 @@ class TestClimate(DeviceTestCase):
 
     async def test_release_states(self) -> None:
         await self.check_release_states(RELEASE_DEVICES, STATE_CHECKS)
+
+    async def test_swing_commands(self) -> None:
+        for name, mode, value in (
+            ("climate/issue746", "medium", "medium"),
+            ("climate/rusclimate", "on", "auto"),
+            ("climate/rusclimate", "off", "stationary"),
+        ):
+            with self.subTest(device=name, mode=mode):
+                entities = await create_entities(RELEASE_DEVICES[name], True)
+                climate = entities["climate"][0]
+                climate.async_send = AsyncMock()
+
+                await climate.async_set_swing_mode(mode)
+
+                climate.async_send.assert_awaited_once_with(
+                    [
+                        {
+                            "type": "devices.capabilities.mode",
+                            "state": {"instance": "swing", "value": value},
+                        }
+                    ]
+                )
