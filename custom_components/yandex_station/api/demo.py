@@ -26,7 +26,7 @@ def load_devices() -> dict[str, Any]:
     for path in sorted(root.glob("test_*.py")):
         category = path.stem.removeprefix("test_")
         room = f"demo-{category}"
-        rooms.append({"id": room, "name": f"Demo {category}", "household_id": "demo"})
+        start = len(devices)
 
         # Read literal JSON without importing test modules or running their code.
         for node in ast.parse(path.read_text(encoding="utf-8")).body:
@@ -50,6 +50,11 @@ def load_devices() -> dict[str, Any]:
                 if info := device.get("quasar_info"):
                     info["device_id"] = uid
                 devices.append(device)
+
+        if len(devices) > start:
+            rooms.append(
+                {"id": room, "name": f"Demo {category}", "household_id": "demo"}
+            )
 
     if not devices:
         raise ValueError(f"Demo fixtures not found in {root}")

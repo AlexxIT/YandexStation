@@ -133,3 +133,29 @@ def normalize_user_info(
         "devices": list(devices.values()),
         "scenarios": scenarios,
     }
+
+
+def normalize_flat_devices(
+    data: dict[str, Any], previous: dict[str, Any]
+) -> list[dict[str, Any]] | None:
+    if not isinstance(data.get("devices"), list):
+        raise ValueError("Quasar response has no device list")
+
+    old_devices = {device["id"]: device for device in previous["devices"]}
+    rooms = {room["id"]: room["name"] for room in previous["rooms"]}
+    devices = []
+
+    for item in data["devices"]:
+        old = old_devices.get(item["id"])
+
+        # Fetch the full topology if cached device placement may be outdated.
+        if old is None or item.get("room_name") != rooms.get(old.get("room")):
+            return None
+
+        devices.append(
+            normalize_device(
+                {**item, "household_id": old["household_id"], "room": old["room"]}
+            )
+        )
+
+    return devices

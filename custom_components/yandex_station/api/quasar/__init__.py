@@ -8,7 +8,7 @@ from urllib.parse import urlsplit
 from aiohttp import ClientTimeout
 
 from .alarm import QuasarAlarm
-from .data import SERVER_ACTION, normalize_user_info
+from .data import SERVER_ACTION, normalize_flat_devices, normalize_user_info
 from .settings import QuasarSettings
 from .updates import QuasarUpdates
 from ..device import COLOR_SETTING
@@ -34,6 +34,7 @@ class YandexQuasar:
         self.session = session.session
         self.x_token = session.x_token
         self.csrf_token = None
+        self.user_info: dict[str, Any] | None = None
         self.lock = asyncio.Lock()
 
         self.alarm = QuasarAlarm(self.request)
@@ -155,12 +156,23 @@ class YandexQuasar:
         return result["scenarios"]
 
     async def get_user_info(self) -> dict[str, Any]:
+        if self.user_info is not None:
+            result = await self.request("GET", "v3/user/devices/flat")
+
+            if (devices := normalize_flat_devices(result, self.user_info)) is not None:
+                self.user_info = {
+                    **self.user_info,
+                    "devices": devices,
+                    "scenarios": await self.get_scenarios(),
+                }
+                return self.user_info
+
         result = await self.request("GET", "v3/user/devices")
         scenarios = await self.get_scenarios()
 
-        data = normalize_user_info(result, scenarios)
+        self.user_info = normalize_user_info(result, scenarios)
         self.updates.url = result.get("updates_url")
-        return data
+        return self.user_info
 
     async def get_device(self, device_id: str) -> dict[str, Any]:
         # The coordinator normalizes partial responses using cached device metadata.
