@@ -13,7 +13,13 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .api.device import FLOAT, get_property_instance
+from .api.device import (
+    FLOAT,
+    get_property_instance,
+    is_climate_device,
+    is_humidifier_device,
+    is_water_heater_device,
+)
 from .api.quasar_info import is_station
 from .hass.account import AccountData
 from .hass.coordinator import YandexCoordinator
@@ -70,6 +76,15 @@ async def async_setup_entry(
                 continue
 
             instance = get_property_instance(prop)
+
+            if instance == "temperature" and (
+                is_climate_device(device) or is_water_heater_device(device)
+            ):
+                continue
+
+            if instance == "humidity" and is_humidifier_device(device):
+                continue
+
             unit = (prop.get("parameters") or {}).get("unit")
             description = SENSOR_TYPES.get((instance, unit))
 

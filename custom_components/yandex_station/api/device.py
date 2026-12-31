@@ -153,6 +153,32 @@ def get_kettle_temperature(
     return None
 
 
+def is_climate_device(device: dict[str, Any]) -> bool:
+    return (
+        device.get("type")
+        in (
+            "devices.types.thermostat",
+            "devices.types.thermostat.ac",
+        )
+        and get_capability(device, ON_OFF) is not None
+    )
+
+
+def is_humidifier_device(device: dict[str, Any]) -> bool:
+    return (
+        device.get("type") == "devices.types.humidifier"
+        and get_capability(device, ON_OFF) is not None
+    )
+
+
+def is_water_heater_device(device: dict[str, Any]) -> bool:
+    return device.get("type") == KETTLE and (
+        get_capability(device, ON_OFF) is not None
+        or bool(get_modes(device, "tea_mode"))
+        or get_kettle_temperature(device) is not None
+    )
+
+
 def get_speed_instance(device: dict[str, Any]) -> str:
     return "fan_speed" if get_modes(device, "fan_speed") else "work_speed"
 

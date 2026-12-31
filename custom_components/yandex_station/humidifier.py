@@ -21,6 +21,7 @@ from .api.device import (
     get_modes,
     get_property,
     get_speed_instance,
+    is_humidifier_device,
     make_action,
 )
 from .hass.account import AccountData
@@ -37,10 +38,7 @@ async def async_setup_entry(
     entities = []
 
     for device in account.get_devices(entry.options):
-        if device.get("type") != "devices.types.humidifier":
-            continue
-
-        if get_capability(device, ON_OFF) is None:
+        if not is_humidifier_device(device):
             continue
 
         entities.append(YandexHumidifier(account.coordinator, device))

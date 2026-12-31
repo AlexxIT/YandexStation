@@ -15,7 +15,6 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .api.device import (
     FLOAT,
-    KETTLE,
     MODE,
     ON_OFF,
     RANGE,
@@ -24,6 +23,7 @@ from .api.device import (
     get_kettle_temperature,
     get_modes,
     get_property,
+    is_water_heater_device,
     make_action,
 )
 from .hass.account import AccountData
@@ -41,12 +41,7 @@ async def async_setup_entry(
     async_add_entities(
         YandexKettle(account.coordinator, device)
         for device in account.get_devices(entry.options)
-        if device.get("type") == KETTLE
-        and (
-            get_capability(device, ON_OFF) is not None
-            or get_modes(device, "tea_mode")
-            or get_kettle_temperature(device) is not None
-        )
+        if is_water_heater_device(device)
     )
 
 

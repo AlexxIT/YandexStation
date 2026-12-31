@@ -23,16 +23,13 @@ from .api.device import (
     get_capability,
     get_modes,
     get_property,
+    is_climate_device,
     make_action,
 )
 from .hass.account import AccountData
 from .hass.coordinator import YandexCoordinator
 from .hass.entity import YandexIoTEntity
 
-DEVICE_TYPES = {
-    "devices.types.thermostat": HVACMode.HEAT,
-    "devices.types.thermostat.ac": HVACMode.COOL,
-}
 HVAC_MODES = {
     "auto": HVACMode.AUTO,
     "cool": HVACMode.COOL,
@@ -57,11 +54,14 @@ async def async_setup_entry(
     entities = []
 
     for device in account.get_devices(entry.options):
-        default_mode = DEVICE_TYPES.get(device.get("type"))
-
-        if default_mode is None or get_capability(device, ON_OFF) is None:
+        if not is_climate_device(device):
             continue
 
+        default_mode = (
+            HVACMode.COOL
+            if device["type"] == "devices.types.thermostat.ac"
+            else HVACMode.HEAT
+        )
         entities.append(YandexClimate(account.coordinator, device, default_mode))
 
     async_add_entities(entities)
