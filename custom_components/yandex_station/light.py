@@ -57,6 +57,7 @@ class YandexLight(YandexIoTEntity, LightEntity):
             self._attr_translation_key = "backlight"
         else:
             self._attr_name = None
+            self._attr_translation_key = "light"
 
         modes = set()
 

@@ -48,7 +48,53 @@
   "entity": {
     "light": {
       "backlight": {
-        "name": "Backlight"
+        "name": "Backlight",
+        "state_attributes": {
+          "effect": {
+            "state": {
+              "alarm": "Alarm",
+              "alice": "Alice",
+              "candle": "Candle",
+              "dinner": "Dinner",
+              "fantasy": "Fantasy",
+              "garland": "Garland",
+              "jungle": "Jungle",
+              "movie": "Movie",
+              "neon": "Neon",
+              "night": "Night",
+              "ocean": "Ocean",
+              "party": "Party",
+              "reading": "Reading",
+              "rest": "Rest",
+              "romance": "Romance",
+              "siren": "Siren"
+            }
+          }
+        }
+      },
+      "light": {
+        "state_attributes": {
+          "effect": {
+            "state": {
+              "alarm": "Alarm",
+              "alice": "Alice",
+              "candle": "Candle",
+              "dinner": "Dinner",
+              "fantasy": "Fantasy",
+              "garland": "Garland",
+              "jungle": "Jungle",
+              "movie": "Movie",
+              "neon": "Neon",
+              "night": "Night",
+              "ocean": "Ocean",
+              "party": "Party",
+              "reading": "Reading",
+              "rest": "Rest",
+              "romance": "Romance",
+              "siren": "Siren"
+            }
+          }
+        }
       }
     },
     "calendar": {
@@ -118,7 +164,13 @@
         "name": "Water meter"
       },
       "alice_state": {
-        "name": "Alice state"
+        "name": "Alice state",
+        "state": {
+          "IDLE": "Idle",
+          "LISTENING": "Listening",
+          "NONE": "None",
+          "SPEAKING": "Speaking"
+        }
       }
     },
     "binary_sensor": {
@@ -152,40 +204,185 @@
     },
     "select": {
       "cleanup_mode": {
-        "name": "Cleaning mode"
+        "name": "Cleaning mode",
+        "state": {
+          "auto": "Auto",
+          "dry_cleaning": "Dry cleaning",
+          "eco": "Eco",
+          "express": "Express",
+          "mixed_cleaning": "Mixed cleaning",
+          "normal": "Normal",
+          "quiet": "Quiet",
+          "wet": "Wet cleaning",
+          "wet_cleaning": "Wet cleaning"
+        }
       },
       "coffee_mode": {
-        "name": "Coffee mode"
+        "name": "Coffee mode",
+        "state": {
+          "americano": "Americano",
+          "cappuccino": "Cappuccino",
+          "double_espresso": "Double espresso",
+          "espresso": "Espresso",
+          "latte": "Latte"
+        }
       },
       "dishwashing": {
-        "name": "Dishwashing mode"
+        "name": "Dishwashing mode",
+        "state": {
+          "auto": "Auto",
+          "eco": "Eco",
+          "express": "Express",
+          "glass": "Glass",
+          "intensive": "Intensive",
+          "pre_rinse": "Pre-rinse",
+          "quiet": "Quiet"
+        }
       },
       "fan_speed": {
-        "name": "Fan speed"
+        "name": "Fan speed",
+        "state": {
+          "auto": "Auto",
+          "fast": "Fast",
+          "high": "High",
+          "low": "Low",
+          "max": "Maximum",
+          "medium": "Medium",
+          "min": "Minimum",
+          "normal": "Normal",
+          "quiet": "Quiet",
+          "slow": "Slow",
+          "turbo": "Turbo"
+        }
       },
       "heat": {
-        "name": "Heating mode"
+        "name": "Heating mode",
+        "state": {
+          "auto": "Auto",
+          "high": "High",
+          "low": "Low",
+          "max": "Maximum",
+          "min": "Minimum",
+          "normal": "Normal",
+          "turbo": "Turbo"
+        }
       },
       "input_source": {
-        "name": "Input source"
+        "name": "Input source",
+        "state": {
+          "eight": "8",
+          "five": "5",
+          "four": "4",
+          "hdmi1": "HDMI 1",
+          "hdmi2": "HDMI 2",
+          "hdmi3": "HDMI 3",
+          "hdmi4": "HDMI 4",
+          "nine": "9",
+          "one": "1",
+          "seven": "7",
+          "six": "6",
+          "ten": "10",
+          "three": "3",
+          "two": "2"
+        }
       },
       "program": {
-        "name": "Program"
+        "name": "Program",
+        "state": {
+          "aspic": "Aspic",
+          "auto": "Auto",
+          "baking": "Baking",
+          "cereals": "Cereals",
+          "cool": "Cooling",
+          "dry": "Drying",
+          "eco": "Eco",
+          "eight": "8",
+          "express": "Express",
+          "fan_only": "Fan only",
+          "five": "5",
+          "four": "4",
+          "frying": "Frying",
+          "heat": "Heating",
+          "max": "Maximum",
+          "milk_porridge": "Milk porridge",
+          "multicooker": "Multicook",
+          "nine": "9",
+          "normal": "Normal",
+          "one": "1",
+          "pilaf": "Pilaf",
+          "seven": "7",
+          "six": "6",
+          "soup": "Soup",
+          "steam": "Steam",
+          "stewing": "Stewing",
+          "ten": "10",
+          "three": "3",
+          "two": "2"
+        }
       },
       "swing": {
-        "name": "Swing mode"
+        "name": "Swing mode",
+        "state": {
+          "auto": "Auto",
+          "high": "High",
+          "horizontal": "Horizontal",
+          "low": "Low",
+          "medium": "Medium",
+          "stationary": "Stationary",
+          "vertical": "Vertical"
+        }
       },
       "tea_mode": {
-        "name": "Tea mode"
+        "name": "Tea mode",
+        "state": {
+          "black_tea": "Black tea",
+          "flower_tea": "Flower tea",
+          "green_tea": "Green tea",
+          "herbal_tea": "Herbal tea",
+          "oolong_tea": "Oolong tea",
+          "puerh_tea": "Pu-erh tea",
+          "red_tea": "Red tea",
+          "white_tea": "White tea"
+        }
       },
       "thermostat": {
-        "name": "Thermostat mode"
+        "name": "Thermostat mode",
+        "state": {
+          "auto": "Auto",
+          "cool": "Cooling",
+          "dry": "Drying",
+          "eco": "Eco",
+          "fan_only": "Fan only",
+          "heat": "Heating",
+          "preheat": "Preheating",
+          "quiet": "Quiet",
+          "turbo": "Turbo"
+        }
       },
       "ventilation_mode": {
-        "name": "Ventilation mode"
+        "name": "Ventilation mode",
+        "state": {
+          "auto": "Auto",
+          "extraction_air": "Extraction air",
+          "fresh": "Fresh air",
+          "supply_air": "Supply air"
+        }
       },
       "work_speed": {
-        "name": "Work speed"
+        "name": "Work speed",
+        "state": {
+          "auto": "Auto",
+          "fast": "Fast",
+          "high": "High",
+          "low": "Low",
+          "max": "Maximum",
+          "medium": "Medium",
+          "min": "Minimum",
+          "normal": "Normal",
+          "quiet": "Quiet",
+          "slow": "Slow",
+          "turbo": "Turbo"
+        }
       }
     },
     "switch": {
@@ -290,6 +487,157 @@
               "vibration": "Vibration",
               "tilt": "Tilt",
               "fall": "Fall"
+            }
+          }
+        }
+      }
+    },
+    "climate": {
+      "climate": {
+        "state_attributes": {
+          "fan_mode": {
+            "state": {
+              "auto": "Auto",
+              "fast": "Fast",
+              "high": "High",
+              "low": "Low",
+              "max": "Maximum",
+              "medium": "Medium",
+              "min": "Minimum",
+              "normal": "Normal",
+              "quiet": "Quiet",
+              "slow": "Slow",
+              "turbo": "Turbo"
+            }
+          },
+          "swing_mode": {
+            "state": {
+              "high": "High",
+              "horizontal": "Horizontal",
+              "low": "Low",
+              "medium": "Medium",
+              "off": "Off",
+              "on": "On",
+              "vertical": "Vertical"
+            }
+          }
+        }
+      }
+    },
+    "fan": {
+      "fan": {
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "auto": "Auto",
+              "fast": "Fast",
+              "high": "High",
+              "low": "Low",
+              "max": "Maximum",
+              "medium": "Medium",
+              "min": "Minimum",
+              "normal": "Normal",
+              "quiet": "Quiet",
+              "slow": "Slow",
+              "turbo": "Turbo"
+            }
+          }
+        }
+      }
+    },
+    "humidifier": {
+      "humidifier": {
+        "state_attributes": {
+          "mode": {
+            "state": {
+              "auto": "Auto",
+              "fast": "Fast",
+              "high": "High",
+              "low": "Low",
+              "max": "Maximum",
+              "medium": "Medium",
+              "min": "Minimum",
+              "normal": "Normal",
+              "quiet": "Quiet",
+              "slow": "Slow",
+              "turbo": "Turbo"
+            }
+          }
+        }
+      }
+    },
+    "vacuum": {
+      "vacuum": {
+        "state_attributes": {
+          "fan_speed": {
+            "state": {
+              "auto": "Auto",
+              "fast": "Fast",
+              "high": "High",
+              "low": "Low",
+              "max": "Maximum",
+              "medium": "Medium",
+              "min": "Minimum",
+              "normal": "Normal",
+              "quiet": "Quiet",
+              "slow": "Slow",
+              "turbo": "Turbo"
+            }
+          }
+        }
+      }
+    },
+    "media_player": {
+      "media_player": {
+        "state_attributes": {
+          "source": {
+            "state": {
+              "eight": "8",
+              "five": "5",
+              "four": "4",
+              "hdmi1": "HDMI 1",
+              "hdmi2": "HDMI 2",
+              "hdmi3": "HDMI 3",
+              "hdmi4": "HDMI 4",
+              "nine": "9",
+              "one": "1",
+              "seven": "7",
+              "six": "6",
+              "ten": "10",
+              "three": "3",
+              "two": "2"
+            }
+          }
+        }
+      }
+    },
+    "water_heater": {
+      "water_heater": {
+        "state": {
+          "black_tea": "Black tea",
+          "flower_tea": "Flower tea",
+          "green_tea": "Green tea",
+          "herbal_tea": "Herbal tea",
+          "off": "Off",
+          "on": "On",
+          "oolong_tea": "Oolong tea",
+          "puerh_tea": "Pu-erh tea",
+          "red_tea": "Red tea",
+          "white_tea": "White tea"
+        },
+        "state_attributes": {
+          "operation_mode": {
+            "state": {
+              "black_tea": "Black tea",
+              "flower_tea": "Flower tea",
+              "green_tea": "Green tea",
+              "herbal_tea": "Herbal tea",
+              "off": "Off",
+              "on": "On",
+              "oolong_tea": "Oolong tea",
+              "puerh_tea": "Pu-erh tea",
+              "red_tea": "Red tea",
+              "white_tea": "White tea"
             }
           }
         }

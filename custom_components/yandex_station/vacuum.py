@@ -39,6 +39,7 @@ async def async_setup_entry(
 
 class YandexVacuum(YandexIoTEntity, StateVacuumEntity):
     _attr_name = None
+    _attr_translation_key = "vacuum"
 
     def __init__(self, coordinator: YandexCoordinator, device: dict[str, Any]) -> None:
         super().__init__(coordinator, device, "vacuum")

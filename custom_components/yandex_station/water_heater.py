@@ -52,6 +52,7 @@ async def async_setup_entry(
 
 class YandexKettle(YandexIoTEntity, WaterHeaterEntity):
     _attr_name = None
+    _attr_translation_key = "water_heater"
     _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
 
     if (MAJOR_VERSION, MINOR_VERSION) < (2026, 11):

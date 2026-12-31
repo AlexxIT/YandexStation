@@ -50,6 +50,7 @@ async def async_setup_entry(
 
 class YandexHumidifier(YandexIoTEntity, HumidifierEntity):
     _attr_name = None
+    _attr_translation_key = "humidifier"
     _attr_device_class = HumidifierDeviceClass.HUMIDIFIER
 
     def __init__(self, coordinator: YandexCoordinator, device: dict[str, Any]) -> None:

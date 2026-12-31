@@ -48,7 +48,53 @@
   "entity": {
     "light": {
       "backlight": {
-        "name": "Подсветка"
+        "name": "Подсветка",
+        "state_attributes": {
+          "effect": {
+            "state": {
+              "alarm": "Тревога",
+              "alice": "Алиса",
+              "candle": "Свеча",
+              "dinner": "Ужин",
+              "fantasy": "Фантазия",
+              "garland": "Гирлянда",
+              "jungle": "Джунгли",
+              "movie": "Кино",
+              "neon": "Неон",
+              "night": "Ночь",
+              "ocean": "Океан",
+              "party": "Вечеринка",
+              "reading": "Чтение",
+              "rest": "Отдых",
+              "romance": "Романтика",
+              "siren": "Сирена"
+            }
+          }
+        }
+      },
+      "light": {
+        "state_attributes": {
+          "effect": {
+            "state": {
+              "alarm": "Тревога",
+              "alice": "Алиса",
+              "candle": "Свеча",
+              "dinner": "Ужин",
+              "fantasy": "Фантазия",
+              "garland": "Гирлянда",
+              "jungle": "Джунгли",
+              "movie": "Кино",
+              "neon": "Неон",
+              "night": "Ночь",
+              "ocean": "Океан",
+              "party": "Вечеринка",
+              "reading": "Чтение",
+              "rest": "Отдых",
+              "romance": "Романтика",
+              "siren": "Сирена"
+            }
+          }
+        }
       }
     },
     "calendar": {
@@ -118,7 +164,13 @@
         "name": "Счётчик воды"
       },
       "alice_state": {
-        "name": "Состояние Алисы"
+        "name": "Состояние Алисы",
+        "state": {
+          "IDLE": "Ожидает",
+          "LISTENING": "Слушает",
+          "NONE": "Нет состояния",
+          "SPEAKING": "Говорит"
+        }
       }
     },
     "binary_sensor": {
@@ -152,40 +204,185 @@
     },
     "select": {
       "cleanup_mode": {
-        "name": "Режим уборки"
+        "name": "Режим уборки",
+        "state": {
+          "auto": "Авто",
+          "dry_cleaning": "Сухая уборка",
+          "eco": "Эко",
+          "express": "Экспресс",
+          "mixed_cleaning": "Комбинированная уборка",
+          "normal": "Обычный",
+          "quiet": "Тихий",
+          "wet": "Влажная уборка",
+          "wet_cleaning": "Влажная уборка"
+        }
       },
       "coffee_mode": {
-        "name": "Режим приготовления кофе"
+        "name": "Режим приготовления кофе",
+        "state": {
+          "americano": "Американо",
+          "cappuccino": "Капучино",
+          "double_espresso": "Двойной эспрессо",
+          "espresso": "Эспрессо",
+          "latte": "Латте"
+        }
       },
       "dishwashing": {
-        "name": "Режим мойки посуды"
+        "name": "Режим мойки посуды",
+        "state": {
+          "auto": "Авто",
+          "eco": "Эко",
+          "express": "Экспресс",
+          "glass": "Стекло",
+          "intensive": "Интенсивная",
+          "pre_rinse": "Предварительное ополаскивание",
+          "quiet": "Тихий"
+        }
       },
       "fan_speed": {
-        "name": "Скорость вентилятора"
+        "name": "Скорость вентилятора",
+        "state": {
+          "auto": "Авто",
+          "fast": "Быстрая",
+          "high": "Высокая",
+          "low": "Низкая",
+          "max": "Максимальная",
+          "medium": "Средняя",
+          "min": "Минимальная",
+          "normal": "Обычная",
+          "quiet": "Тихая",
+          "slow": "Медленная",
+          "turbo": "Турбо"
+        }
       },
       "heat": {
-        "name": "Режим нагрева"
+        "name": "Режим нагрева",
+        "state": {
+          "auto": "Авто",
+          "high": "Высокий",
+          "low": "Низкий",
+          "max": "Максимальный",
+          "min": "Минимальный",
+          "normal": "Обычный",
+          "turbo": "Турбо"
+        }
       },
       "input_source": {
-        "name": "Источник сигнала"
+        "name": "Источник сигнала",
+        "state": {
+          "eight": "8",
+          "five": "5",
+          "four": "4",
+          "hdmi1": "HDMI 1",
+          "hdmi2": "HDMI 2",
+          "hdmi3": "HDMI 3",
+          "hdmi4": "HDMI 4",
+          "nine": "9",
+          "one": "1",
+          "seven": "7",
+          "six": "6",
+          "ten": "10",
+          "three": "3",
+          "two": "2"
+        }
       },
       "program": {
-        "name": "Программа"
+        "name": "Программа",
+        "state": {
+          "aspic": "Холодец",
+          "auto": "Авто",
+          "baking": "Выпечка",
+          "cereals": "Крупы",
+          "cool": "Охлаждение",
+          "dry": "Осушение",
+          "eco": "Эко",
+          "eight": "8",
+          "express": "Экспресс",
+          "fan_only": "Вентиляция",
+          "five": "5",
+          "four": "4",
+          "frying": "Жарка",
+          "heat": "Нагрев",
+          "max": "Максимальный",
+          "milk_porridge": "Молочная каша",
+          "multicooker": "Мультиповар",
+          "nine": "9",
+          "normal": "Обычный",
+          "one": "1",
+          "pilaf": "Плов",
+          "seven": "7",
+          "six": "6",
+          "soup": "Суп",
+          "steam": "Пар",
+          "stewing": "Тушение",
+          "ten": "10",
+          "three": "3",
+          "two": "2"
+        }
       },
       "swing": {
-        "name": "Направление воздуха"
+        "name": "Направление воздуха",
+        "state": {
+          "auto": "Авто",
+          "high": "Высокое",
+          "horizontal": "Горизонтальное",
+          "low": "Низкое",
+          "medium": "Среднее",
+          "stationary": "Неподвижное",
+          "vertical": "Вертикальное"
+        }
       },
       "tea_mode": {
-        "name": "Режим приготовления чая"
+        "name": "Режим приготовления чая",
+        "state": {
+          "black_tea": "Чёрный чай",
+          "flower_tea": "Цветочный чай",
+          "green_tea": "Зелёный чай",
+          "herbal_tea": "Травяной чай",
+          "oolong_tea": "Чай улун",
+          "puerh_tea": "Чай пуэр",
+          "red_tea": "Красный чай",
+          "white_tea": "Белый чай"
+        }
       },
       "thermostat": {
-        "name": "Режим термостата"
+        "name": "Режим термостата",
+        "state": {
+          "auto": "Авто",
+          "cool": "Охлаждение",
+          "dry": "Осушение",
+          "eco": "Эко",
+          "fan_only": "Вентиляция",
+          "heat": "Нагрев",
+          "preheat": "Предварительный нагрев",
+          "quiet": "Тихий",
+          "turbo": "Турбо"
+        }
       },
       "ventilation_mode": {
-        "name": "Режим вентиляции"
+        "name": "Режим вентиляции",
+        "state": {
+          "auto": "Авто",
+          "extraction_air": "Вытяжка воздуха",
+          "fresh": "Свежий воздух",
+          "supply_air": "Приток воздуха"
+        }
       },
       "work_speed": {
-        "name": "Скорость работы"
+        "name": "Скорость работы",
+        "state": {
+          "auto": "Авто",
+          "fast": "Быстрая",
+          "high": "Высокая",
+          "low": "Низкая",
+          "max": "Максимальная",
+          "medium": "Средняя",
+          "min": "Минимальная",
+          "normal": "Обычная",
+          "quiet": "Тихая",
+          "slow": "Медленная",
+          "turbo": "Турбо"
+        }
       }
     },
     "switch": {
@@ -290,6 +487,157 @@
               "vibration": "Вибрация",
               "tilt": "Наклон",
               "fall": "Падение"
+            }
+          }
+        }
+      }
+    },
+    "climate": {
+      "climate": {
+        "state_attributes": {
+          "fan_mode": {
+            "state": {
+              "auto": "Авто",
+              "fast": "Быстрая",
+              "high": "Высокая",
+              "low": "Низкая",
+              "max": "Максимальная",
+              "medium": "Средняя",
+              "min": "Минимальная",
+              "normal": "Обычная",
+              "quiet": "Тихая",
+              "slow": "Медленная",
+              "turbo": "Турбо"
+            }
+          },
+          "swing_mode": {
+            "state": {
+              "high": "Высокое",
+              "horizontal": "Горизонтальное",
+              "low": "Низкое",
+              "medium": "Среднее",
+              "off": "Выключено",
+              "on": "Включено",
+              "vertical": "Вертикальное"
+            }
+          }
+        }
+      }
+    },
+    "fan": {
+      "fan": {
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "auto": "Авто",
+              "fast": "Быстрая",
+              "high": "Высокая",
+              "low": "Низкая",
+              "max": "Максимальная",
+              "medium": "Средняя",
+              "min": "Минимальная",
+              "normal": "Обычная",
+              "quiet": "Тихая",
+              "slow": "Медленная",
+              "turbo": "Турбо"
+            }
+          }
+        }
+      }
+    },
+    "humidifier": {
+      "humidifier": {
+        "state_attributes": {
+          "mode": {
+            "state": {
+              "auto": "Авто",
+              "fast": "Быстрая",
+              "high": "Высокая",
+              "low": "Низкая",
+              "max": "Максимальная",
+              "medium": "Средняя",
+              "min": "Минимальная",
+              "normal": "Обычная",
+              "quiet": "Тихая",
+              "slow": "Медленная",
+              "turbo": "Турбо"
+            }
+          }
+        }
+      }
+    },
+    "vacuum": {
+      "vacuum": {
+        "state_attributes": {
+          "fan_speed": {
+            "state": {
+              "auto": "Авто",
+              "fast": "Быстрая",
+              "high": "Высокая",
+              "low": "Низкая",
+              "max": "Максимальная",
+              "medium": "Средняя",
+              "min": "Минимальная",
+              "normal": "Обычная",
+              "quiet": "Тихая",
+              "slow": "Медленная",
+              "turbo": "Турбо"
+            }
+          }
+        }
+      }
+    },
+    "media_player": {
+      "media_player": {
+        "state_attributes": {
+          "source": {
+            "state": {
+              "eight": "8",
+              "five": "5",
+              "four": "4",
+              "hdmi1": "HDMI 1",
+              "hdmi2": "HDMI 2",
+              "hdmi3": "HDMI 3",
+              "hdmi4": "HDMI 4",
+              "nine": "9",
+              "one": "1",
+              "seven": "7",
+              "six": "6",
+              "ten": "10",
+              "three": "3",
+              "two": "2"
+            }
+          }
+        }
+      }
+    },
+    "water_heater": {
+      "water_heater": {
+        "state": {
+          "black_tea": "Чёрный чай",
+          "flower_tea": "Цветочный чай",
+          "green_tea": "Зелёный чай",
+          "herbal_tea": "Травяной чай",
+          "off": "Выключен",
+          "on": "Включён",
+          "oolong_tea": "Чай улун",
+          "puerh_tea": "Чай пуэр",
+          "red_tea": "Красный чай",
+          "white_tea": "Белый чай"
+        },
+        "state_attributes": {
+          "operation_mode": {
+            "state": {
+              "black_tea": "Чёрный чай",
+              "flower_tea": "Цветочный чай",
+              "green_tea": "Зелёный чай",
+              "herbal_tea": "Травяной чай",
+              "off": "Выключен",
+              "on": "Включён",
+              "oolong_tea": "Чай улун",
+              "puerh_tea": "Чай пуэр",
+              "red_tea": "Красный чай",
+              "white_tea": "Белый чай"
             }
           }
         }

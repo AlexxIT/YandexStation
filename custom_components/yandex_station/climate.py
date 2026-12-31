@@ -69,6 +69,7 @@ async def async_setup_entry(
 
 class YandexClimate(YandexIoTEntity, ClimateEntity):
     _attr_name = None
+    _attr_translation_key = "climate"
     _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
 
     def __init__(

@@ -32,6 +32,7 @@ DEVICE_CLASSES = {
 
 class YandexMediaPlayer(YandexIoTEntity, MediaPlayerEntity):
     _attr_name = None
+    _attr_translation_key = "media_player"
 
     def __init__(self, coordinator: YandexCoordinator, device: dict[str, Any]) -> None:
         super().__init__(coordinator, device, "media_player")
