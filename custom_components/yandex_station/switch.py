@@ -137,7 +137,7 @@ class YandexToggle(YandexIoTEntity, SwitchEntity):
         self.instance = instance
         self._attr_translation_key = instance
 
-        if instance in ("controls_locked", "mute"):
+        if instance in ("backlight", "controls_locked", "mute"):
             self._attr_entity_category = EntityCategory.CONFIG
 
     @property
