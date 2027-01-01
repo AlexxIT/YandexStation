@@ -1,26 +1,21 @@
 """Station alarms exposed as a Home Assistant calendar."""
 
 import logging
+from collections.abc import Awaitable
 from datetime import datetime, timedelta
-from typing import Any
 from zoneinfo import ZoneInfo
 
-from aiohttp import ClientError
+from dateutil.rrule import rrulestr
 from homeassistant.components.calendar import (
     CalendarEntity,
     CalendarEntityFeature,
     CalendarEvent,
 )
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .api.device import get_capability
 from .api.quasar_info import is_station
-from .api.session import InvalidAuth
-from .hass.account import AccountData
-from .hass.coordinator import YandexCoordinator
 from .hass.entity import get_device_info
 
 _LOGGER = logging.getLogger(__name__)
@@ -29,104 +24,69 @@ DAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sun
 RRULE_DAYS = ("MO", "TU", "WE", "TH", "FR", "SA", "SU")
 DURATION = timedelta(minutes=1)
 ALARM = "devices.capabilities.alarm"
+DISABLED = "Выключен"
 
 
-def alarm_events(
-    alarms: list[dict[str, Any]], start: datetime, end: datetime, zone: ZoneInfo
-) -> list[CalendarEvent]:
-    events = []
-    start = start.astimezone(zone)
-    end = end.astimezone(zone)
+def alarm_to_event(alarm: dict, zone: ZoneInfo) -> CalendarEvent:
+    enabled = alarm["enabled"]
+    time = datetime.strptime(alarm["time"], "%H:%M").time()
+    rule = None
 
-    for alarm in alarms:
-        if not alarm.get("enabled"):
-            continue
+    if recurring := alarm.get("recurring"):
+        days = [RRULE_DAYS[DAYS.index(day)] for day in recurring["days_of_week"]]
+        rule = "FREQ=WEEKLY;BYDAY=" + ",".join(days)
 
-        time = datetime.strptime(alarm["time"], "%H:%M").time()
-        recurring = alarm.get("recurring")
+        now = datetime.now(zone)
+        start = datetime.combine(now.date() - timedelta(days=7), time, zone)
+        recurrence = rrulestr(rule, dtstart=start)
+        dt = recurrence.after(now) if enabled else recurrence.before(now)
+    else:
+        day = datetime.strptime(alarm["date"], "%Y-%m-%d").date()
+        dt = datetime.combine(day, time, zone)
 
-        if recurring:
-            days = recurring["days_of_week"]
-            rule = "FREQ=WEEKLY;BYDAY=" + ",".join(
-                RRULE_DAYS[DAYS.index(day)] for day in days
-            )
-            day = (start - DURATION).date()
-
-            while day <= end.date():
-                if DAYS[day.weekday()] in days:
-                    dt = datetime.combine(day, time, zone)
-                    if dt < end and dt + DURATION > start:
-                        events.append(
-                            CalendarEvent(
-                                dt,
-                                dt + DURATION,
-                                "Alarm",
-                                uid=alarm["alarm_id"],
-                                rrule=rule,
-                            )
-                        )
-
-                day += timedelta(days=1)
-        else:
-            day = datetime.strptime(alarm["date"], "%Y-%m-%d").date()
-            dt = datetime.combine(day, time, zone)
-
-            if dt < end and dt + DURATION > start:
-                events.append(
-                    CalendarEvent(dt, dt + DURATION, "Alarm", uid=alarm["alarm_id"])
-                )
-
-    return sorted(events, key=lambda event: event.start)
+    summary = "Будильник" if enabled else DISABLED
+    return CalendarEvent(dt, dt + DURATION, summary, uid=alarm["alarm_id"], rrule=rule)
 
 
-def event_to_alarm(
-    event: dict[str, Any], zone: ZoneInfo, uid: str = ""
-) -> dict[str, Any]:
+def event_to_alarm(event: dict, zone: ZoneInfo, uid: str = "") -> dict:
     start = event["dtstart"]
 
     if not isinstance(start, datetime):
         raise ServiceValidationError("An alarm requires a time")
 
     start = start.astimezone(zone)
-    alarm = {"enabled": True, "alarm_id": uid, "time": start.strftime("%H:%M")}
+    alarm = {
+        "enabled": event.get("summary") != DISABLED,
+        "alarm_id": uid,
+        "time": start.strftime("%H:%M"),
+    }
 
-    if rule := event.get("rrule"):
-        try:
-            parts = dict(part.split("=", 1) for part in rule.split(";"))
-        except ValueError as exc:
-            raise ServiceValidationError("Invalid alarm recurrence") from exc
+    if not (rule := event.get("rrule")):
+        alarm["date"] = start.strftime("%Y-%m-%d")
+        return alarm
 
-        frequency = parts.pop("FREQ", None)
-        interval = parts.pop("INTERVAL", "1")
+    try:
+        parts = dict(part.split("=", 1) for part in rule.split(";"))
+        if parts.pop("INTERVAL", "1") != "1":
+            raise ValueError
         weekdays = parts.pop("BYDAY", None)
-
-        if interval != "1" or parts:
-            raise ServiceValidationError("Unsupported alarm recurrence")
-
-        if frequency == "DAILY" and weekdays is None:
+        if parts == {"FREQ": "DAILY"} and weekdays is None:
             days = RRULE_DAYS
-        elif frequency == "WEEKLY" and weekdays:
+        elif parts == {"FREQ": "WEEKLY"} and weekdays:
             days = weekdays.split(",")
         else:
-            raise ServiceValidationError("Only daily and weekly alarms are supported")
-
-        if not all(day in RRULE_DAYS for day in days):
-            raise ServiceValidationError("Invalid alarm weekday")
-
+            raise ValueError
         alarm["recurring"] = {
             "days_of_week": [DAYS[RRULE_DAYS.index(day)] for day in days]
         }
-    else:
-        alarm["date"] = start.strftime("%Y-%m-%d")
-
+    except (KeyError, ValueError) as exc:
+        raise ServiceValidationError(
+            "Only daily and weekly alarms are supported"
+        ) from exc
     return alarm
 
 
-async def async_setup_entry(
-    hass: HomeAssistant,
-    entry: ConfigEntry[AccountData],
-    async_add_entities: AddEntitiesCallback,
-) -> None:
+async def async_setup_entry(hass, entry, async_add_entities):
     account = entry.runtime_data
 
     if not account.coordinator.quasar:
@@ -150,11 +110,11 @@ class YandexAlarmCalendar(CalendarEntity):
         | CalendarEntityFeature.DELETE_EVENT
     )
 
-    def __init__(self, coordinator: YandexCoordinator, device: dict[str, Any]) -> None:
+    def __init__(self, coordinator, device: dict) -> None:
         self.cloud = coordinator.cloud
         self.device = device
         self.device_id = device["quasar_info"]["device_id"]
-        self.alarms = []
+        self.events: list[CalendarEvent] = []
         self._attr_unique_id = f"{self.device_id}_calendar"
         self._attr_device_info = get_device_info(coordinator, device)
 
@@ -165,86 +125,48 @@ class YandexAlarmCalendar(CalendarEntity):
     @property
     def event(self) -> CalendarEvent | None:
         now = datetime.now(self.zone)
-        events = []
-
-        for alarm in self.alarms:
-            if not alarm.get("enabled"):
-                continue
-
-            if alarm.get("recurring"):
-                end = now + timedelta(days=8)
-            else:
-                day = datetime.strptime(alarm["date"], "%Y-%m-%d").date()
-                end = datetime.combine(
-                    day + timedelta(days=1), datetime.min.time(), self.zone
-                )
-
-            events.extend(alarm_events([alarm], now, end, self.zone))
-
-        return min(events, key=lambda event: event.start, default=None)
+        for event in self.events:
+            if event.summary != DISABLED and event.end > now:
+                return event
+        return None
 
     async def async_update(self) -> None:
         try:
-            self.alarms = await self.cloud.alarm.get(self.device_id)
+            alarms = await self.cloud.alarm.get(self.device_id)
+            zone = self.zone
+            events = [alarm_to_event(alarm, zone) for alarm in alarms]
+            self.events = sorted(events, key=lambda event: event.start)
             self._attr_available = True
-        except (
-            ClientError,
-            InvalidAuth,
-            TimeoutError,
-            RuntimeError,
-            ValueError,
-            KeyError,
-        ) as exc:
-            _LOGGER.debug("Cannot fetch station alarms: %s", exc)
+        except Exception:
+            _LOGGER.debug("Cannot fetch station alarms", exc_info=True)
             self._attr_available = False
 
     async def async_get_events(
         self, hass: HomeAssistant, start_date: datetime, end_date: datetime
     ) -> list[CalendarEvent]:
-        return alarm_events(self.alarms, start_date, end_date, self.zone)
+        return [e for e in self.events if e.start < end_date and e.end > start_date]
 
-    async def async_create_event(self, **kwargs: Any) -> None:
-        await self._set_alarm(event_to_alarm(kwargs, self.zone))
+    async def async_create_event(self, **kwargs) -> None:
+        await self.async_update_event("", kwargs)
 
-    async def async_update_event(
-        self, uid: str, event: dict[str, Any], **kwargs: Any
-    ) -> None:
+    async def async_update_event(self, uid: str, event: dict, **kwargs) -> None:
         if kwargs.get("recurrence_id"):
             raise ServiceValidationError("Edit the entire repeating alarm")
 
-        await self._set_alarm(event_to_alarm(event, self.zone, uid))
+        await self._change_alarm(
+            self.cloud.alarm.set(self.device, event_to_alarm(event, self.zone, uid))
+        )
 
-    async def async_delete_event(self, uid: str, **kwargs: Any) -> None:
+    async def async_delete_event(self, uid: str, **kwargs) -> None:
         if kwargs.get("recurrence_id"):
             raise ServiceValidationError("Delete the entire repeating alarm")
 
-        try:
-            await self.cloud.alarm.cancel(self.device_id, uid)
-        except InvalidAuth as exc:
-            raise HomeAssistantError("Cloud command authorization failed") from exc
-        except (
-            ClientError,
-            TimeoutError,
-            RuntimeError,
-            ValueError,
-            KeyError,
-        ) as exc:
-            raise HomeAssistantError("Cloud command failed") from exc
+        await self._change_alarm(self.cloud.alarm.cancel(self.device_id, uid))
 
-        await self.async_update_ha_state(force_refresh=True)
-
-    async def _set_alarm(self, alarm: dict[str, Any]) -> None:
+    async def _change_alarm(self, request: Awaitable[None]) -> None:
         try:
-            await self.cloud.alarm.set(self.device, alarm)
-        except InvalidAuth as exc:
-            raise HomeAssistantError("Cloud command authorization failed") from exc
-        except (
-            ClientError,
-            TimeoutError,
-            RuntimeError,
-            ValueError,
-            KeyError,
-        ) as exc:
+            await request
+        except Exception as exc:
             raise HomeAssistantError("Cloud command failed") from exc
 
         await self.async_update_ha_state(force_refresh=True)
