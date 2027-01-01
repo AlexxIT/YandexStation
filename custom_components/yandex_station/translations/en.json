@@ -292,7 +292,7 @@
         }
       },
       "input_source": {
-        "name": "Input source",
+        "name": "Source",
         "state": {
           "eight": "8",
           "five": "5",
