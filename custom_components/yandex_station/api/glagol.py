@@ -108,7 +108,7 @@ class YandexGlagol:
                 async with self.session.session.ws_connect(
                     f"wss://{host}:{port}", ssl=False, heartbeat=30
                 ) as self.ws:
-                    await self._write({"command": "softwareVersion"})
+                    await self._write({"command": "ping"})
                     while True:
                         try:
                             msg = await self.ws.receive(timeout=10)
