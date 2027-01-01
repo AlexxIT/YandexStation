@@ -40,6 +40,21 @@ def get_openable_controls(device: dict[str, Any]) -> tuple[bool, dict[str, Any] 
     return on_off, position_range
 
 
+def is_relative_valve(device: dict[str, Any]) -> bool:
+    if device.get("type") != "devices.types.openable.valve":
+        return False
+
+    on_off, position_range = get_openable_controls(device)
+    capability = get_capability(device, RANGE, "open") or {}
+    parameters = capability.get("parameters") or {}
+
+    return (
+        not on_off
+        and position_range is None
+        and parameters.get("random_access") is False
+    )
+
+
 class YandexOpenable(YandexIoTEntity):
     _attr_name = None
 

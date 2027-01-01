@@ -28,6 +28,7 @@ from .api.session import InvalidAuth
 from .hass.account import AccountData
 from .hass.coordinator import YandexCoordinator
 from .hass.entity import YandexIoTEntity
+from .hass.openable import is_relative_valve
 
 
 async def async_setup_entry(
@@ -64,6 +65,9 @@ async def async_setup_entry(
                 continue
 
             if instance in ("volume", "channel") and is_media_device(device):
+                continue
+
+            if instance == "open" and is_relative_valve(device):
                 continue
 
             step = (parameters.get("range") or {}).get("precision") or 1

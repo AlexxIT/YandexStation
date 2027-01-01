@@ -22,7 +22,7 @@ from .api.device import (
 from .hass.account import AccountData
 from .hass.coordinator import YandexCoordinator
 from .hass.entity import YandexIoTEntity
-from .hass.openable import OPENABLE_TYPES, get_openable_controls
+from .hass.openable import OPENABLE_TYPES, get_openable_controls, is_relative_valve
 
 TOGGLE_INSTANCES = {
     "backlight",
@@ -49,7 +49,7 @@ def get_native_toggles(device: dict[str, Any]) -> set[str]:
     if device_type in OPENABLE_TYPES:
         on_off, position_range = get_openable_controls(device)
 
-        if on_off or position_range is not None:
+        if on_off or position_range is not None or is_relative_valve(device):
             return {"pause"}
 
     if get_capability(device, ON_OFF) is not None:

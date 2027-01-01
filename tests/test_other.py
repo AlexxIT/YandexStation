@@ -1,8 +1,12 @@
 """Entity layout and behavior tests for other devices."""
 
 import json
+from copy import deepcopy
+from unittest.mock import AsyncMock
 
-from tests.common import DeviceTestCase
+from homeassistant.components.valve import ValveEntityFeature
+
+from tests.common import DeviceTestCase, create_entities
 
 RELEASE_DEVICES = json.loads(r"""
 {
@@ -339,7 +343,7 @@ SYNTHETIC_DEVICES = json.loads(r"""
   "unknown_capabilities": [{"type": "devices.types.other", "capabilities": [{"type": "devices.capabilities.unknown", "retrievable": true, "parameters": {"instance": "unknown"}, "state": {"instance": "unknown", "value": true}}], "properties": [{"type": "devices.properties.float", "parameters": {"instance": "unknown", "unit": "unknown"}, "state": {"instance": "unknown", "value": 42}}]}, []],
   "valve_position": [{"type": "devices.types.openable.valve", "capabilities": [{"type": "devices.capabilities.on_off", "retrievable": true, "parameters": {"instance": "on", "split": false}, "state": {"instance": "on", "value": true}}, {"type": "devices.capabilities.range", "retrievable": true, "parameters": {"instance": "open", "random_access": true, "unit": "unit.percent", "range": {"min": 0, "max": 100, "precision": 1}}, "state": {"instance": "open", "value": 50}}, {"type": "devices.capabilities.toggle", "retrievable": true, "parameters": {"instance": "pause"}, "state": {"instance": "pause", "value": false}}], "properties": []}, ["valve:device_valve"]],
   "valve_binary": [{"type": "devices.types.openable.valve", "capabilities": [{"type": "devices.capabilities.on_off", "retrievable": true, "parameters": {"instance": "on", "split": false}, "state": {"instance": "on", "value": true}}], "properties": []}, ["valve:device_valve"]],
-  "valve_relative": [{"type": "devices.types.openable.valve", "capabilities": [{"type": "devices.capabilities.range", "retrievable": true, "parameters": {"instance": "open", "random_access": false, "unit": "unit.percent", "range": {"min": 0, "max": 100, "precision": 1}}, "state": {"instance": "open", "value": 50}}], "properties": []}, ["button:device_range_open_increase", "button:device_range_open_decrease"]],
+  "valve_relative": [{"type": "devices.types.openable.valve", "capabilities": [{"type": "devices.capabilities.range", "retrievable": true, "parameters": {"instance": "open", "random_access": false, "unit": "unit.percent", "range": {"min": 0, "max": 100, "precision": 1}}, "state": {"instance": "open", "value": 50}}], "properties": []}, ["valve:device_valve"]],
   "lock": [{"type": "devices.types.openable", "capabilities": [{"type": "devices.capabilities.lock", "retrievable": true, "parameters": {"instance": "lock"}, "state": {"instance": "lock", "value": true}}], "properties": []}, ["lock:device_lock"]],
   "invalid_range": [{"type": "devices.types.other", "capabilities": [{"type": "devices.capabilities.range", "retrievable": true, "parameters": {"instance": "volume", "random_access": true, "unit": "unit.percent", "range": {"min": 100, "max": 0, "precision": 1}}, "state": {"instance": "volume", "value": 50}}], "properties": []}, []],
   "generic_ranges": [{"type": "devices.types.other", "capabilities": [{"type": "devices.capabilities.range", "retrievable": true, "parameters": {"instance": "brightness", "random_access": true, "unit": "unit.percent", "range": {"min": 0, "max": 100, "precision": 1}}, "state": {"instance": "brightness", "value": 50}}, {"type": "devices.capabilities.range", "retrievable": true, "parameters": {"instance": "humidity", "random_access": true, "unit": "unit.percent", "range": {"min": 0, "max": 100, "precision": 1}}, "state": {"instance": "humidity", "value": 50}}, {"type": "devices.capabilities.range", "retrievable": true, "parameters": {"instance": "open", "random_access": true, "unit": "unit.percent", "range": {"min": 0, "max": 100, "precision": 1}}, "state": {"instance": "open", "value": 50}}, {"type": "devices.capabilities.range", "retrievable": true, "parameters": {"instance": "volume", "random_access": true, "unit": "unit.percent", "range": {"min": 0, "max": 100, "precision": 1}}, "state": {"instance": "volume", "value": 50}}, {"type": "devices.capabilities.range", "retrievable": true, "parameters": {"instance": "channel", "random_access": true, "unit": "unit.percent", "range": {"min": 0, "max": 100, "precision": 1}}, "state": {"instance": "channel", "value": 50}}, {"type": "devices.capabilities.range", "retrievable": true, "parameters": {"instance": "temperature", "random_access": true, "unit": "unit.percent", "range": {"min": 0, "max": 100, "precision": 1}}, "state": {"instance": "temperature", "value": 50}}], "properties": []}, ["number:device_range_brightness", "number:device_range_humidity", "number:device_range_open", "number:device_range_volume", "number:device_range_channel", "number:device_range_temperature"]],
@@ -358,3 +362,59 @@ class TestOther(DeviceTestCase):
 
     async def test_synthetic_devices(self) -> None:
         await self.check_synthetic_devices(SYNTHETIC_DEVICES)
+
+    async def test_relative_valve(self) -> None:
+        for quasar in (False, True):
+            data = deepcopy(SYNTHETIC_DEVICES["valve_relative"][0])
+            entities = await create_entities(data, quasar)
+            self.assertEqual(set(entities), {"valve"})
+            valve = entities["valve"][0]
+            self.assertTrue(valve.assumed_state)
+            self.assertEqual(valve.current_valve_position, 50)
+            self.assertEqual(
+                valve.supported_features,
+                ValveEntityFeature.OPEN | ValveEntityFeature.CLOSE,
+            )
+            valve.async_send = AsyncMock()
+
+            for method, value in (
+                (valve.async_open_valve, 100),
+                (valve.async_close_valve, -100),
+            ):
+                valve.async_send.reset_mock()
+                await method()
+                valve.async_send.assert_awaited_once_with(
+                    [
+                        {
+                            "type": "devices.capabilities.range",
+                            "state": {
+                                "instance": "open",
+                                "value": value,
+                                "relative": True,
+                            },
+                        }
+                    ]
+                )
+
+            data["capabilities"][0]["state"] = None
+            entities = await create_entities(data, quasar)
+            valve = entities["valve"][0]
+            self.assertTrue(valve.assumed_state)
+            self.assertIsNone(valve.state)
+            self.assertIsNone(valve.current_valve_position)
+
+    async def test_absolute_valve(self) -> None:
+        entities = await create_entities(SYNTHETIC_DEVICES["valve_position"][0], True)
+        valve = entities["valve"][0]
+        self.assertFalse(valve.assumed_state)
+        self.assertIn(ValveEntityFeature.SET_POSITION, valve.supported_features)
+        valve.async_send = AsyncMock()
+        await valve.async_set_valve_position(25)
+        valve.async_send.assert_awaited_once_with(
+            [
+                {
+                    "type": "devices.capabilities.range",
+                    "state": {"instance": "open", "value": 25},
+                }
+            ]
+        )
