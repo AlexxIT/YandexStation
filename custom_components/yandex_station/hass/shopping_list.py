@@ -17,14 +17,20 @@ _LOGGER = logging.getLogger(__package__)
 RE_SHOPPING = re.compile(r"^\d+\) (.+)$", re.MULTILINE)
 
 
+async def shopping_get(glagol: YandexGlagol) -> str:
+    card = await glagol.send_cloud("Что в списке покупок")
+    # Алиса может ответить не про список, нельзя принять это за пустой список
+    assert "спис" in card["text"], card
+    return card["text"]
+
+
 def shopping_for_remove(shopping_data: ShoppingData, alice_data: str) -> list[str]:
     alice_items = RE_SHOPPING.findall(alice_data)
-    for_remove = [
-        alice_items.index(item["name"])
+    return [
+        item["name"]
         for item in shopping_data.items
         if item["complete"] and item["name"] in alice_items
     ]
-    return [str(i + 1) for i in sorted(for_remove)]
 
 
 def shopping_for_add(shopping_data: ShoppingData, alice_data: str) -> list[str]:
@@ -75,24 +81,20 @@ async def shopping_sync(hass: HomeAssistant, glagol: YandexGlagol):
         # magic for support new version after HA 2026.5 and old version
         data = getattr(entries[0], "runtime_data", hass.data.get("shopping_list"))
 
-        payload = {"command": "sendText", "text": "Что в списке покупок"}
-        card = await glagol.send(payload)
+        text = await shopping_get(glagol)
+        for_remove = shopping_for_remove(data, text)
+        for_add = shopping_for_add(data, text)
 
-        while for_remove := shopping_for_remove(data, card["text"]):
-            # не удаляет больше 5 элементов за раз
-            text = "Удали " + ", ".join(for_remove[:5])
-            await glagol.send({"command": "sendText", "text": text})
+        # плохо работает, если удалять или добавлять всё сразу через запятую
+        for item in for_remove:
+            await glagol.send_cloud(f"Удали из списка покупок {item}")
+        for item in for_add:
+            await glagol.send_cloud(f"Добавь в список покупок {item}")
+
+        if for_remove or for_add:
             # обновим после изменений
-            card = await glagol.send(payload)
+            text = await shopping_get(glagol)
 
-        if for_add := shopping_for_add(data, card["text"]):
-            for item in for_add:
-                # плохо работает, если добавлять всё сразу через запятую
-                text = f"Добавь в список покупок {item}"
-                await glagol.send({"command": "sendText", "text": text})
-            # обновим после изменений
-            card = await glagol.send(payload)
-
-        shopping_save(hass, data, card["text"])
+        shopping_save(hass, data, text)
     except Exception as e:
         _LOGGER.error("shopping_sync", exc_info=e)

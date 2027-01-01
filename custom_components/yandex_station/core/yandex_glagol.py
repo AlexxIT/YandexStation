@@ -227,6 +227,55 @@ class YandexGlagol:
             _LOGGER.error(f"{self.name} => local | {repr(e)}")
             return {"error": repr(e)}
 
+    async def send_cloud(self, text: str) -> dict:
+        """Запрос текстом через облако, потому что локально ответ приходит без текста."""
+        _LOGGER.debug(f"{self.name} => cloud | {text}")
+
+        request_id = str(uuid.uuid4())
+        app = {
+            "app_id": "com.yandex.iot",
+            "platform": "android",
+            "device_id": self.device["quasar_info"]["device_id"],
+            "uuid": uuid.uuid4().hex,
+        }
+        sync = {
+            "header": {
+                "namespace": "System",
+                "name": "SynchronizeState",
+                "messageId": str(uuid.uuid4()),
+            },
+            "payload": {
+                "auth_token": str(uuid.uuid4()),
+                "uuid": app["uuid"],
+                "vins": {"application": app},
+            },
+        }
+        event = {
+            "header": {
+                "namespace": "Vins",
+                "name": "TextInput",
+                "messageId": request_id,
+            },
+            "payload": {
+                "application": app,
+                "header": {"request_id": request_id},
+                "request": {"event": {"type": "text_input", "text": text}},
+            },
+        }
+
+        ws = await self.session.ws_connect("wss://uniproxy.alice.yandex.ru/uni.ws")
+        try:
+            await ws.send_json({"event": sync})
+            await ws.send_json({"event": event})
+
+            while True:
+                msg = await ws.receive_json(timeout=10)
+                directive = msg.get("directive", {})
+                if directive.get("header", {}).get("name") == "VinsResponse":
+                    return directive["payload"]["response"].get("card") or {}
+        finally:
+            await ws.close()
+
     async def reset_session(self):
         payload = {
             "command": "serverAction",
