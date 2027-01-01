@@ -1,7 +1,6 @@
 """Yandex station with local Glagol and cloud control."""
 
 import asyncio
-from math import isfinite
 from typing import Any
 
 from aiohttp import ClientError
@@ -20,7 +19,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from .state import LOCAL_FEATURES, update_player_state
 from ..api.device import RANGE, get_capability, make_action
 from ..api.glagol import YandexGlagol
-from ..api.quasar.data import QUASAR, SERVER_ACTION
+from ..api.quasar.data import SERVER_ACTION
 from ..api.quasar_info import TV_PLATFORMS
 from ..api.session import InvalidAuth, YandexSession
 from ..hass.coordinator import YandexCoordinator
@@ -46,6 +45,7 @@ class YandexStation(YandexMediaPlayer):
         self.local = False
         self.local_features = LOCAL_FEATURES
         self.last_volume = 0.5
+        self.cloud_volume = 0.5
         self.tts_lock = asyncio.Lock()
         self.tts_done = None
         self.tts_speaking = False
@@ -62,11 +62,7 @@ class YandexStation(YandexMediaPlayer):
         return get_capability(self.device, SERVER_ACTION, "phrase_action") is not None
 
     @property
-    def quasar_volume(self) -> dict[str, Any] | None:
-        return get_capability(self.device, QUASAR, "volume")
-
-    @property
-    def quasar_volume_max(self) -> int:
+    def cloud_volume_max(self) -> int:
         return 100 if self.platform in TV_PLATFORMS else 10
 
     @property
@@ -80,16 +76,10 @@ class YandexStation(YandexMediaPlayer):
                 | MediaPlayerEntityFeature.NEXT_TRACK
                 | MediaPlayerEntityFeature.PREVIOUS_TRACK
                 | MediaPlayerEntityFeature.PLAY_MEDIA
+                | MediaPlayerEntityFeature.VOLUME_SET
+                | MediaPlayerEntityFeature.VOLUME_STEP
             )
 
-            if self.quasar_volume is not None:
-                features |= (
-                    MediaPlayerEntityFeature.VOLUME_SET
-                    | MediaPlayerEntityFeature.VOLUME_STEP
-                )
-
-        if features & MediaPlayerEntityFeature.PAUSE:
-            features |= MediaPlayerEntityFeature.STOP
 
         if self.cloud_tts:
             features |= MediaPlayerEntityFeature.PLAY_MEDIA
@@ -130,6 +120,10 @@ class YandexStation(YandexMediaPlayer):
         return self.local or super().available
 
     @property
+    def assumed_state(self) -> bool:
+        return not self.local
+
+    @property
     def supported_features(self) -> MediaPlayerEntityFeature:
         if self.local:
             return self.local_features | (
@@ -165,16 +159,10 @@ class YandexStation(YandexMediaPlayer):
         if self.local:
             return self._attr_volume_level
 
-        if self.coordinator.quasar and (capability := self.quasar_volume) is not None:
-            value = (capability.get("state") or {}).get("value")
-
-            if isinstance(value, dict):
-                value = value.get("value")
-
-            if type(value) in (int, float) and isfinite(value):
-                return max(0, min(1, value / self.quasar_volume_max))
-
-        return super().volume_level
+        volume = super().volume_level
+        if volume is None and self.cloud_voice:
+            return self.cloud_volume
+        return volume
 
     @property
     def is_volume_muted(self) -> bool | None:
@@ -233,6 +221,9 @@ class YandexStation(YandexMediaPlayer):
                 self.tts_done.set()
 
         self.local_features = update_player_state(self, state)
+
+        if self._attr_volume_level is not None:
+            self.cloud_volume = self._attr_volume_level
 
         if self._attr_volume_level and self.tts_done is None:
             self.last_volume = self._attr_volume_level
@@ -329,9 +320,11 @@ class YandexStation(YandexMediaPlayer):
     async def async_set_volume_level(self, volume: float) -> None:
         if self.local:
             await self.send("setVolume", volume=round(volume, 1))
-        elif self.cloud_voice and self.quasar_volume is not None:
-            value = round(max(0, min(1, volume)) * self.quasar_volume_max)
+        elif self.cloud_voice:
+            value = round(max(0, min(1, volume)) * self.cloud_volume_max)
             await self.send_cloud(f"громкость на {value}")
+            self.cloud_volume = value / self.cloud_volume_max
+            self.async_write_ha_state()
         else:
             await super().async_set_volume_level(volume)
 
@@ -346,12 +339,11 @@ class YandexStation(YandexMediaPlayer):
         if self.local and self.volume_level is not None:
             volume = max(0, min(1, self.volume_level + direction * 0.1))
             await self.async_set_volume_level(volume)
-        elif self.cloud_voice and self.quasar_volume is not None:
-            if self.volume_level is None:
-                await self.send_cloud("громче" if direction > 0 else "тише")
-            else:
-                volume = self.volume_level + direction / self.quasar_volume_max
-                await self.async_set_volume_level(max(0, min(1, volume)))
+        elif self.cloud_voice:
+            await self.send_cloud("громче" if direction > 0 else "тише")
+            self.cloud_volume += direction / self.cloud_volume_max
+            self.cloud_volume = max(0, min(1, self.cloud_volume))
+            self.async_write_ha_state()
         else:
             await super().async_change_volume(direction)
 
