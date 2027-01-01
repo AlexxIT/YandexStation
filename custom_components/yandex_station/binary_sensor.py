@@ -12,11 +12,9 @@ from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .api.device import EVENT, get_property_instance
-from .api.quasar_info import is_station
 from .hass.account import AccountData
 from .hass.coordinator import YandexCoordinator
 from .hass.entity import YandexIoTPropertyEntity
-from .station.entity import StationDiagnosticEntity
 
 # Device class, active values, inactive values.
 SENSOR_TYPES = {
@@ -80,11 +78,6 @@ async def async_setup_entry(
     entities = []
 
     for device in account.get_devices(entry.options):
-        if is_station(device):
-            entities.append(
-                YandexLocalConnection(account.coordinator, device, "local_connection")
-            )
-
         for prop in device.get("properties", []):
             if prop.get("type") != EVENT:
                 continue
@@ -129,11 +122,3 @@ class YandexBinarySensor(YandexIoTPropertyEntity, BinarySensorEntity):
             return False
 
         return None
-
-
-class YandexLocalConnection(StationDiagnosticEntity, BinarySensorEntity):
-    _attr_device_class = BinarySensorDeviceClass.CONNECTIVITY
-
-    @property
-    def is_on(self) -> bool:
-        return self.station_state[0]

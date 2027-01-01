@@ -14,6 +14,20 @@ from ..api.device import get_capability, get_device_metadata, get_property
 from ..api.session import InvalidAuth
 
 
+def get_device_info(
+    coordinator: YandexCoordinator, device: dict[str, Any]
+) -> DeviceInfo:
+    quasar = device.get("quasar_info") or {}
+    identifier = quasar.get("device_id") if quasar.get("platform") else None
+
+    return DeviceInfo(
+        identifiers={(DOMAIN, identifier or device["id"])},
+        name=device["name"],
+        suggested_area=coordinator.get_room(device),
+        **get_device_metadata(device),
+    )
+
+
 class YandexIoTEntity(CoordinatorEntity):
     _attr_has_entity_name = True
 
@@ -23,16 +37,8 @@ class YandexIoTEntity(CoordinatorEntity):
         super().__init__(coordinator)
         self.device_id = device["id"]
 
-        quasar = device.get("quasar_info") or {}
-        identifier = quasar.get("device_id") if quasar.get("platform") else None
-
         self._attr_unique_id = f"{self.device_id}_{suffix}"
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, identifier or self.device_id)},
-            name=device["name"],
-            suggested_area=coordinator.get_room(device),
-            **get_device_metadata(device),
-        )
+        self._attr_device_info = get_device_info(coordinator, device)
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()

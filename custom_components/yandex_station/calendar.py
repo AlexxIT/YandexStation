@@ -20,7 +20,7 @@ from .api.quasar_info import is_station
 from .api.session import InvalidAuth
 from .hass.account import AccountData
 from .hass.coordinator import YandexCoordinator
-from .station.entity import station_device_info
+from .hass.entity import get_device_info
 
 SCAN_INTERVAL = timedelta(minutes=5)
 DAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
@@ -153,7 +153,7 @@ class YandexAlarmCalendar(CalendarEntity):
         self.device_id = device["quasar_info"]["device_id"]
         self.alarms = []
         self._attr_unique_id = f"{self.device_id}_calendar"
-        self._attr_device_info = station_device_info(coordinator, device)
+        self._attr_device_info = get_device_info(coordinator, device)
 
     @property
     def zone(self) -> ZoneInfo:

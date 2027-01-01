@@ -42,7 +42,7 @@ class YandexCoordinator(DataUpdateCoordinator):
         self.cloud = cloud
         self.devices = {}
         self.rooms = {}
-        self.station_states = {}
+        self.alice_states: dict[str, str] = {}
         self.update_lock = asyncio.Lock()
 
     def get_room(self, device: dict[str, Any]) -> str | None:
@@ -58,24 +58,19 @@ class YandexCoordinator(DataUpdateCoordinator):
     def device_signal(self, device_id: str) -> str:
         return f"yandex_station_{self.config_entry.entry_id}_{device_id}"
 
-    def station_signal(self, device_id: str) -> str:
-        return f"{self.device_signal(device_id)}_station"
+    def set_alice_state(self, device_id: str, value: str | None) -> None:
+        if not isinstance(value, str) or not value:
+            value = None
 
-    def get_station_state(self, device_id: str) -> tuple[bool, str | None]:
-        return self.station_states.get(device_id, (False, None))
-
-    def set_station_state(self, device_id: str, state: dict[str, Any] | None) -> None:
-        alice_state = state.get("aliceState") if state is not None else None
-        values = (
-            state is not None,
-            alice_state if isinstance(alice_state, str) else None,
-        )
-
-        if values == self.get_station_state(device_id):
+        if self.alice_states.get(device_id) == value:
             return
 
-        self.station_states[device_id] = values
-        async_dispatcher_send(self.hass, self.station_signal(device_id))
+        if value is None:
+            self.alice_states.pop(device_id, None)
+        else:
+            self.alice_states[device_id] = value
+
+        async_dispatcher_send(self.hass, f"{self.device_signal(device_id)}_alice")
 
     async def _async_update_data(self) -> dict[str, Any]:
         async with self.update_lock:

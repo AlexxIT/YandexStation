@@ -17,7 +17,6 @@ from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
-from .entity import station_device_info
 from .state import LOCAL_FEATURES, update_player_state
 from ..api.device import RANGE, get_capability, make_action
 from ..api.glagol import YandexGlagol
@@ -53,7 +52,6 @@ class YandexStation(YandexMediaPlayer):
         self.glagol = YandexGlagol(session, device_id, platform, self.update_state)
 
         self._attr_unique_id = device_id
-        self._attr_device_info = station_device_info(coordinator, device)
 
     @property
     def cloud_voice(self) -> bool:
@@ -218,14 +216,13 @@ class YandexStation(YandexMediaPlayer):
 
     @property
     def extra_state_attributes(self) -> dict[str, str] | None:
-        _, alice_state = self.coordinator.get_station_state(self.device_id)
+        alice_state = self.coordinator.alice_states.get(self.device_id)
         return {"alice_state": alice_state} if alice_state is not None else None
 
     def update_state(self, state: dict[str, Any] | None) -> None:
         self.local = state is not None
-        self.coordinator.set_station_state(self.device_id, state)
-
         state = state or {}
+        self.coordinator.set_alice_state(self.device_id, state.get("aliceState"))
 
         if self.tts_done is not None:
             alice_state = state.get("aliceState")

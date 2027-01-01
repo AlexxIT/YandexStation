@@ -166,9 +166,10 @@
       "alice_state": {
         "name": "Alice state",
         "state": {
+          "BUSY": "Thinking",
           "IDLE": "Idle",
           "LISTENING": "Listening",
-          "NONE": "None",
+          "NONE": "Speaking",
           "SPEAKING": "Speaking"
         }
       },

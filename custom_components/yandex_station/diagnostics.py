@@ -20,7 +20,7 @@ def describe_device(
             coordinator.last_update_success
             and coordinator.device_available(device["id"])
         ),
-        "local_connected": coordinator.get_station_state(device["id"])[0],
+        "local_connected": device["id"] in coordinator.alice_states,
         "device": device,
     }
 
