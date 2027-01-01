@@ -237,21 +237,27 @@ def get_property(
 
 
 def get_device_metadata(device: dict[str, Any]) -> dict[str, str]:
-    info = (device.get("parameters") or {}).get("device_info") or {}
-
-    metadata = {}
-    if is_station(device):
-        platform = device["quasar_info"]["platform"]
-        manufacturer, model = MODELS.get(platform, ("Yandex", platform))
-        metadata = {"manufacturer": manufacturer, "model": model}
-
-    metadata.update(
-        {
-            key: info[key]
-            for key in ("manufacturer", "model", "sw_version")
-            if isinstance(info.get(key), str) and info[key]
-        }
+    # `.device_info` for IoT API, `.parameters.device_info` for Quasar API
+    info = (
+        device.get("device_info")
+        or (device.get("parameters") or {}).get("device_info")
+        or {}
     )
+
+    metadata = {
+        key: value
+        for key in ("manufacturer", "model", "sw_version")
+        if (value := info.get(key)) and isinstance(value, str)
+    }
+
+    platform = (device.get("quasar_info") or {}).get("platform")
+    if platform in MODELS:
+        manufacturer, model = MODELS[platform]
+        cloud_model = metadata.get("model")
+
+        metadata["manufacturer"] = manufacturer
+        metadata["model"] = f"{model} {cloud_model}" if cloud_model else model
+
     return metadata
 
 
