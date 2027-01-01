@@ -22,6 +22,7 @@ from homeassistant.helpers.selector import (
     SelectOptionDict,
     SelectSelector,
     SelectSelectorConfig,
+    SelectSelectorMode,
     TextSelector,
     TextSelectorConfig,
     TextSelectorType,
@@ -221,7 +222,11 @@ class YandexStationOptionsFlow(OptionsFlowWithReload):
             ]
 
             schema[vol.Optional(key, default=selected)] = SelectSelector(
-                SelectSelectorConfig(options=options, multiple=True)
+                SelectSelectorConfig(
+                    options=options,
+                    multiple=True,
+                    mode=SelectSelectorMode.DROPDOWN,
+                )
             )
 
         return self.async_show_form(step_id="init", data_schema=vol.Schema(schema))
