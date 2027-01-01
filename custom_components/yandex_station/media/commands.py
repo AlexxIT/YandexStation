@@ -20,8 +20,8 @@ def update_form(name: str, **slots: str) -> dict[str, Any]:
                         {"type": "string", "name": k, "value": v}
                         for k, v in slots.items()
                     ],
-                    "resubmit": True,
                 },
+                "resubmit": True,
             },
         },
     }
