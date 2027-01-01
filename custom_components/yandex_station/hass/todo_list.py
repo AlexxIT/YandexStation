@@ -5,6 +5,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.storage import Store
 
 from ..core.yandex_glagol import YandexGlagol
+from .shopping_list import shopping_get
 
 _LOGGER = logging.getLogger(__package__)
 
@@ -44,20 +45,19 @@ def todo_for_remove(
     }
 
     for_remove = []
-    alice_indexes = {item: i for i, item in enumerate(alice_items)}
 
     # Помечены как завершенные
     for item in todo_items:
         summary = item.get("summary")
         if summary and item.get("status") == "completed" and summary in alice_items:
-            for_remove.append(alice_indexes[summary])
+            for_remove.append(summary)
 
     # Удалены пользователем из ToDo
     for summary in previous_alice_items - current_todo_items:
         if summary in alice_items:
-            for_remove.append(alice_indexes[summary])
+            for_remove.append(summary)
 
-    return [str(i + 1) for i in sorted(set(for_remove))]
+    return for_remove
 
 
 async def todo_for_add(
@@ -131,8 +131,7 @@ async def shopping_sync(
         # Элементы из списка Home Assistant
         items = await get_todo_items(hass, entity_id)
 
-        payload = {"command": "sendText", "text": "Что в списке покупок"}
-        card = await glagol.send(payload)
+        text = await shopping_get(glagol)
 
         store = Store(hass, STORE_VERSION, STORE_KEY)
         store_data = await store.async_load() or {}
@@ -140,32 +139,25 @@ async def shopping_sync(
         # Элементы ранее синхронизированные с алисой
         previous_alice_items = set(store_data.get(entity_id) or [])
 
-        # Удаляем выполненные
-        while for_remove := todo_for_remove(items, card["text"], previous_alice_items):
-            # Не удаляет больше 2-х элементов за раз
-            await glagol.send(
-                {"command": "sendText", "text": "Удали " + ", ".join(for_remove[:2])}
-            )
-            card = await glagol.send(payload)
+        for_remove = todo_for_remove(items, text, previous_alice_items)
+        for_add = await todo_for_add(items, text, previous_alice_items)
 
-        # Добавляем новые элементы в список по одному
-        if for_add := await todo_for_add(items, card["text"], previous_alice_items):
-            for item in for_add:
-                await glagol.send(
-                    {"command": "sendText", "text": f"Добавь в список покупок {item}"}
-                )
-            card = await glagol.send(payload)
+        # Удаляем выполненные и добавляем новые элементы по одному
+        for item in for_remove:
+            await glagol.send_cloud(f"Удали из списка покупок {item}")
+        for item in for_add:
+            await glagol.send_cloud(f"Добавь в список покупок {item}")
+
+        if for_remove or for_add:
+            text = await shopping_get(glagol)
 
         # Сохраняем изменения из Алисы в ToDo
-        await todo_save(hass, entity_id, card["text"])
+        await todo_save(hass, entity_id, text)
 
         # Обновляем Store
-        current_alice_items = set(RE_TODO.findall(card["text"]))
+        current_alice_items = set(RE_TODO.findall(text))
         store_data[entity_id] = current_alice_items
         await store.async_save(store_data)
-
-        # Остановим алису
-        await glagol.send({"command": "sendText", "text": "Стоп"})
 
     except Exception as e:
         _LOGGER.error("todo_sync", exc_info=e)
