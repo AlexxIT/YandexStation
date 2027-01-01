@@ -337,8 +337,59 @@ EXPECTED_RELEASE = {
 
 SYNTHETIC_DEVICES = json.loads(r"""
 {
-  "tv_relative_channel": [{"type": "devices.types.media_device.tv", "capabilities": [{"type": "devices.capabilities.range", "retrievable": true, "parameters": {"instance": "channel", "random_access": false, "unit": "unit.percent", "range": {"min": 0, "max": 100, "precision": 1}}, "state": {"instance": "channel", "value": 50}}, {"type": "devices.capabilities.range", "retrievable": true, "parameters": {"instance": "volume", "random_access": false, "unit": "unit.percent", "range": {"min": 0, "max": 100, "precision": 1}}, "state": {"instance": "volume", "value": 50}}, {"type": "devices.capabilities.mode", "retrievable": true, "parameters": {"instance": "input_source", "modes": [{"value": "hdmi1"}, {"value": "hdmi2"}]}, "state": {"instance": "input_source", "value": "hdmi1"}}, {"type": "devices.capabilities.toggle", "retrievable": true, "parameters": {"instance": "mute"}, "state": {"instance": "mute", "value": false}}], "properties": []}, ["media_player:device_media_player"]],
-  "media_without_native_controls": [{"type": "devices.types.media_device.tv", "capabilities": [], "properties": []}, []]
+  "tv_relative_channel": [
+    {
+      "type": "devices.types.media_device.tv",
+      "capabilities": [
+        {
+          "type": "devices.capabilities.range",
+          "retrievable": true,
+          "parameters": {
+            "instance": "channel",
+            "random_access": false,
+            "unit": "unit.percent",
+            "range": {"min": 0, "max": 100, "precision": 1}
+          },
+          "state": {"instance": "channel", "value": 50}
+        },
+        {
+          "type": "devices.capabilities.range",
+          "retrievable": true,
+          "parameters": {
+            "instance": "volume",
+            "random_access": false,
+            "unit": "unit.percent",
+            "range": {"min": 0, "max": 100, "precision": 1}
+          },
+          "state": {"instance": "volume", "value": 50}
+        },
+        {
+          "type": "devices.capabilities.mode",
+          "retrievable": true,
+          "parameters": {"instance": "input_source", "modes": [{"value": "hdmi1"}, {"value": "hdmi2"}]},
+          "state": {"instance": "input_source", "value": "hdmi1"}
+        },
+        {
+          "type": "devices.capabilities.toggle",
+          "retrievable": true,
+          "parameters": {"instance": "mute"},
+          "state": {"instance": "mute", "value": false}
+        }
+      ],
+      "properties": []
+    },
+    [
+      "media_player:device_media_player"
+    ]
+  ],
+  "media_without_native_controls": [
+    {
+      "type": "devices.types.media_device.tv",
+      "capabilities": [],
+      "properties": []
+    },
+    []
+  ]
 }
 """)
 

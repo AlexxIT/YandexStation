@@ -332,8 +332,66 @@ EXPECTED_RELEASE = {
 
 SYNTHETIC_DEVICES = json.loads(r"""
 {
-  "fan_without_power": [{"type": "devices.types.ventilation.fan", "capabilities": [{"type": "devices.capabilities.mode", "retrievable": true, "parameters": {"instance": "fan_speed", "modes": [{"value": "low"}, {"value": "high"}]}, "state": {"instance": "fan_speed", "value": "low"}}, {"type": "devices.capabilities.toggle", "retrievable": true, "parameters": {"instance": "oscillation"}, "state": {"instance": "oscillation", "value": true}}], "properties": []}, ["select:device_mode_fan_speed", "switch:device_toggle_oscillation"]],
-  "fan_two_modes": [{"type": "devices.types.ventilation.fan", "capabilities": [{"type": "devices.capabilities.on_off", "retrievable": true, "parameters": {"instance": "on", "split": false}, "state": {"instance": "on", "value": true}}, {"type": "devices.capabilities.mode", "retrievable": true, "parameters": {"instance": "fan_speed", "modes": [{"value": "low"}, {"value": "high"}]}, "state": {"instance": "fan_speed", "value": "low"}}, {"type": "devices.capabilities.mode", "retrievable": true, "parameters": {"instance": "work_speed", "modes": [{"value": "auto"}, {"value": "quiet"}]}, "state": {"instance": "work_speed", "value": "auto"}}, {"type": "devices.capabilities.toggle", "retrievable": true, "parameters": {"instance": "oscillation"}, "state": {"instance": "oscillation", "value": true}}], "properties": []}, ["fan:device_fan", "select:device_mode_work_speed"]]
+  "fan_without_power": [
+    {
+      "type": "devices.types.ventilation.fan",
+      "capabilities": [
+        {
+          "type": "devices.capabilities.mode",
+          "retrievable": true,
+          "parameters": {"instance": "fan_speed", "modes": [{"value": "low"}, {"value": "high"}]},
+          "state": {"instance": "fan_speed", "value": "low"}
+        },
+        {
+          "type": "devices.capabilities.toggle",
+          "retrievable": true,
+          "parameters": {"instance": "oscillation"},
+          "state": {"instance": "oscillation", "value": true}
+        }
+      ],
+      "properties": []
+    },
+    [
+      "select:device_mode_fan_speed",
+      "switch:device_toggle_oscillation"
+    ]
+  ],
+  "fan_two_modes": [
+    {
+      "type": "devices.types.ventilation.fan",
+      "capabilities": [
+        {
+          "type": "devices.capabilities.on_off",
+          "retrievable": true,
+          "parameters": {"instance": "on", "split": false},
+          "state": {"instance": "on", "value": true}
+        },
+        {
+          "type": "devices.capabilities.mode",
+          "retrievable": true,
+          "parameters": {"instance": "fan_speed", "modes": [{"value": "low"}, {"value": "high"}]},
+          "state": {"instance": "fan_speed", "value": "low"}
+        },
+        {
+          "type": "devices.capabilities.mode",
+          "retrievable": true,
+          "parameters": {"instance": "work_speed", "modes": [{"value": "auto"}, {"value": "quiet"}]},
+          "state": {"instance": "work_speed", "value": "auto"}
+        },
+        {
+          "type": "devices.capabilities.toggle",
+          "retrievable": true,
+          "parameters": {"instance": "oscillation"},
+          "state": {"instance": "oscillation", "value": true}
+        }
+      ],
+      "properties": []
+    },
+    [
+      "fan:device_fan",
+      "select:device_mode_work_speed"
+    ]
+  ]
 }
 """)
 

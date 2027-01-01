@@ -244,8 +244,39 @@ EXPECTED_RELEASE = {
 
 SYNTHETIC_DEVICES = json.loads(r"""
 {
-  "cooking_kettle_sensor_only": [{"type": "devices.types.cooking.kettle", "capabilities": [], "properties": [{"type": "devices.properties.float", "parameters": {"instance": "temperature", "unit": "unit.temperature.celsius"}, "state": {"instance": "temperature", "value": 42}}]}, ["sensor:device_float_temperature"]],
-  "kettle_mode_only": [{"type": "devices.types.cooking.kettle", "capabilities": [{"type": "devices.capabilities.mode", "retrievable": true, "parameters": {"instance": "tea_mode", "modes": [{"value": "black_tea"}, {"value": "green_tea"}]}, "state": {"instance": "tea_mode", "value": "black_tea"}}], "properties": []}, ["water_heater:device_water_heater"]]
+  "cooking_kettle_sensor_only": [
+    {
+      "type": "devices.types.cooking.kettle",
+      "capabilities": [],
+      "properties": [
+        {
+          "type": "devices.properties.float",
+          "parameters": {"instance": "temperature", "unit": "unit.temperature.celsius"},
+          "state": {"instance": "temperature", "value": 42}
+        }
+      ]
+    },
+    [
+      "sensor:device_float_temperature"
+    ]
+  ],
+  "kettle_mode_only": [
+    {
+      "type": "devices.types.cooking.kettle",
+      "capabilities": [
+        {
+          "type": "devices.capabilities.mode",
+          "retrievable": true,
+          "parameters": {"instance": "tea_mode", "modes": [{"value": "black_tea"}, {"value": "green_tea"}]},
+          "state": {"instance": "tea_mode", "value": "black_tea"}
+        }
+      ],
+      "properties": []
+    },
+    [
+      "water_heater:device_water_heater"
+    ]
+  ]
 }
 """)
 

@@ -800,11 +800,127 @@ EXPECTED_RELEASE = {
 
 SYNTHETIC_DEVICES = json.loads(r"""
 {
-  "relative_brightness": [{"type": "devices.types.light", "capabilities": [{"type": "devices.capabilities.on_off", "retrievable": true, "parameters": {"instance": "on", "split": false}, "state": {"instance": "on", "value": true}}, {"type": "devices.capabilities.range", "retrievable": true, "parameters": {"instance": "brightness", "random_access": false, "unit": "unit.percent", "range": {"min": 0, "max": 100, "precision": 1}}, "state": {"instance": "brightness", "value": 50}}], "properties": []}, ["light:device_light", "button:device_range_brightness_increase", "button:device_range_brightness_decrease"]],
-  "rgb_light": [{"type": "devices.types.light", "capabilities": [{"type": "devices.capabilities.on_off", "retrievable": true, "parameters": {"instance": "on", "split": false}, "state": {"instance": "on", "value": true}}, {"type": "devices.capabilities.color_setting", "retrievable": true, "parameters": {"instance": "rgb", "color_model": "rgb"}, "state": {"instance": "rgb", "value": 16711680}}], "properties": []}, ["light:device_light"]],
-  "temperature_light": [{"type": "devices.types.light", "capabilities": [{"type": "devices.capabilities.on_off", "retrievable": true, "parameters": {"instance": "on", "split": false}, "state": {"instance": "on", "value": true}}, {"type": "devices.capabilities.color_setting", "retrievable": true, "parameters": {"instance": "temperature_k", "temperature_k": {"min": 2700, "max": 6500}}, "state": {"instance": "temperature_k", "value": 3000}}], "properties": []}, ["light:device_light"]],
-  "light_without_power": [{"type": "devices.types.light", "capabilities": [{"type": "devices.capabilities.range", "retrievable": true, "parameters": {"instance": "brightness", "random_access": true, "unit": "unit.percent", "range": {"min": 0, "max": 100, "precision": 1}}, "state": {"instance": "brightness", "value": 50}}], "properties": []}, ["number:device_range_brightness"]],
-  "light_with_scene": [{"type": "devices.types.light", "capabilities": [{"type": "devices.capabilities.on_off", "retrievable": true, "parameters": {"instance": "on", "split": false}, "state": {"instance": "on", "value": true}}, {"type": "devices.capabilities.color_setting", "retrievable": true, "parameters": {"instance": "scene", "color_scene": {"scenes": [{"id": "reading"}]}}, "state": {"instance": "scene", "value": "reading"}}], "properties": []}, ["light:device_light"]]
+  "relative_brightness": [
+    {
+      "type": "devices.types.light",
+      "capabilities": [
+        {
+          "type": "devices.capabilities.on_off",
+          "retrievable": true,
+          "parameters": {"instance": "on", "split": false},
+          "state": {"instance": "on", "value": true}
+        },
+        {
+          "type": "devices.capabilities.range",
+          "retrievable": true,
+          "parameters": {
+            "instance": "brightness",
+            "random_access": false,
+            "unit": "unit.percent",
+            "range": {"min": 0, "max": 100, "precision": 1}
+          },
+          "state": {"instance": "brightness", "value": 50}
+        }
+      ],
+      "properties": []
+    },
+    [
+      "light:device_light",
+      "button:device_range_brightness_increase",
+      "button:device_range_brightness_decrease"
+    ]
+  ],
+  "rgb_light": [
+    {
+      "type": "devices.types.light",
+      "capabilities": [
+        {
+          "type": "devices.capabilities.on_off",
+          "retrievable": true,
+          "parameters": {"instance": "on", "split": false},
+          "state": {"instance": "on", "value": true}
+        },
+        {
+          "type": "devices.capabilities.color_setting",
+          "retrievable": true,
+          "parameters": {"instance": "rgb", "color_model": "rgb"},
+          "state": {"instance": "rgb", "value": 16711680}
+        }
+      ],
+      "properties": []
+    },
+    [
+      "light:device_light"
+    ]
+  ],
+  "temperature_light": [
+    {
+      "type": "devices.types.light",
+      "capabilities": [
+        {
+          "type": "devices.capabilities.on_off",
+          "retrievable": true,
+          "parameters": {"instance": "on", "split": false},
+          "state": {"instance": "on", "value": true}
+        },
+        {
+          "type": "devices.capabilities.color_setting",
+          "retrievable": true,
+          "parameters": {"instance": "temperature_k", "temperature_k": {"min": 2700, "max": 6500}},
+          "state": {"instance": "temperature_k", "value": 3000}
+        }
+      ],
+      "properties": []
+    },
+    [
+      "light:device_light"
+    ]
+  ],
+  "light_without_power": [
+    {
+      "type": "devices.types.light",
+      "capabilities": [
+        {
+          "type": "devices.capabilities.range",
+          "retrievable": true,
+          "parameters": {
+            "instance": "brightness",
+            "random_access": true,
+            "unit": "unit.percent",
+            "range": {"min": 0, "max": 100, "precision": 1}
+          },
+          "state": {"instance": "brightness", "value": 50}
+        }
+      ],
+      "properties": []
+    },
+    [
+      "number:device_range_brightness"
+    ]
+  ],
+  "light_with_scene": [
+    {
+      "type": "devices.types.light",
+      "capabilities": [
+        {
+          "type": "devices.capabilities.on_off",
+          "retrievable": true,
+          "parameters": {"instance": "on", "split": false},
+          "state": {"instance": "on", "value": true}
+        },
+        {
+          "type": "devices.capabilities.color_setting",
+          "retrievable": true,
+          "parameters": {"instance": "scene", "color_scene": {"scenes": [{"id": "reading"}]}},
+          "state": {"instance": "scene", "value": "reading"}
+        }
+      ],
+      "properties": []
+    },
+    [
+      "light:device_light"
+    ]
+  ]
 }
 """)
 

@@ -152,10 +152,93 @@ EXPECTED_RELEASE = {
 
 SYNTHETIC_DEVICES = json.loads(r"""
 {
-  "stateless_switch": [{"type": "devices.types.switch", "capabilities": [{"type": "devices.capabilities.on_off", "retrievable": false, "parameters": {"instance": "on", "split": false}, "state": null, "reportable": false}], "properties": []}, ["button:device_button"]],
-  "split_switch": [{"type": "devices.types.switch", "capabilities": [{"type": "devices.capabilities.on_off", "retrievable": false, "parameters": {"split": true}, "state": null, "reportable": false}], "properties": []}, ["switch:device_on"]],
-  "dimmer": [{"type": "devices.types.switch", "capabilities": [{"type": "devices.capabilities.on_off", "retrievable": true, "parameters": {"instance": "on", "split": false}, "state": {"instance": "on", "value": true}}, {"type": "devices.capabilities.range", "retrievable": true, "parameters": {"instance": "brightness", "random_access": true, "unit": "unit.percent", "range": {"min": 0, "max": 100, "precision": 1}}, "state": {"instance": "brightness", "value": 50}}], "properties": []}, ["light:device_light"]],
-  "metadata_only_socket": [{"type": "devices.types.socket", "capabilities": [{"type": "devices.capabilities.on_off", "retrievable": true, "parameters": {"instance": "on", "split": false}}], "properties": [{"type": "devices.properties.float", "parameters": {"instance": "power", "unit": "unit.watt"}, "state": {"instance": "power", "value": 42}}]}, ["switch:device_on", "sensor:device_float_power"]]
+  "stateless_switch": [
+    {
+      "type": "devices.types.switch",
+      "capabilities": [
+        {
+          "type": "devices.capabilities.on_off",
+          "retrievable": false,
+          "parameters": {"instance": "on", "split": false},
+          "state": null,
+          "reportable": false
+        }
+      ],
+      "properties": []
+    },
+    [
+      "button:device_button"
+    ]
+  ],
+  "split_switch": [
+    {
+      "type": "devices.types.switch",
+      "capabilities": [
+        {
+          "type": "devices.capabilities.on_off",
+          "retrievable": false,
+          "parameters": {"split": true},
+          "state": null,
+          "reportable": false
+        }
+      ],
+      "properties": []
+    },
+    [
+      "switch:device_on"
+    ]
+  ],
+  "dimmer": [
+    {
+      "type": "devices.types.switch",
+      "capabilities": [
+        {
+          "type": "devices.capabilities.on_off",
+          "retrievable": true,
+          "parameters": {"instance": "on", "split": false},
+          "state": {"instance": "on", "value": true}
+        },
+        {
+          "type": "devices.capabilities.range",
+          "retrievable": true,
+          "parameters": {
+            "instance": "brightness",
+            "random_access": true,
+            "unit": "unit.percent",
+            "range": {"min": 0, "max": 100, "precision": 1}
+          },
+          "state": {"instance": "brightness", "value": 50}
+        }
+      ],
+      "properties": []
+    },
+    [
+      "light:device_light"
+    ]
+  ],
+  "metadata_only_socket": [
+    {
+      "type": "devices.types.socket",
+      "capabilities": [
+        {
+          "type": "devices.capabilities.on_off",
+          "retrievable": true,
+          "parameters": {"instance": "on", "split": false}
+        }
+      ],
+      "properties": [
+        {
+          "type": "devices.properties.float",
+          "parameters": {"instance": "power", "unit": "unit.watt"},
+          "state": {"instance": "power", "value": 42}
+        }
+      ]
+    },
+    [
+      "switch:device_on",
+      "sensor:device_float_power"
+    ]
+  ]
 }
 """)
 

@@ -851,7 +851,10 @@ SYNTHETIC_DEVICES = json.loads(r"""
         }
       ]
     },
-    ["climate:device_climate", "select:device_mode_program"]
+    [
+      "climate:device_climate",
+      "select:device_mode_program"
+    ]
   ],
   "climate_thermostat_and_program": [
     {
@@ -874,11 +877,91 @@ SYNTHETIC_DEVICES = json.loads(r"""
         }
       ]
     },
-    ["climate:device_climate", "select:device_mode_program"]
+    [
+      "climate:device_climate",
+      "select:device_mode_program"
+    ]
   ],
-  "thermostat_sensor_only": [{"type": "devices.types.thermostat", "capabilities": [], "properties": [{"type": "devices.properties.float", "parameters": {"instance": "temperature", "unit": "unit.temperature.celsius"}, "state": {"instance": "temperature", "value": 42}}]}, ["sensor:device_float_temperature"]],
-  "thermostat_kelvin": [{"type": "devices.types.thermostat", "capabilities": [{"type": "devices.capabilities.on_off", "retrievable": true, "parameters": {"instance": "on", "split": false}, "state": {"instance": "on", "value": true}}, {"type": "devices.capabilities.range", "retrievable": true, "parameters": {"instance": "temperature", "random_access": true, "unit": "unit.temperature.kelvin", "range": {"min": 280, "max": 320, "precision": 1}}, "state": {"instance": "temperature", "value": 300}}], "properties": [{"type": "devices.properties.float", "parameters": {"instance": "temperature", "unit": "unit.temperature.kelvin"}, "state": {"instance": "temperature", "value": 300}}]}, ["climate:device_climate"]],
-  "thermostat_relative": [{"type": "devices.types.thermostat", "capabilities": [{"type": "devices.capabilities.on_off", "retrievable": true, "parameters": {"instance": "on", "split": false}, "state": {"instance": "on", "value": true}}, {"type": "devices.capabilities.range", "retrievable": true, "parameters": {"instance": "temperature", "random_access": false, "unit": "unit.temperature.celsius", "range": {"min": 0, "max": 100, "precision": 1}}, "state": {"instance": "temperature", "value": 50}}], "properties": []}, ["climate:device_climate", "button:device_range_temperature_increase", "button:device_range_temperature_decrease"]]
+  "thermostat_sensor_only": [
+    {
+      "type": "devices.types.thermostat",
+      "capabilities": [],
+      "properties": [
+        {
+          "type": "devices.properties.float",
+          "parameters": {"instance": "temperature", "unit": "unit.temperature.celsius"},
+          "state": {"instance": "temperature", "value": 42}
+        }
+      ]
+    },
+    [
+      "sensor:device_float_temperature"
+    ]
+  ],
+  "thermostat_kelvin": [
+    {
+      "type": "devices.types.thermostat",
+      "capabilities": [
+        {
+          "type": "devices.capabilities.on_off",
+          "retrievable": true,
+          "parameters": {"instance": "on", "split": false},
+          "state": {"instance": "on", "value": true}
+        },
+        {
+          "type": "devices.capabilities.range",
+          "retrievable": true,
+          "parameters": {
+            "instance": "temperature",
+            "random_access": true,
+            "unit": "unit.temperature.kelvin",
+            "range": {"min": 280, "max": 320, "precision": 1}
+          },
+          "state": {"instance": "temperature", "value": 300}
+        }
+      ],
+      "properties": [
+        {
+          "type": "devices.properties.float",
+          "parameters": {"instance": "temperature", "unit": "unit.temperature.kelvin"},
+          "state": {"instance": "temperature", "value": 300}
+        }
+      ]
+    },
+    [
+      "climate:device_climate"
+    ]
+  ],
+  "thermostat_relative": [
+    {
+      "type": "devices.types.thermostat",
+      "capabilities": [
+        {
+          "type": "devices.capabilities.on_off",
+          "retrievable": true,
+          "parameters": {"instance": "on", "split": false},
+          "state": {"instance": "on", "value": true}
+        },
+        {
+          "type": "devices.capabilities.range",
+          "retrievable": true,
+          "parameters": {
+            "instance": "temperature",
+            "random_access": false,
+            "unit": "unit.temperature.celsius",
+            "range": {"min": 0, "max": 100, "precision": 1}
+          },
+          "state": {"instance": "temperature", "value": 50}
+        }
+      ],
+      "properties": []
+    },
+    [
+      "climate:device_climate",
+      "button:device_range_temperature_increase",
+      "button:device_range_temperature_decrease"
+    ]
+  ]
 }
 """)
 

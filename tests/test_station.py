@@ -2751,7 +2751,27 @@ EXPECTED_RELEASE = {
 
 SYNTHETIC_DEVICES = json.loads(r"""
 {
-  "station_backlight_toggle_only": [{"type": "devices.types.smart_speaker.yandex.station.mini", "capabilities": [{"type": "devices.capabilities.toggle", "retrievable": true, "parameters": {"instance": "backlight"}, "state": {"instance": "backlight", "value": false}}], "properties": [], "quasar_info": {"device_id": "station", "platform": "yandexmini"}}, ["media_player:station", "sensor:station_alice_state", "binary_sensor:station_local_connection", "switch:device_toggle_backlight"]]
+  "station_backlight_toggle_only": [
+    {
+      "type": "devices.types.smart_speaker.yandex.station.mini",
+      "capabilities": [
+        {
+          "type": "devices.capabilities.toggle",
+          "retrievable": true,
+          "parameters": {"instance": "backlight"},
+          "state": {"instance": "backlight", "value": false}
+        }
+      ],
+      "properties": [],
+      "quasar_info": {"device_id": "station", "platform": "yandexmini"}
+    },
+    [
+      "media_player:station",
+      "sensor:station_alice_state",
+      "binary_sensor:station_local_connection",
+      "switch:device_toggle_backlight"
+    ]
+  ]
 }
 """)
 

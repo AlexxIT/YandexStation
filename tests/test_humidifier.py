@@ -268,8 +268,62 @@ EXPECTED_RELEASE = {
 
 SYNTHETIC_DEVICES = json.loads(r"""
 {
-  "humidifier_sensor_only": [{"type": "devices.types.humidifier", "capabilities": [], "properties": [{"type": "devices.properties.float", "parameters": {"instance": "humidity", "unit": "unit.percent"}, "state": {"instance": "humidity", "value": 42}}]}, ["sensor:device_float_humidity"]],
-  "humidifier_target_and_current": [{"type": "devices.types.humidifier", "capabilities": [{"type": "devices.capabilities.on_off", "retrievable": true, "parameters": {"instance": "on", "split": false}, "state": {"instance": "on", "value": true}}, {"type": "devices.capabilities.range", "retrievable": true, "parameters": {"instance": "humidity", "random_access": true, "unit": "unit.percent", "range": {"min": 0, "max": 100, "precision": 1}}, "state": {"instance": "humidity", "value": 50}}, {"type": "devices.capabilities.mode", "retrievable": true, "parameters": {"instance": "fan_speed", "modes": [{"value": "low"}, {"value": "high"}]}, "state": {"instance": "fan_speed", "value": "low"}}], "properties": [{"type": "devices.properties.float", "parameters": {"instance": "humidity", "unit": "unit.percent"}, "state": {"instance": "humidity", "value": 42}}]}, ["humidifier:device_humidifier"]]
+  "humidifier_sensor_only": [
+    {
+      "type": "devices.types.humidifier",
+      "capabilities": [],
+      "properties": [
+        {
+          "type": "devices.properties.float",
+          "parameters": {"instance": "humidity", "unit": "unit.percent"},
+          "state": {"instance": "humidity", "value": 42}
+        }
+      ]
+    },
+    [
+      "sensor:device_float_humidity"
+    ]
+  ],
+  "humidifier_target_and_current": [
+    {
+      "type": "devices.types.humidifier",
+      "capabilities": [
+        {
+          "type": "devices.capabilities.on_off",
+          "retrievable": true,
+          "parameters": {"instance": "on", "split": false},
+          "state": {"instance": "on", "value": true}
+        },
+        {
+          "type": "devices.capabilities.range",
+          "retrievable": true,
+          "parameters": {
+            "instance": "humidity",
+            "random_access": true,
+            "unit": "unit.percent",
+            "range": {"min": 0, "max": 100, "precision": 1}
+          },
+          "state": {"instance": "humidity", "value": 50}
+        },
+        {
+          "type": "devices.capabilities.mode",
+          "retrievable": true,
+          "parameters": {"instance": "fan_speed", "modes": [{"value": "low"}, {"value": "high"}]},
+          "state": {"instance": "fan_speed", "value": "low"}
+        }
+      ],
+      "properties": [
+        {
+          "type": "devices.properties.float",
+          "parameters": {"instance": "humidity", "unit": "unit.percent"},
+          "state": {"instance": "humidity", "value": 42}
+        }
+      ]
+    },
+    [
+      "humidifier:device_humidifier"
+    ]
+  ]
 }
 """)
 
