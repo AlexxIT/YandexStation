@@ -166,11 +166,7 @@ class YandexQuasar:
             result = await self.request("GET", "v3/user/devices/flat")
 
             if (devices := normalize_flat_devices(result, self.user_info)) is not None:
-                self.user_info = {
-                    **self.user_info,
-                    "devices": devices,
-                    "scenarios": await self.get_scenarios(),
-                }
+                self.user_info["devices"] = devices
                 return self.user_info
 
         result = await self.request("GET", "v3/user/devices")

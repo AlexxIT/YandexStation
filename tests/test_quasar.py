@@ -54,9 +54,7 @@ class TestQuasar(IsolatedAsyncioTestCase):
                 ],
                 "aggregates": [],
             },
-            {"scenarios": [{"id": "new"}]},
             {"devices": [a], "aggregates": []},
-            {"scenarios": []},
         ]
 
         first = await self.cloud.get_user_info()
@@ -65,7 +63,8 @@ class TestQuasar(IsolatedAsyncioTestCase):
 
         self.assertEqual(second["households"], first["households"])
         self.assertEqual(second["rooms"], first["rooms"])
-        self.assertEqual(second["scenarios"], [{"id": "new"}])
+        self.assertIs(second["scenarios"], first["scenarios"])
+        self.assertIs(third["scenarios"], first["scenarios"])
         self.assertEqual(
             [
                 (item["id"], item["household_id"], item["room"], item["state"])
@@ -88,9 +87,7 @@ class TestQuasar(IsolatedAsyncioTestCase):
                 call("GET", "v3/user/devices"),
                 call("GET", "user/scenarios"),
                 call("GET", "v3/user/devices/flat"),
-                call("GET", "user/scenarios"),
                 call("GET", "v3/user/devices/flat"),
-                call("GET", "user/scenarios"),
             ],
         )
 
@@ -130,6 +127,28 @@ class TestQuasar(IsolatedAsyncioTestCase):
                 call("GET", "v3/user/devices"),
                 call("GET", "user/scenarios"),
                 call("GET", "v3/user/devices/flat"),
+                call("GET", "v3/user/devices"),
+                call("GET", "user/scenarios"),
+            ],
+        )
+
+    async def test_periodic_full_refresh(self) -> None:
+        a = device("a", "Kitchen")
+        self.cloud.request.side_effect = [
+            {"households": [household("home", "Kitchen", a)]},
+            {"scenarios": [{"id": "old"}]},
+            {"households": [household("home", "Kitchen", a)]},
+            {"scenarios": [{"id": "new"}]},
+        ]
+        await self.cloud.get_user_info()
+        self.cloud.next_full_refresh = 0
+        data = await self.cloud.get_user_info()
+        self.assertEqual(data["scenarios"], [{"id": "new"}])
+        self.assertEqual(
+            self.cloud.request.await_args_list,
+            [
+                call("GET", "v3/user/devices"),
+                call("GET", "user/scenarios"),
                 call("GET", "v3/user/devices"),
                 call("GET", "user/scenarios"),
             ],

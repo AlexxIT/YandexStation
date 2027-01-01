@@ -142,14 +142,13 @@ def normalize_flat_devices(
         raise ValueError("Quasar response has no device list")
 
     old_devices = {device["id"]: device for device in previous["devices"]}
-    rooms = {room["id"]: room["name"] for room in previous["rooms"]}
     devices = []
 
     for item in data["devices"]:
         old = old_devices.get(item["id"])
 
         # Fetch the full topology if cached device placement may be outdated.
-        if old is None or item.get("room_name") != rooms.get(old.get("room")):
+        if old is None or item.get("room_name") != old.get("room_name"):
             return None
 
         devices.append(

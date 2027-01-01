@@ -12,7 +12,7 @@ from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from ..api.device import item_identity, merge_device
+from ..api.device import merge_device
 from ..api.iot import YandexIoT
 from ..api.quasar import YandexQuasar
 from ..api.quasar.data import normalize_device
@@ -81,28 +81,10 @@ class YandexCoordinator(DataUpdateCoordinator):
                     raise ValueError("Cloud response has no device list")
 
                 devices = {device["id"]: device for device in data["devices"]}
-                rooms = {room["id"]: room["name"] for room in data.get("rooms", [])}
+                rooms = self.rooms
 
-                if not self.quasar:
-                    for device_id, device in devices.items():
-                        if previous := self.devices.get(device_id):
-                            if "state" not in device and "state" in previous:
-                                device["state"] = previous["state"]
-
-                            for key in ("capabilities", "properties"):
-                                old_items = {
-                                    item_identity(item): item
-                                    for item in previous.get(key, [])
-                                }
-
-                                for item in device.get(key, []):
-                                    old = old_items.get(item_identity(item), {})
-
-                                    if "state" not in item and "state" in old:
-                                        item["state"] = old["state"]
-
-                                        if "last_updated" in old:
-                                            item["last_updated"] = old["last_updated"]
+                if self.data is None or data.get("rooms") != self.data.get("rooms"):
+                    rooms = {room["id"]: room["name"] for room in data.get("rooms", [])}
 
             except InvalidAuth as exc:
                 raise ConfigEntryAuthFailed("Yandex authorization failed") from exc
