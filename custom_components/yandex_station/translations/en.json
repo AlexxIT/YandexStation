@@ -234,9 +234,12 @@
           "dry_cleaning": "Dry cleaning",
           "eco": "Eco",
           "express": "Express",
+          "low": "Low",
+          "medium": "Medium",
           "mixed_cleaning": "Mixed cleaning",
           "normal": "Normal",
           "quiet": "Quiet",
+          "turbo": "Turbo",
           "wet": "Wet cleaning",
           "wet_cleaning": "Wet cleaning"
         }
