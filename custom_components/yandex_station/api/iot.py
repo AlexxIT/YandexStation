@@ -1,8 +1,11 @@
 """Yandex Smart Home cloud API."""
 
+import logging
 from typing import Any
 
 from .session import YandexSession
+
+_LOGGER = logging.getLogger(__name__)
 
 
 class YandexIoT:
@@ -10,6 +13,9 @@ class YandexIoT:
         self.session = session
 
     async def request(self, method: str, path: str, **kwargs: Any) -> dict[str, Any]:
+        if method != "GET":
+            _LOGGER.debug("IoT %s %s: %s", method, path, kwargs.get("json"))
+
         result = await self.session.request(
             method,
             f"https://api.iot.yandex.net/v1.0/{path}",

@@ -1,6 +1,7 @@
 """Cookie-authenticated Yandex Smart Home API."""
 
 import asyncio
+import logging
 import re
 from typing import Any
 from urllib.parse import urlsplit
@@ -13,6 +14,8 @@ from .settings import QuasarSettings
 from .updates import QuasarUpdates
 from ..device import COLOR_SETTING
 from ..session import InvalidAuth, YandexSession
+
+_LOGGER = logging.getLogger(__name__)
 
 BASE = "https://iot.quasar.yandex.ru/m"
 
@@ -125,6 +128,9 @@ class YandexQuasar:
 
         if method != "GET" and "headers" not in kwargs:
             kwargs["headers"] = {"x-csrf-token": self.csrf_token}
+
+        if method != "GET":
+            _LOGGER.debug("Quasar %s %s: %s", method, path, kwargs.get("json"))
 
         async with self.session.request(
             method,

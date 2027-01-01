@@ -184,6 +184,8 @@ class YandexGlagol:
             if self.ws is not ws or ws.closed:
                 raise RuntimeError("Station disconnected")
 
+            _LOGGER.debug("Glagol %s send: %s", self.device_id, payload)
+
             await ws.send_json(
                 {
                     "conversationToken": token,
