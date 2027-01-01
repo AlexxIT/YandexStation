@@ -162,16 +162,6 @@
       "water_meter": {
         "name": "Счётчик воды"
       },
-      "alice_state": {
-        "name": "Состояние Алисы",
-        "state": {
-          "BUSY": "Думает",
-          "IDLE": "Ожидает",
-          "LISTENING": "Слушает",
-          "NONE": "Говорит",
-          "SPEAKING": "Говорит"
-        }
-      },
       "occupancy": {
         "name": "Количество людей"
       },

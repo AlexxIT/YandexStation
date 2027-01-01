@@ -162,16 +162,6 @@
       "water_meter": {
         "name": "Water meter"
       },
-      "alice_state": {
-        "name": "Alice state",
-        "state": {
-          "BUSY": "Thinking",
-          "IDLE": "Idle",
-          "LISTENING": "Listening",
-          "NONE": "Speaking",
-          "SPEAKING": "Speaking"
-        }
-      },
       "occupancy": {
         "name": "People count"
       },

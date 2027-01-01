@@ -24,6 +24,7 @@ from custom_components.yandex_station.hass.const import DOMAIN
 from custom_components.yandex_station.hass.coordinator import YandexCoordinator
 
 ENTITY_CLASSES = {
+    "assist_satellite": "AssistSatelliteEntity",
     "binary_sensor": "BinarySensorEntity",
     "button": "ButtonEntity",
     "calendar": "CalendarEntity",
@@ -71,7 +72,7 @@ async def create_entities(data: dict[str, Any], quasar: bool) -> dict[str, list[
     coordinator.last_update_success = True
     coordinator.get_room.return_value = None
     coordinator.device_available.return_value = True
-    coordinator.get_station_state.return_value = (False, None)
+    coordinator.alice_states = {}
     entry.runtime_data = AccountData(session, cloud, coordinator)
 
     result = {}

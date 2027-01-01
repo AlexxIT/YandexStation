@@ -20,6 +20,7 @@ from .hass.discovery import StationDiscovery
 from .hass.services import async_setup_services
 
 PLATFORMS = [
+    Platform.ASSIST_SATELLITE,
     Platform.BINARY_SENSOR,
     Platform.BUTTON,
     Platform.CALENDAR,

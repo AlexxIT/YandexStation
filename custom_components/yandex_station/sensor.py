@@ -10,7 +10,6 @@ from homeassistant.components.sensor import (
 )
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
@@ -22,10 +21,9 @@ from .api.device import (
     is_humidifier_device,
     is_water_heater_device,
 )
-from .api.quasar_info import is_station
 from .hass.account import AccountData
 from .hass.coordinator import YandexCoordinator
-from .hass.entity import YandexIoTPropertyEntity, get_device_info
+from .hass.entity import YandexIoTPropertyEntity
 
 SENSOR_TYPES = {
     ("amperage", "unit.ampere"): (SensorDeviceClass.CURRENT, "A"),
@@ -70,9 +68,6 @@ async def async_setup_entry(
     entities = []
 
     for device in account.get_devices(entry.options):
-        if is_station(device):
-            entities.append(YandexAliceState(account.coordinator, device))
-
         for prop in device.get("properties", []):
             instance = get_property_instance(prop)
 
@@ -159,51 +154,3 @@ class YandexChargingStatus(YandexIoTPropertyEntity, SensorEntity):
         value = self.property_value
 
         return value if value in self.options else None
-
-
-class YandexAliceState(SensorEntity):
-    _attr_has_entity_name = True
-    _attr_should_poll = False
-    _attr_entity_category = EntityCategory.DIAGNOSTIC
-    _attr_translation_key = "alice_state"
-    _attr_icon = "mdi:account-voice"
-
-    def __init__(
-        self, coordinator: YandexCoordinator, device: dict[str, Any]
-    ) -> None:
-        self.coordinator = coordinator
-        self.device_id = device["id"]
-        self._attr_unique_id = f"{device['quasar_info']['device_id']}_alice_state"
-        self._attr_device_info = get_device_info(coordinator, device)
-
-    async def async_added_to_hass(self) -> None:
-        await super().async_added_to_hass()
-
-        self.async_on_remove(
-            self.coordinator.async_add_listener(self.async_write_ha_state)
-        )
-        self.async_on_remove(
-            async_dispatcher_connect(
-                self.hass,
-                self.coordinator.device_signal(self.device_id),
-                self.async_write_ha_state,
-            )
-        )
-        self.async_on_remove(
-            async_dispatcher_connect(
-                self.hass,
-                f"{self.coordinator.device_signal(self.device_id)}_alice",
-                self.async_write_ha_state,
-            )
-        )
-
-    @property
-    def available(self) -> bool:
-        return self.native_value is not None or (
-            self.coordinator.last_update_success
-            and self.coordinator.device_available(self.device_id)
-        )
-
-    @property
-    def native_value(self) -> str | None:
-        return self.coordinator.alice_states.get(self.device_id)
