@@ -14,10 +14,9 @@
       },
       "tokens": {
         "title": "OAuth tokens",
-        "description": "Use an X-token for full authorization or a smart home token for limited IoT API access. Both can also be supplied.",
+        "description": "Enter an X-token or a smart home token. The token type is detected automatically.",
         "data": {
-          "x_token": "X-token",
-          "iot_token": "Smart home token"
+          "token": "Token"
         }
       }
     },
@@ -25,7 +24,7 @@
       "invalid_auth": "Invalid credentials",
       "cannot_connect": "Unable to connect",
       "qr_pending": "Login not confirmed yet",
-      "token_required": "Enter at least one token"
+      "token_required": "Enter a token"
     }
   },
   "options": {

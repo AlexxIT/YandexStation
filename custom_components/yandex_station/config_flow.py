@@ -130,50 +130,36 @@ class YandexStationConfigFlow(ConfigFlow, domain=DOMAIN):
         errors = {}
 
         if user_input is not None:
-            data = {k: v.strip() for k, v in user_input.items() if v.strip()}
+            token = user_input["token"].strip()
 
-            if data == {"iot_token": "demo"} and self.context.get("source") != "reauth":
+            if token == "demo" and self.context.get("source") != "reauth":
                 await self.async_set_unique_id("demo")
                 self._abort_if_unique_id_configured()
                 return self.async_create_entry(
                     title="Yandex Demo",
-                    data=data,
+                    data={"iot_token": token},
                     options={"include_homes": ["demo"]},
                 )
 
-            if not data:
+            if not token:
                 errors["base"] = "token_required"
             else:
-                title = "Yandex IoT"
-
-                for key, validator in (
-                    ("x_token", self.yandex.validate_full),
-                    ("iot_token", self.yandex.validate_iot),
-                ):
-                    if key not in data:
-                        continue
-
+                try:
                     try:
-                        result = await validator(data[key])
-
-                        if key == "x_token":
-                            title = result
+                        title = await self.yandex.validate_full(token)
                     except InvalidAuth:
-                        errors[key] = "invalid_auth"
-                    except (ClientError, TimeoutError, ValueError, KeyError):
-                        errors[key] = "cannot_connect"
+                        await self.yandex.validate_iot(token)
+                        return self.finish_auth("Yandex IoT", {"iot_token": token})
 
-                if not errors:
-                    return self.finish_auth(title=title, data=data)
+                    return self.finish_auth(title, {"x_token": token})
+                except InvalidAuth:
+                    errors["base"] = "invalid_auth"
+                except (ClientError, TimeoutError, ValueError, KeyError):
+                    errors["base"] = "cannot_connect"
 
         return self.async_show_form(
             step_id="tokens",
-            data_schema=vol.Schema(
-                {
-                    vol.Optional("x_token"): PASSWORD,
-                    vol.Optional("iot_token"): PASSWORD,
-                }
-            ),
+            data_schema=vol.Schema({vol.Required("token"): PASSWORD}),
             errors=errors,
         )
 
