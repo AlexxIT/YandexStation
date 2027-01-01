@@ -1,5 +1,6 @@
 """Station alarms exposed as a Home Assistant calendar."""
 
+import logging
 from datetime import datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -22,7 +23,8 @@ from .hass.account import AccountData
 from .hass.coordinator import YandexCoordinator
 from .hass.entity import get_device_info
 
-SCAN_INTERVAL = timedelta(minutes=5)
+_LOGGER = logging.getLogger(__name__)
+
 DAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 RRULE_DAYS = ("MO", "TU", "WE", "TH", "FR", "SA", "SU")
 DURATION = timedelta(minutes=1)
@@ -130,11 +132,12 @@ async def async_setup_entry(
     if not account.coordinator.quasar:
         return
 
-    async_add_entities(
+    entities = (
         YandexAlarmCalendar(account.coordinator, device)
         for device in account.get_devices(entry.options)
         if is_station(device) and get_capability(device, ALARM) is not None
     )
+    async_add_entities(entities, update_before_add=True)
 
 
 class YandexAlarmCalendar(CalendarEntity):
@@ -191,7 +194,8 @@ class YandexAlarmCalendar(CalendarEntity):
             RuntimeError,
             ValueError,
             KeyError,
-        ):
+        ) as exc:
+            _LOGGER.debug("Cannot fetch station alarms: %s", exc)
             self._attr_available = False
 
     async def async_get_events(

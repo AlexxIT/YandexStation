@@ -18,7 +18,12 @@ class QuasarAlarm:
 
     async def request(self, path: str, payload: dict[str, Any]) -> dict[str, Any]:
         return await self._request(
-            "POST", path, base=ALARM_BASE, headers=ALARM_HEADERS, json=payload
+            "POST",
+            path,
+            base=ALARM_BASE,
+            headers=ALARM_HEADERS,
+            json=payload,
+            check_json_status=False,
         )
 
     async def get(self, device_id: str) -> list[dict[str, Any]]:

@@ -122,6 +122,7 @@ class YandexQuasar:
         path: str,
         *,
         base: str = BASE,
+        check_json_status: bool = True,
         **kwargs: Any,
     ) -> dict[str, Any]:
         url = f"{base}/{path}"
@@ -150,7 +151,7 @@ class YandexQuasar:
 
             result = await response.json()
 
-        if result.get("status") != "ok":
+        if check_json_status and result.get("status") != "ok":
             raise RuntimeError(
                 f"Quasar API error: {result.get('code', result.get('status'))}"
             )
