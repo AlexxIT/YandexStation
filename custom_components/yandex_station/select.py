@@ -47,30 +47,6 @@ MODE_INSTANCES = {
 }
 
 
-def get_native_modes(device: dict[str, Any]) -> set[str]:
-    if is_media_device(device):
-        return {"input_source"}
-
-    if device.get("type") == KETTLE:
-        return {"tea_mode"}
-
-    if get_capability(device, ON_OFF) is None:
-        return set()
-
-    device_type = device.get("type")
-
-    if is_climate_device(device):
-        return {"thermostat", "fan_speed", "swing", get_hvac_mode_instance(device)}
-
-    if device_type in FAN_DEVICE_TYPES or device_type == "devices.types.humidifier":
-        return {get_speed_instance(device)}
-
-    if device_type == "devices.types.vacuum_cleaner":
-        return {"work_speed"}
-
-    return set()
-
-
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: ConfigEntry[AccountData],
@@ -130,3 +106,27 @@ class YandexSelect(YandexIoTEntity, SelectEntity):
 
     async def async_select_option(self, option: str) -> None:
         await self.async_send([make_action(MODE, self.instance, option)])
+
+
+def get_native_modes(device: dict[str, Any]) -> set[str]:
+    if is_media_device(device):
+        return {"input_source"}
+
+    if device.get("type") == KETTLE:
+        return {"tea_mode"}
+
+    if get_capability(device, ON_OFF) is None:
+        return set()
+
+    device_type = device.get("type")
+
+    if is_climate_device(device):
+        return {"thermostat", "fan_speed", "swing", get_hvac_mode_instance(device)}
+
+    if device_type in FAN_DEVICE_TYPES or device_type == "devices.types.humidifier":
+        return {get_speed_instance(device)}
+
+    if device_type == "devices.types.vacuum_cleaner":
+        return {"work_speed"}
+
+    return set()

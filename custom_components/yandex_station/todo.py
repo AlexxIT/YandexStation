@@ -35,44 +35,6 @@ HEADER = re.compile(
 )
 
 
-def parse_items(payload: dict[str, Any]) -> list[str]:
-    response = payload["response"]
-    cards = [response.get("card") or {}, *response.get("cards", [])]
-    for card in cards:
-        body = card.get("body") or {}
-        if isinstance(body, dict) and body.get("log_id") == "shopping_list_card":
-            names = [
-                next(
-                    child["text"]
-                    for container in item["items"]
-                    if container.get("type") == "container"
-                    for child in container["items"]
-                    if child.get("type") == "shoppingListItemTitle"
-                )
-                for item in body["states"][0]["div"]["items"]
-            ]
-            break
-    else:
-        text = next((card["text"] for card in cards if card.get("text")), "").strip()
-        if EMPTY.fullmatch(text):
-            return []
-
-        lines = text.splitlines()
-        names = re.findall(r"^\d+\) (.+)$", text, re.MULTILINE)
-        header = HEADER.fullmatch(lines[0]) if lines else None
-        if not names or not (
-            (header and int(header[1]) == len(names))
-            or lines[0].casefold() == "вот что сейчас в вашем списке покупок:"
-        ):
-            raise ValueError("Alice did not return a shopping list")
-
-    # Names are also used as UIDs.
-    if len({name.casefold() for name in names}) != len(names):
-        raise ValueError("Duplicate Alice shopping items")
-
-    return names
-
-
 async def async_setup_entry(hass, entry, async_add_entities):
     account = entry.runtime_data
     if account.session.x_token and isinstance(account.cloud, YandexQuasar):
@@ -148,3 +110,41 @@ class YandexShoppingList(TodoListEntity):
             self._attr_available = False
             self.async_write_ha_state()
             raise HomeAssistantError("Alice shopping list command failed") from exc
+
+
+def parse_items(payload: dict[str, Any]) -> list[str]:
+    response = payload["response"]
+    cards = [response.get("card") or {}, *response.get("cards", [])]
+    for card in cards:
+        body = card.get("body") or {}
+        if isinstance(body, dict) and body.get("log_id") == "shopping_list_card":
+            names = [
+                next(
+                    child["text"]
+                    for container in item["items"]
+                    if container.get("type") == "container"
+                    for child in container["items"]
+                    if child.get("type") == "shoppingListItemTitle"
+                )
+                for item in body["states"][0]["div"]["items"]
+            ]
+            break
+    else:
+        text = next((card["text"] for card in cards if card.get("text")), "").strip()
+        if EMPTY.fullmatch(text):
+            return []
+
+        lines = text.splitlines()
+        names = re.findall(r"^\d+\) (.+)$", text, re.MULTILINE)
+        header = HEADER.fullmatch(lines[0]) if lines else None
+        if not names or not (
+            (header and int(header[1]) == len(names))
+            or lines[0].casefold() == "вот что сейчас в вашем списке покупок:"
+        ):
+            raise ValueError("Alice did not return a shopping list")
+
+    # Names are also used as UIDs.
+    if len({name.casefold() for name in names}) != len(names):
+        raise ValueError("Duplicate Alice shopping items")
+
+    return names

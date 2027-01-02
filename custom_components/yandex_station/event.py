@@ -23,15 +23,6 @@ EVENT_TYPES = {
 }
 
 
-def get_event_timestamp(prop: dict[str, Any]) -> float | None:
-    timestamp = prop.get("last_updated")
-
-    if type(timestamp) in (int, float) and isfinite(timestamp) and timestamp > 0:
-        return timestamp
-
-    return None
-
-
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: ConfigEntry[AccountData],
@@ -101,3 +92,12 @@ class YandexEvent(YandexIoTPropertyEntity, EventEntity):
                 self.last_updated = timestamp
 
         super()._handle_coordinator_update()
+
+
+def get_event_timestamp(prop: dict[str, Any]) -> float | None:
+    timestamp = prop.get("last_updated")
+
+    if type(timestamp) in (int, float) and isfinite(timestamp) and timestamp > 0:
+        return timestamp
+
+    return None

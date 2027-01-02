@@ -27,65 +27,6 @@ ALARM = "devices.capabilities.alarm"
 DISABLED = "Выключен"
 
 
-def alarm_to_event(alarm: dict, zone: ZoneInfo) -> CalendarEvent:
-    enabled = alarm["enabled"]
-    time = datetime.strptime(alarm["time"], "%H:%M").time()
-    rule = None
-
-    if recurring := alarm.get("recurring"):
-        days = [RRULE_DAYS[DAYS.index(day)] for day in recurring["days_of_week"]]
-        rule = "FREQ=WEEKLY;BYDAY=" + ",".join(days)
-
-        now = datetime.now(zone)
-        start = datetime.combine(now.date() - timedelta(days=7), time, zone)
-        recurrence = rrulestr(rule, dtstart=start)
-        dt = recurrence.after(now) if enabled else recurrence.before(now)
-    else:
-        day = datetime.strptime(alarm["date"], "%Y-%m-%d").date()
-        dt = datetime.combine(day, time, zone)
-
-    summary = "Будильник" if enabled else DISABLED
-    return CalendarEvent(dt, dt + DURATION, summary, uid=alarm["alarm_id"], rrule=rule)
-
-
-def event_to_alarm(event: dict, zone: ZoneInfo, uid: str = "") -> dict:
-    start = event["dtstart"]
-
-    if not isinstance(start, datetime):
-        raise ServiceValidationError("An alarm requires a time")
-
-    start = start.astimezone(zone)
-    alarm = {
-        "enabled": event.get("summary") != DISABLED,
-        "alarm_id": uid,
-        "time": start.strftime("%H:%M"),
-    }
-
-    if not (rule := event.get("rrule")):
-        alarm["date"] = start.strftime("%Y-%m-%d")
-        return alarm
-
-    try:
-        parts = dict(part.split("=", 1) for part in rule.split(";"))
-        if parts.pop("INTERVAL", "1") != "1":
-            raise ValueError
-        weekdays = parts.pop("BYDAY", None)
-        if parts == {"FREQ": "DAILY"} and weekdays is None:
-            days = RRULE_DAYS
-        elif parts == {"FREQ": "WEEKLY"} and weekdays:
-            days = weekdays.split(",")
-        else:
-            raise ValueError
-        alarm["recurring"] = {
-            "days_of_week": [DAYS[RRULE_DAYS.index(day)] for day in days]
-        }
-    except (KeyError, ValueError) as exc:
-        raise ServiceValidationError(
-            "Only daily and weekly alarms are supported"
-        ) from exc
-    return alarm
-
-
 async def async_setup_entry(hass, entry, async_add_entities):
     account = entry.runtime_data
 
@@ -170,3 +111,62 @@ class YandexAlarmCalendar(CalendarEntity):
             raise HomeAssistantError("Cloud command failed") from exc
 
         await self.async_update_ha_state(force_refresh=True)
+
+
+def alarm_to_event(alarm: dict, zone: ZoneInfo) -> CalendarEvent:
+    enabled = alarm["enabled"]
+    time = datetime.strptime(alarm["time"], "%H:%M").time()
+    rule = None
+
+    if recurring := alarm.get("recurring"):
+        days = [RRULE_DAYS[DAYS.index(day)] for day in recurring["days_of_week"]]
+        rule = "FREQ=WEEKLY;BYDAY=" + ",".join(days)
+
+        now = datetime.now(zone)
+        start = datetime.combine(now.date() - timedelta(days=7), time, zone)
+        recurrence = rrulestr(rule, dtstart=start)
+        dt = recurrence.after(now) if enabled else recurrence.before(now)
+    else:
+        day = datetime.strptime(alarm["date"], "%Y-%m-%d").date()
+        dt = datetime.combine(day, time, zone)
+
+    summary = "Будильник" if enabled else DISABLED
+    return CalendarEvent(dt, dt + DURATION, summary, uid=alarm["alarm_id"], rrule=rule)
+
+
+def event_to_alarm(event: dict, zone: ZoneInfo, uid: str = "") -> dict:
+    start = event["dtstart"]
+
+    if not isinstance(start, datetime):
+        raise ServiceValidationError("An alarm requires a time")
+
+    start = start.astimezone(zone)
+    alarm = {
+        "enabled": event.get("summary") != DISABLED,
+        "alarm_id": uid,
+        "time": start.strftime("%H:%M"),
+    }
+
+    if not (rule := event.get("rrule")):
+        alarm["date"] = start.strftime("%Y-%m-%d")
+        return alarm
+
+    try:
+        parts = dict(part.split("=", 1) for part in rule.split(";"))
+        if parts.pop("INTERVAL", "1") != "1":
+            raise ValueError
+        weekdays = parts.pop("BYDAY", None)
+        if parts == {"FREQ": "DAILY"} and weekdays is None:
+            days = RRULE_DAYS
+        elif parts == {"FREQ": "WEEKLY"} and weekdays:
+            days = weekdays.split(",")
+        else:
+            raise ValueError
+        alarm["recurring"] = {
+            "days_of_week": [DAYS[RRULE_DAYS.index(day)] for day in days]
+        }
+    except (KeyError, ValueError) as exc:
+        raise ServiceValidationError(
+            "Only daily and weekly alarms are supported"
+        ) from exc
+    return alarm

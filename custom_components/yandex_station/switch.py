@@ -38,30 +38,6 @@ TOGGLE_INSTANCES = {
 }
 
 
-def get_native_toggles(device: dict[str, Any]) -> set[str]:
-    device_type = device.get("type")
-    if is_media_device(device):
-        native = {"pause", "mute"}
-        if get_light_power(device) is not None:
-            native.add("backlight")
-        return native
-
-    if device_type in OPENABLE_TYPES:
-        on_off, position_range = get_openable_controls(device)
-
-        if on_off or position_range is not None or is_relative_valve(device):
-            return {"pause"}
-
-    if get_capability(device, ON_OFF) is not None:
-        if device_type in FAN_DEVICE_TYPES:
-            return {"oscillation"}
-
-        if device_type == "devices.types.vacuum_cleaner":
-            return {"pause"}
-
-    return set()
-
-
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: ConfigEntry[AccountData],
@@ -160,3 +136,27 @@ class YandexToggle(YandexIoTEntity, SwitchEntity):
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         await self.async_send([make_action(TOGGLE, self.instance, False)])
+
+
+def get_native_toggles(device: dict[str, Any]) -> set[str]:
+    device_type = device.get("type")
+    if is_media_device(device):
+        native = {"pause", "mute"}
+        if get_light_power(device) is not None:
+            native.add("backlight")
+        return native
+
+    if device_type in OPENABLE_TYPES:
+        on_off, position_range = get_openable_controls(device)
+
+        if on_off or position_range is not None or is_relative_valve(device):
+            return {"pause"}
+
+    if get_capability(device, ON_OFF) is not None:
+        if device_type in FAN_DEVICE_TYPES:
+            return {"oscillation"}
+
+        if device_type == "devices.types.vacuum_cleaner":
+            return {"pause"}
+
+    return set()

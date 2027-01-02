@@ -34,64 +34,6 @@ UNITS = {
 }
 
 
-def get_native_ranges(device: dict[str, Any]) -> set[str]:
-    native = set()
-    device_type = device.get("type") or ""
-
-    if is_media_device(device):
-        native.add("volume")
-
-    if device_type in OPENABLE_TYPES:
-        native.add("open")
-
-    if device_type == KETTLE and get_kettle_temperature(device) is not None:
-        native.add("temperature")
-
-    if get_light_power(device) is not None:
-        native.add("brightness")
-
-    if get_capability(device, ON_OFF) is None:
-        return native
-
-    if is_climate_device(device):
-        capability = get_capability(device, RANGE, "temperature") or {}
-        parameters = capability.get("parameters") or {}
-
-        if parameters.get("unit") in TEMPERATURE_OFFSETS:
-            native.add("temperature")
-
-    if device_type == "devices.types.humidifier":
-        native.add("humidity")
-
-    return native
-
-
-def get_range_limits(parameters: dict[str, Any]) -> tuple[float, float, float] | None:
-    limits = parameters.get("range") or {}
-    minimum = limits.get("min")
-    maximum = limits.get("max")
-
-    if parameters.get("instance") in ("brightness", "humidity", "open"):
-        if minimum is None:
-            minimum = 0
-
-        if maximum is None:
-            maximum = 100
-
-    precision = limits.get("precision") or 1
-
-    if not all(
-        type(value) in (int, float) and isfinite(value)
-        for value in (minimum, maximum, precision)
-    ):
-        return None
-
-    if minimum >= maximum or precision <= 0:
-        return None
-
-    return minimum, maximum, precision
-
-
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: ConfigEntry[AccountData],
@@ -178,3 +120,61 @@ class YandexNumber(YandexIoTEntity, NumberEntity):
             value = round(max(minimum, min(maximum, value)), 6)
 
         await self.async_send([make_action(RANGE, self.instance, value)])
+
+
+def get_native_ranges(device: dict[str, Any]) -> set[str]:
+    native = set()
+    device_type = device.get("type") or ""
+
+    if is_media_device(device):
+        native.add("volume")
+
+    if device_type in OPENABLE_TYPES:
+        native.add("open")
+
+    if device_type == KETTLE and get_kettle_temperature(device) is not None:
+        native.add("temperature")
+
+    if get_light_power(device) is not None:
+        native.add("brightness")
+
+    if get_capability(device, ON_OFF) is None:
+        return native
+
+    if is_climate_device(device):
+        capability = get_capability(device, RANGE, "temperature") or {}
+        parameters = capability.get("parameters") or {}
+
+        if parameters.get("unit") in TEMPERATURE_OFFSETS:
+            native.add("temperature")
+
+    if device_type == "devices.types.humidifier":
+        native.add("humidity")
+
+    return native
+
+
+def get_range_limits(parameters: dict[str, Any]) -> tuple[float, float, float] | None:
+    limits = parameters.get("range") or {}
+    minimum = limits.get("min")
+    maximum = limits.get("max")
+
+    if parameters.get("instance") in ("brightness", "humidity", "open"):
+        if minimum is None:
+            minimum = 0
+
+        if maximum is None:
+            maximum = 100
+
+    precision = limits.get("precision") or 1
+
+    if not all(
+        type(value) in (int, float) and isfinite(value)
+        for value in (minimum, maximum, precision)
+    ):
+        return None
+
+    if minimum >= maximum or precision <= 0:
+        return None
+
+    return minimum, maximum, precision
