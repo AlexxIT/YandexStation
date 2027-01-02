@@ -77,6 +77,32 @@ def apply_station_settings(
         config["locale"] = settings["locale"]
 
 
+def apply_equalizer(result: dict[str, Any], option: str) -> None:
+    schema = result["equalizer"]
+    config = result["quasar_config"]
+
+    if not (eq := config.get("equalizer")):
+        config["equalizer"] = eq = {
+            "bands": [
+                {"gain": 0, "freq": band["freq"], "width": band["width"]}
+                for band in schema["bands"]
+            ],
+            "custom_preset_bands": [0] * len(schema["bands"]),
+            "active_preset_id": "custom",
+        }
+
+    eq["enabled"] = option != "off"
+    if option != "off":
+        eq["active_preset_id"] = option
+        gains = (
+            eq["custom_preset_bands"]
+            if option == "custom"
+            else schema["presets"][option]["bands_gain"]
+        )
+        for band, gain in zip(eq["bands"], gains, strict=True):
+            band["gain"] = gain
+
+
 class QuasarSettings:
     def __init__(self, request: Callable[..., Awaitable[dict[str, Any]]]) -> None:
         self.request = request
@@ -121,6 +147,9 @@ class QuasarSettings:
             for key, value in user_settings.items():
                 await self.request("POST", "user/settings", json={key: value})
 
+    async def get_station_config(self, device_id: str) -> dict[str, Any]:
+        return await self.request("GET", f"v2/user/devices/{device_id}/configuration")
+
     async def set_station(
         self, device: dict[str, Any], settings: dict[str, Any]
     ) -> None:
@@ -128,9 +157,7 @@ class QuasarSettings:
         platform = device["quasar_info"]["platform"]
 
         async with self.lock:
-            result = await self.request(
-                "GET", f"v2/user/devices/{device_id}/configuration"
-            )
+            result = await self.get_station_config(device_id)
             config = result["quasar_config"]
             version = result["quasar_config_version"]
 
@@ -138,6 +165,9 @@ class QuasarSettings:
                 raise ValueError("Invalid Station configuration")
 
             apply_station_settings(config, platform, settings)
+
+            if "equalizer" in settings:
+                apply_equalizer(result, settings["equalizer"])
 
             await self.request(
                 "POST",

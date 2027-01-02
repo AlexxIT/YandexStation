@@ -222,6 +222,13 @@
       }
     },
     "select": {
+      "equalizer": {
+        "name": "Эквалайзер",
+        "state": {
+          "off": "Выключен",
+          "custom": "Своя настройка"
+        }
+      },
       "cleanup_mode": {
         "name": "Режим уборки",
         "state": {

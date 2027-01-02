@@ -1,10 +1,12 @@
 """Additional operating modes of Yandex Smart Home devices."""
 
+import logging
 from typing import Any
 
 from homeassistant.components.select import SelectEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
@@ -21,9 +23,12 @@ from .api.device import (
     is_media_device,
     make_action,
 )
+from .api.quasar_info import is_station
 from .hass.account import AccountData
 from .hass.coordinator import YandexCoordinator
-from .hass.entity import YandexIoTEntity
+from .hass.entity import YandexIoTEntity, get_device_info
+
+_LOGGER = logging.getLogger(__name__)
 
 MODE_INSTANCES = {
     "cleanup_mode",
@@ -56,6 +61,16 @@ async def async_setup_entry(
     entities = []
 
     for device in account.get_devices(entry.options):
+        if account.coordinator.quasar and is_station(device):
+            try:
+                result = await account.cloud.settings.get_station_config(device["id"])
+                if result.get("equalizer"):
+                    entities.append(
+                        YandexEqualizer(account.coordinator, device, result)
+                    )
+            except Exception:
+                _LOGGER.debug("Cannot fetch station equalizer", exc_info=True)
+
         native_modes = get_native_modes(device)
 
         for capability in device.get("capabilities", []):
@@ -106,6 +121,59 @@ class YandexSelect(YandexIoTEntity, SelectEntity):
 
     async def async_select_option(self, option: str) -> None:
         await self.async_send([make_action(MODE, self.instance, option)])
+
+
+class YandexEqualizer(SelectEntity):
+    _attr_has_entity_name = True
+    _attr_entity_registry_enabled_default = False
+    _attr_icon = "mdi:equalizer"
+    _attr_translation_key = "equalizer"
+    _attr_should_poll = False
+
+    def __init__(
+        self,
+        coordinator: YandexCoordinator,
+        device: dict[str, Any],
+        result: dict[str, Any],
+    ) -> None:
+        self.settings = coordinator.cloud.settings
+        self.device = device
+        self._attr_unique_id = f"{device['quasar_info']['device_id']}_equalizer"
+        self._attr_device_info = get_device_info(coordinator, device)
+        self.update_config(result)
+
+    def update_config(self, result: dict[str, Any]) -> None:
+        self.presets = {"off": "off", "custom": "custom"}
+        self.presets.update(
+            (key, preset["name"])
+            for key, preset in result["equalizer"]["presets"].items()
+        )
+        self._attr_options = list(self.presets.values())
+        eq = result["quasar_config"].get("equalizer") or {}
+        self._attr_current_option = (
+            self.presets.get(eq["active_preset_id"]) if eq.get("enabled") else "off"
+        )
+        self._attr_available = True
+
+    async def async_update(self) -> None:
+        try:
+            self.update_config(
+                await self.settings.get_station_config(self.device["id"])
+            )
+        except Exception:
+            _LOGGER.debug("Cannot fetch station equalizer", exc_info=True)
+            self._attr_available = False
+
+    async def async_select_option(self, option: str) -> None:
+        try:
+            preset = next(key for key, name in self.presets.items() if name == option)
+            await self.settings.set_station(self.device, {"equalizer": preset})
+        except Exception as exc:
+            raise HomeAssistantError("Cannot change station equalizer") from exc
+
+        self._attr_current_option = option
+        self._attr_available = True
+        self.async_write_ha_state()
 
 
 def get_native_modes(device: dict[str, Any]) -> set[str]:

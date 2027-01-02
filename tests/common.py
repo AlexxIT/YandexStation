@@ -12,7 +12,7 @@ import unittest
 from copy import deepcopy
 from types import SimpleNamespace
 from typing import Any
-from unittest.mock import Mock
+from unittest.mock import AsyncMock, Mock
 
 from custom_components import yandex_station
 from custom_components.yandex_station.api.iot import YandexIoT
@@ -42,19 +42,24 @@ ENTITY_CLASSES = {
     "select": "SelectEntity",
     "sensor": "SensorEntity",
     "switch": "SwitchEntity",
+    "todo": "TodoListEntity",
     "vacuum": "StateVacuumEntity",
     "valve": "ValveEntity",
     "water_heater": "WaterHeaterEntity",
 }
 
 
-async def create_entities(data: dict[str, Any], quasar: bool) -> dict[str, list[Any]]:
+async def create_entities(
+    data: dict[str, Any], quasar: bool, station_config: dict | None = None
+) -> dict[str, list[Any]]:
     device = {"id": "device", "name": "Device", **deepcopy(data)}
     if quasar:
         device = normalize_device(device)
 
     session = YandexSession(Mock(), iot_token="test")
     cloud = YandexQuasar(session) if quasar else YandexIoT(session)
+    if quasar:
+        cloud.settings.request = AsyncMock(return_value=station_config or {})
 
     discovery = Mock()
     hass = SimpleNamespace(data={DOMAIN: discovery})

@@ -222,6 +222,13 @@
       }
     },
     "select": {
+      "equalizer": {
+        "name": "Equalizer",
+        "state": {
+          "off": "Off",
+          "custom": "Custom"
+        }
+      },
       "cleanup_mode": {
         "name": "Cleaning mode",
         "state": {
