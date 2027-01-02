@@ -1,4 +1,4 @@
-"""Quasar API for station alarms."""
+"""Quasar API for alarms and reminders."""
 
 from collections.abc import Awaitable, Callable
 from typing import Any
@@ -16,13 +16,15 @@ class QuasarAlarm:
     def __init__(self, request: Callable[..., Awaitable[dict[str, Any]]]) -> None:
         self._request = request
 
-    async def request(self, path: str, payload: dict[str, Any]) -> dict[str, Any]:
+    async def request(
+        self, path: str, payload: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
         return await self._request(
-            "POST",
+            "GET" if payload is None else "POST",
             path,
             base=ALARM_BASE,
             headers=ALARM_HEADERS,
-            json=payload,
+            **({"json": payload} if payload is not None else {}),
             check_json_status=False,
         )
 
@@ -39,4 +41,17 @@ class QuasarAlarm:
         await self.request(
             "cancel_alarms",
             {"device_alarm_ids": [{"device_id": device_id, "alarm_id": alarm_id}]},
+        )
+
+    async def get_reminders(self) -> list[dict[str, Any]]:
+        result = await self.request("get_reminders")
+        return result["reminders"]
+
+    async def set_reminder(self, reminder: dict[str, Any]) -> None:
+        path = "update_reminder" if reminder.get("id") else "create_reminder"
+        await self.request(path, reminder)
+
+    async def cancel_reminder(self, reminder_id: str) -> None:
+        await self.request(
+            "cancel_reminders", {"cancel_selected": {"reminder_ids": [reminder_id]}}
         )

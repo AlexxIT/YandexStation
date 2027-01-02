@@ -104,6 +104,9 @@
     "calendar": {
       "alarms": {
         "name": "Будильники"
+      },
+      "reminders": {
+        "name": "Напоминания"
       }
     },
     "sensor": {

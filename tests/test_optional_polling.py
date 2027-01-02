@@ -17,6 +17,7 @@ class TestOptionalPolling(IsolatedAsyncioTestCase):
         session = YandexSession(Mock(), x_token="test")
         cloud = YandexQuasar(session)
         cloud.alarm.get = AsyncMock(return_value=[])
+        cloud.alarm.get_reminders = AsyncMock(return_value=[])
         cloud.settings.request = AsyncMock(
             return_value={
                 "equalizer": {"presets": {}, "bands": []},
@@ -35,6 +36,7 @@ class TestOptionalPolling(IsolatedAsyncioTestCase):
             "quasar_info": {"device_id": "station", "platform": "yandexmini"},
             "capabilities": [{"type": "devices.capabilities.alarm"}],
         }
+        coordinator.devices = {"device": device}
         account = SimpleNamespace(
             coordinator=coordinator,
             session=session,
@@ -48,12 +50,18 @@ class TestOptionalPolling(IsolatedAsyncioTestCase):
             data={DATA_INSTANCES: {}},
         )
 
-        for module, domain, request in (
-            (calendar, "calendar", cloud.alarm.get),
-            (select, "select", cloud.settings.request),
-            (todo, "todo", cloud.alice.request),
+        for module, domain, request, entity_class in (
+            (calendar, "calendar", cloud.alarm.get, calendar.YandexAlarmCalendar),
+            (
+                calendar,
+                "calendar",
+                cloud.alarm.get_reminders,
+                calendar.YandexReminderCalendar,
+            ),
+            (select, "select", cloud.settings.request, select.YandexEqualizer),
+            (todo, "todo", cloud.alice.request, todo.YandexShoppingList),
         ):
-            with self.subTest(domain=domain):
+            with self.subTest(entity=entity_class.__name__):
                 entities = []
 
                 def add_entities(new_entities, update_before_add=False):
@@ -61,8 +69,11 @@ class TestOptionalPolling(IsolatedAsyncioTestCase):
                     entities.extend(new_entities)
 
                 await module.async_setup_entry(hass, entry, add_entities)
-                self.assertEqual(len(entities), 1)
-                entity = entities[0]
+                matches = [
+                    entity for entity in entities if isinstance(entity, entity_class)
+                ]
+                self.assertEqual(len(matches), 1)
+                entity = matches[0]
                 self.assertFalse(entity.entity_registry_enabled_default)
                 self.assertTrue(entity.should_poll)
                 self.assertEqual(module.SCAN_INTERVAL.total_seconds(), 900)

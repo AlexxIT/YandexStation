@@ -104,6 +104,9 @@
     "calendar": {
       "alarms": {
         "name": "Alarms"
+      },
+      "reminders": {
+        "name": "Reminders"
       }
     },
     "sensor": {
