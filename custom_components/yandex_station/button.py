@@ -25,7 +25,7 @@ from .api.device import (
     make_action,
 )
 from .api.session import InvalidAuth
-from .hass.account import AccountData
+from .hass.account import AccountData, get_account_device_info
 from .hass.coordinator import YandexCoordinator
 from .hass.entity import YandexIoTEntity
 from .hass.openable import is_relative_valve
@@ -143,6 +143,9 @@ class YandexScenario(CoordinatorEntity, ButtonEntity):
         self._attr_unique_id = f"scenario_{self.scenario_id}"
         self._attr_name = scenario["name"]
         self._attr_icon = "mdi:play"
+        self._attr_device_info = get_account_device_info(
+            coordinator.config_entry.entry_id
+        )
 
     @property
     def available(self) -> bool:

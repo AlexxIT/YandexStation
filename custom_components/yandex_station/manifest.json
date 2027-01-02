@@ -3,7 +3,7 @@
   "name": "Яндекс Станция",
   "codeowners": ["@AlexxIT"],
   "config_flow": true,
-  "dependencies": ["assist_satellite", "media_source", "stream", "zeroconf"],
+  "dependencies": ["assist_satellite", "conversation", "media_source", "stream", "zeroconf"],
   "documentation": "https://github.com/AlexxIT/YandexStation",
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/AlexxIT/YandexStation/issues",

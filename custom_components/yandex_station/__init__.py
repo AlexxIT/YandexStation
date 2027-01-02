@@ -13,7 +13,7 @@ from homeassistant.helpers.aiohttp_client import async_create_clientsession
 from .api.iot import YandexIoT
 from .api.quasar import YandexQuasar
 from .api.session import InvalidAuth, YandexSession
-from .hass.account import AccountData
+from .hass.account import AccountData, get_account_device_info
 from .hass.const import DOMAIN
 from .hass.coordinator import YandexCoordinator
 from .hass.discovery import StationDiscovery
@@ -26,6 +26,7 @@ PLATFORMS = [
     Platform.CALENDAR,
     Platform.CAMERA,
     Platform.CLIMATE,
+    Platform.CONVERSATION,
     Platform.COVER,
     Platform.EVENT,
     Platform.FAN,
@@ -80,6 +81,7 @@ async def async_setup_entry(
         cloud = await hass.async_add_executor_job(YandexDemo, session)
     elif session.x_token:
         cloud = YandexQuasar(session)
+        cloud.alice.timezone = hass.config.time_zone
     else:
         cloud = YandexIoT(session)
 
@@ -102,8 +104,12 @@ def async_remove_stale_devices(
     hass: HomeAssistant, entry: ConfigEntry[AccountData]
 ) -> None:
     identifiers = set()
+    account = entry.runtime_data
 
-    for device in entry.runtime_data.get_devices(entry.options):
+    if account.session.x_token or account.user_info.get("scenarios"):
+        identifiers.update(get_account_device_info(entry.entry_id).identifiers)
+
+    for device in account.get_devices(entry.options):
         identifiers.add((DOMAIN, device["id"]))
 
         if device_id := (device.get("quasar_info") or {}).get("device_id"):

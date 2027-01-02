@@ -6,9 +6,10 @@ import re
 from typing import Any
 from urllib.parse import urlsplit
 
-from aiohttp import ClientTimeout
+from aiohttp import ClientTimeout, ClientWebSocketResponse, WSServerHandshakeError
 
 from .alarm import QuasarAlarm
+from .alice import QuasarAlice
 from .data import SERVER_ACTION, normalize_flat_devices, normalize_user_info
 from .settings import QuasarSettings
 from .updates import QuasarUpdates
@@ -41,6 +42,7 @@ class YandexQuasar:
         self.lock = asyncio.Lock()
 
         self.alarm = QuasarAlarm(self.request)
+        self.alice = QuasarAlice(self.ws_connect)
         self.settings = QuasarSettings(self.request)
         self.updates = QuasarUpdates(self.session)
 
@@ -115,6 +117,31 @@ class YandexQuasar:
                 await self.authorize()
 
             return await self._request(method, path, **kwargs)
+
+    async def ws_connect(self, url: str, **kwargs: Any) -> ClientWebSocketResponse:
+        async with self.lock:
+            if self.csrf_token is None:
+                self.session.cookie_jar.clear()
+                await self.authorize()
+
+            try:
+                async with asyncio.timeout(20):
+                    return await self.session.ws_connect(url, **kwargs)
+            except WSServerHandshakeError as exc:
+                if exc.status not in (401, 403):
+                    raise
+
+                self.csrf_token = None
+                self.session.cookie_jar.clear()
+                await self.authorize()
+
+            try:
+                async with asyncio.timeout(20):
+                    return await self.session.ws_connect(url, **kwargs)
+            except WSServerHandshakeError as exc:
+                if exc.status in (401, 403):
+                    self.csrf_token = None
+                raise
 
     async def _request(
         self,

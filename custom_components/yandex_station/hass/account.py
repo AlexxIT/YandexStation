@@ -4,11 +4,23 @@ from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from typing import Any
 
+from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
+
+from .const import DOMAIN
 from .coordinator import YandexCoordinator
 from ..api.iot import YandexIoT
 from ..api.quasar import YandexQuasar
 from ..api.quasar_info import is_station
 from ..api.session import YandexSession
+
+
+def get_account_device_info(entry_id: str) -> DeviceInfo:
+    return DeviceInfo(
+        identifiers={(DOMAIN, f"{entry_id}_service")},
+        entry_type=DeviceEntryType.SERVICE,
+        name="Дом с Алисой",
+        manufacturer="Яндекс",
+    )
 
 
 @dataclass
