@@ -96,6 +96,11 @@
         }
       }
     },
+    "todo": {
+      "shopping_list": {
+        "name": "Список покупок"
+      }
+    },
     "calendar": {
       "alarms": {
         "name": "Будильники"

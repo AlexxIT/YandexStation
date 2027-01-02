@@ -27,6 +27,19 @@ class QuasarAlice:
         }
 
     async def ask(self, text: str, dialog_id: str = "") -> tuple[str, str]:
+        payload = await self.request(text, dialog_id)
+        dialog_id = payload.get("header", {}).get("dialog_id") or dialog_id
+        response = payload.get("response") or {}
+        answer = (response.get("card") or {}).get("text") or "\n".join(
+            card["text"] for card in response.get("cards", [])
+            if card.get("text")
+        )
+        if not answer:
+            raise ValueError("Alice response has no text")
+
+        return answer, dialog_id
+
+    async def request(self, text: str, dialog_id: str = "") -> dict[str, Any]:
         ws = await self.ws_connect(
             URL,
             origin="https://alice.yandex.ru",
@@ -61,7 +74,7 @@ class QuasarAlice:
 
     async def text_input(
         self, ws: ClientWebSocketResponse, text: str, dialog_id: str
-    ) -> tuple[str, str]:
+    ) -> dict[str, Any]:
         # Never repeat a command automatically after it has been sent.
         async with asyncio.timeout(30):
             mid = uuid4().hex
@@ -96,18 +109,7 @@ class QuasarAlice:
                     },
                 }
             })
-            payload = await self.receive(ws, "VinsResponse", mid)
-
-        dialog_id = payload.get("header", {}).get("dialog_id") or dialog_id
-        response = payload.get("response") or {}
-        answer = (response.get("card") or {}).get("text") or "\n".join(
-            card["text"] for card in response.get("cards", [])
-            if card.get("text")
-        )
-        if not answer:
-            raise ValueError("Alice response has no text")
-
-        return answer, dialog_id
+            return await self.receive(ws, "VinsResponse", mid)
 
     @staticmethod
     async def receive(

@@ -38,6 +38,7 @@ PLATFORMS = [
     Platform.SELECT,
     Platform.SENSOR,
     Platform.SWITCH,
+    Platform.TODO,
     Platform.VACUUM,
     Platform.VALVE,
     Platform.WATER_HEATER,
