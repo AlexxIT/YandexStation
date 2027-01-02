@@ -1,6 +1,7 @@
 """Additional operating modes of Yandex Smart Home devices."""
 
 import logging
+from datetime import timedelta
 from typing import Any
 
 from homeassistant.components.select import SelectEntity
@@ -29,6 +30,8 @@ from .hass.coordinator import YandexCoordinator
 from .hass.entity import YandexIoTEntity, get_device_info
 
 _LOGGER = logging.getLogger(__name__)
+
+SCAN_INTERVAL = timedelta(minutes=15)
 
 MODE_INSTANCES = {
     "cleanup_mode",
@@ -62,14 +65,7 @@ async def async_setup_entry(
 
     for device in account.get_devices(entry.options):
         if account.coordinator.quasar and is_station(device):
-            try:
-                result = await account.cloud.settings.get_station_config(device["id"])
-                if result.get("equalizer"):
-                    entities.append(
-                        YandexEqualizer(account.coordinator, device, result)
-                    )
-            except Exception:
-                _LOGGER.debug("Cannot fetch station equalizer", exc_info=True)
+            entities.append(YandexEqualizer(account.coordinator, device))
 
         native_modes = get_native_modes(device)
 
@@ -128,21 +124,27 @@ class YandexEqualizer(SelectEntity):
     _attr_entity_registry_enabled_default = False
     _attr_icon = "mdi:equalizer"
     _attr_translation_key = "equalizer"
-    _attr_should_poll = False
+    _attr_options: list[str] = []
 
     def __init__(
         self,
         coordinator: YandexCoordinator,
         device: dict[str, Any],
-        result: dict[str, Any],
     ) -> None:
         self.settings = coordinator.cloud.settings
         self.device = device
         self._attr_unique_id = f"{device['quasar_info']['device_id']}_equalizer"
         self._attr_device_info = get_device_info(coordinator, device)
-        self.update_config(result)
+        self.presets: dict[str, str] = {}
 
     def update_config(self, result: dict[str, Any]) -> None:
+        if not result.get("equalizer"):
+            self.presets = {}
+            self._attr_options = []
+            self._attr_current_option = None
+            self._attr_available = False
+            return
+
         self.presets = {"off": "off", "custom": "custom"}
         self.presets.update(
             (key, preset["name"])
@@ -155,7 +157,14 @@ class YandexEqualizer(SelectEntity):
         )
         self._attr_available = True
 
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        await self.async_update()
+
     async def async_update(self) -> None:
+        if not self.enabled:
+            return
+
         try:
             self.update_config(
                 await self.settings.get_station_config(self.device["id"])

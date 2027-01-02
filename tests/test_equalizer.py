@@ -44,6 +44,8 @@ class TestEqualizer(IsolatedAsyncioTestCase):
         self.request = self.entity.settings.request
         self.request.side_effect = self.handle_request
         self.version = 0
+        self.request.assert_not_awaited()
+        await self.entity.async_added_to_hass()
 
     async def handle_request(self, method, path, **kwargs):
         if method == "GET":
@@ -60,7 +62,7 @@ class TestEqualizer(IsolatedAsyncioTestCase):
         self.assertEqual(entity.unique_id, "station_equalizer")
         self.assertEqual(entity.options, ["off", "custom", "ТВ", "Хаус"])
         self.assertEqual(entity.current_option, "off")
-        self.assertFalse(entity.should_poll)
+        self.assertTrue(entity.should_poll)
         self.request.assert_awaited_once_with(
             "GET", "v2/user/devices/device/configuration"
         )
@@ -110,9 +112,16 @@ class TestEqualizer(IsolatedAsyncioTestCase):
         self.assertEqual(entity.async_write_ha_state.call_count, 3)
 
     async def test_discovery(self):
-        for quasar, result in ((True, {}), (False, CONFIG)):
-            entities = await create_entities(STATION, quasar, result)
-            self.assertNotIn("select", entities)
+        entities = await create_entities(STATION, False, CONFIG)
+        self.assertNotIn("select", entities)
+
+        entities = await create_entities(STATION, True, {})
+        entity = entities["select"][0]
+        entity.settings.request.assert_not_awaited()
+        await entity.async_added_to_hass()
+        self.assertFalse(entity.available)
+        self.assertEqual(entity.options, [])
+        self.assertIsNone(entity.current_option)
 
     async def test_api_failure(self):
         self.request.side_effect = RuntimeError("API error")

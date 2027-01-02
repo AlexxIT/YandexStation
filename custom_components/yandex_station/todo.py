@@ -38,14 +38,12 @@ HEADER = re.compile(
 async def async_setup_entry(hass, entry, async_add_entities):
     account = entry.runtime_data
     if account.session.x_token and isinstance(account.cloud, YandexQuasar):
-        async_add_entities(
-            [YandexShoppingList(entry.entry_id, account.cloud.alice)],
-            update_before_add=True,
-        )
+        async_add_entities([YandexShoppingList(entry.entry_id, account.cloud.alice)])
 
 
 class YandexShoppingList(TodoListEntity):
     _attr_has_entity_name = True
+    _attr_entity_registry_enabled_default = False
     _attr_translation_key = "shopping_list"
     _attr_supported_features = (
         TodoListEntityFeature.CREATE_TODO_ITEM
@@ -66,7 +64,14 @@ class YandexShoppingList(TodoListEntity):
         ]
         self._attr_available = True
 
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        await self.async_update()
+
     async def async_update(self) -> None:
+        if not self.enabled:
+            return
+
         try:
             await self._refresh()
         except Exception:

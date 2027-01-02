@@ -2597,68 +2597,82 @@ EXPECTED_RELEASE = {
     "station/yandexmodule": [
         "assist_satellite:station_assist_satellite",
         "media_player:station",
+        "select:station_equalizer",
     ],
     "station/yandexmodule_2": [
         "assist_satellite:station_assist_satellite",
         "media_player:station",
+        "select:station_equalizer",
     ],
     "station/yandex_tv_mt9256_cvte": [
         "assist_satellite:station_assist_satellite",
         "media_player:station",
+        "select:station_equalizer",
     ],
     "station/monet": [
         "assist_satellite:station_assist_satellite",
         "media_player:station",
+        "select:station_equalizer",
     ],
     "station/lightcomm": [
         "assist_satellite:station_assist_satellite",
         "calendar:station_calendar",
         "media_player:station",
+        "select:station_equalizer",
     ],
     "station/elari_a98": [
         "assist_satellite:station_assist_satellite",
         "calendar:station_calendar",
         "media_player:station",
+        "select:station_equalizer",
     ],
     "station/linkplay_a98": [
         "assist_satellite:station_assist_satellite",
         "calendar:station_calendar",
         "media_player:station",
+        "select:station_equalizer",
     ],
     "station/linkplay_a98_without_alarm": [
         "assist_satellite:station_assist_satellite",
         "media_player:station",
+        "select:station_equalizer",
     ],
     "station/yandexstation": [
         "assist_satellite:station_assist_satellite",
         "calendar:station_calendar",
         "media_player:station",
+        "select:station_equalizer",
     ],
     "station/bergamot": [
         "assist_satellite:station_assist_satellite",
         "calendar:station_calendar",
         "media_player:station",
+        "select:station_equalizer",
     ],
     "station/chiron": [
         "assist_satellite:station_assist_satellite",
         "calendar:station_calendar",
         "media_player:station",
+        "select:station_equalizer",
     ],
     "station/cucumber_motion": [
         "assist_satellite:station_assist_satellite",
         "binary_sensor:device_event_motion",
         "calendar:station_calendar",
         "media_player:station",
+        "select:station_equalizer",
     ],
     "station/cucumber": [
         "assist_satellite:station_assist_satellite",
         "calendar:station_calendar",
         "media_player:station",
+        "select:station_equalizer",
     ],
     "station/mango": [
         "assist_satellite:station_assist_satellite",
         "calendar:station_calendar",
         "media_player:station",
+        "select:station_equalizer",
         "sensor:device_event_charging_status",
         "sensor:device_float_battery_level",
     ],
@@ -2666,35 +2680,42 @@ EXPECTED_RELEASE = {
         "assist_satellite:station_assist_satellite",
         "calendar:station_calendar",
         "media_player:station",
+        "select:station_equalizer",
     ],
     "station/yandexmidi": [
         "assist_satellite:station_assist_satellite",
         "calendar:station_calendar",
         "media_player:station",
+        "select:station_equalizer",
     ],
     "station/yandexmini": [
         "assist_satellite:station_assist_satellite",
         "calendar:station_calendar",
         "media_player:station",
+        "select:station_equalizer",
     ],
     "station/yandexmini_2_clock": [
         "assist_satellite:station_assist_satellite",
         "calendar:station_calendar",
         "media_player:station",
+        "select:station_equalizer",
     ],
     "station/yandexmini_2_no_clock": [
         "assist_satellite:station_assist_satellite",
         "calendar:station_calendar",
         "media_player:station",
+        "select:station_equalizer",
     ],
     "station/yandexmini_2_no_alarm": [
         "assist_satellite:station_assist_satellite",
         "media_player:station",
+        "select:station_equalizer",
     ],
     "station/nebula": [
         "assist_satellite:station_assist_satellite",
         "calendar:station_calendar",
         "media_player:station",
+        "select:station_equalizer",
         "sensor:device_float_humidity",
         "sensor:device_float_temperature",
     ],
@@ -2704,23 +2725,27 @@ EXPECTED_RELEASE = {
         "calendar:station_calendar",
         "light:device_light",
         "media_player:station",
+        "select:station_equalizer",
     ],
     "station/orion": [
         "assist_satellite:station_assist_satellite",
         "calendar:station_calendar",
         "light:device_light",
         "media_player:station",
+        "select:station_equalizer",
     ],
     "station/plum": [
         "assist_satellite:station_assist_satellite",
         "calendar:station_calendar",
         "media_player:station",
+        "select:station_equalizer",
         "sensor:device_float_battery_level",
     ],
     "station/yandexstation_2": [
         "assist_satellite:station_assist_satellite",
         "calendar:station_calendar",
         "media_player:station",
+        "select:station_equalizer",
     ],
 }
 
@@ -2743,6 +2768,7 @@ SYNTHETIC_DEVICES = json.loads(r"""
     [
       "assist_satellite:station_assist_satellite",
       "media_player:station",
+      "select:station_equalizer",
       "switch:device_toggle_backlight"
     ]
   ]
@@ -2808,7 +2834,11 @@ class TestStation(DeviceTestCase):
                     [
                         "assist_satellite:station_assist_satellite",
                         "media_player:station",
-                        *(["calendar:station_calendar"] if quasar else []),
+                        *(
+                            ["calendar:station_calendar", "select:station_equalizer"]
+                            if quasar
+                            else []
+                        ),
                     ],
                     quasar,
                 )
@@ -2854,6 +2884,7 @@ class TestStation(DeviceTestCase):
                     [
                         "assist_satellite:station_assist_satellite",
                         "media_player:station",
+                        "select:station_equalizer",
                     ],
                     quasar=True,
                 )

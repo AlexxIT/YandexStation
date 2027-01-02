@@ -230,6 +230,7 @@ class DeviceTestCase(unittest.IsolatedAsyncioTestCase):
                         entity
                         for entity in expected
                         if not entity.startswith(("camera:", "calendar:"))
+                        and entity != "select:station_equalizer"
                     ]
 
                 with self.subTest(device=name, quasar=quasar):
@@ -247,6 +248,15 @@ class DeviceTestCase(unittest.IsolatedAsyncioTestCase):
     async def check_synthetic_devices(self, synthetic_devices) -> None:
         for name, (device, expected) in synthetic_devices.items():
             for quasar in (False, True):
+                layout = (
+                    expected
+                    if quasar
+                    else [
+                        entity
+                        for entity in expected
+                        if entity != "select:station_equalizer"
+                    ]
+                )
                 for state in ("present", "missing", "null"):
                     data = (
                         device
@@ -254,7 +264,7 @@ class DeviceTestCase(unittest.IsolatedAsyncioTestCase):
                         else without_states(device, state == "missing")
                     )
                     with self.subTest(device=name, quasar=quasar, state=state):
-                        await self.assert_layout(data, expected, quasar)
+                        await self.assert_layout(data, layout, quasar)
 
     async def check_release_states(self, release_devices, checks) -> None:
         for name, expected in checks.items():

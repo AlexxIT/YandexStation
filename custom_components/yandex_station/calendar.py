@@ -20,6 +20,8 @@ from .hass.entity import get_device_info
 
 _LOGGER = logging.getLogger(__name__)
 
+SCAN_INTERVAL = timedelta(minutes=15)
+
 DAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 RRULE_DAYS = ("MO", "TU", "WE", "TH", "FR", "SA", "SU")
 DURATION = timedelta(minutes=1)
@@ -33,12 +35,11 @@ async def async_setup_entry(hass, entry, async_add_entities):
     if not account.coordinator.quasar:
         return
 
-    entities = (
+    async_add_entities(
         YandexAlarmCalendar(account.coordinator, device)
         for device in account.get_devices(entry.options)
         if is_station(device) and get_capability(device, ALARM) is not None
     )
-    async_add_entities(entities, update_before_add=True)
 
 
 class YandexAlarmCalendar(CalendarEntity):
@@ -71,7 +72,14 @@ class YandexAlarmCalendar(CalendarEntity):
                 return event
         return None
 
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        await self.async_update()
+
     async def async_update(self) -> None:
+        if not self.enabled:
+            return
+
         try:
             alarms = await self.cloud.alarm.get(self.device_id)
             zone = self.zone
