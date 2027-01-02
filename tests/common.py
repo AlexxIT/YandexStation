@@ -30,6 +30,7 @@ ENTITY_CLASSES = {
     "calendar": "CalendarEntity",
     "camera": "Camera",
     "climate": "ClimateEntity",
+    "conversation": "ConversationEntity",
     "cover": "CoverEntity",
     "event": "EventEntity",
     "fan": "FanEntity",
@@ -79,7 +80,12 @@ async def create_entities(data: dict[str, Any], quasar: bool) -> dict[str, list[
     for platform in yandex_station.PLATFORMS:
         module = importlib.import_module(f"{yandex_station.__name__}.{platform}")
         entities = []
-        await module.async_setup_entry(hass, entry, entities.extend)
+
+        def add_entities(new_entities, update_before_add=False):
+            # Test entity discovery without starting cloud polling.
+            entities.extend(new_entities)
+
+        await module.async_setup_entry(hass, entry, add_entities)
 
         if entities:
             result[str(platform)] = entities

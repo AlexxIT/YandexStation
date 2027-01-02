@@ -58,13 +58,16 @@ class TestQuasar(IsolatedAsyncioTestCase):
         ]
 
         first = await self.cloud.get_user_info()
+        households, rooms, scenarios = (
+            first["households"],
+            first["rooms"],
+            first["scenarios"],
+        )
         second = await self.cloud.get_user_info()
-        third = await self.cloud.get_user_info()
 
-        self.assertEqual(second["households"], first["households"])
-        self.assertEqual(second["rooms"], first["rooms"])
-        self.assertIs(second["scenarios"], first["scenarios"])
-        self.assertIs(third["scenarios"], first["scenarios"])
+        self.assertIs(second["households"], households)
+        self.assertIs(second["rooms"], rooms)
+        self.assertIs(second["scenarios"], scenarios)
         self.assertEqual(
             [
                 (item["id"], item["household_id"], item["room"], item["state"])
@@ -79,6 +82,8 @@ class TestQuasar(IsolatedAsyncioTestCase):
         self.assertEqual(
             second["devices"][1]["properties"][0]["last_updated"], 1735689600
         )
+        third = await self.cloud.get_user_info()
+        self.assertIs(third["scenarios"], scenarios)
         self.assertEqual([item["id"] for item in third["devices"]], ["a"])
         self.assertEqual(self.cloud.updates.url, "wss://example.test/updates")
         self.assertEqual(
@@ -132,16 +137,17 @@ class TestQuasar(IsolatedAsyncioTestCase):
             ],
         )
 
-    async def test_periodic_full_refresh(self) -> None:
+    async def test_full_refresh_updates_scenarios(self) -> None:
         a = device("a", "Kitchen")
+        b = device("b", "Kitchen")
         self.cloud.request.side_effect = [
             {"households": [household("home", "Kitchen", a)]},
             {"scenarios": [{"id": "old"}]},
-            {"households": [household("home", "Kitchen", a)]},
+            {"devices": [a, b]},
+            {"households": [household("home", "Kitchen", a, b)]},
             {"scenarios": [{"id": "new"}]},
         ]
         await self.cloud.get_user_info()
-        self.cloud.next_full_refresh = 0
         data = await self.cloud.get_user_info()
         self.assertEqual(data["scenarios"], [{"id": "new"}])
         self.assertEqual(
@@ -149,6 +155,7 @@ class TestQuasar(IsolatedAsyncioTestCase):
             [
                 call("GET", "v3/user/devices"),
                 call("GET", "user/scenarios"),
+                call("GET", "v3/user/devices/flat"),
                 call("GET", "v3/user/devices"),
                 call("GET", "user/scenarios"),
             ],

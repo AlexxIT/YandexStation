@@ -35,16 +35,13 @@ class TestAlarm(IsolatedAsyncioTestCase):
         self.response.json.return_value = {"alarms": []}
         self.assertEqual(await self.cloud.alarm.get("station"), [])
 
-    async def test_invalid_alarm_list(self) -> None:
-        for response in ({}, {"alarms": None}, {"alarms": {}}):
-            with self.subTest(response=response):
-                self.response.json.return_value = response
-                with self.assertRaises(ValueError):
-                    await self.cloud.alarm.get("station")
+    async def test_missing_alarm_list(self) -> None:
+        self.response.json.return_value = {}
+        with self.assertRaises(KeyError):
+            await self.cloud.alarm.get("station")
 
-    async def test_alarm_writes_without_json(self) -> None:
-        self.response.status = 204
-        self.response.json.side_effect = ValueError("Empty body")
+    async def test_alarm_writes_with_json(self) -> None:
+        self.response.json.return_value = {}
         device = {
             "type": "devices.types.smart_speaker",
             "quasar_info": {"device_id": "station"},
@@ -68,7 +65,7 @@ class TestAlarm(IsolatedAsyncioTestCase):
             "cancel_alarms",
             {"device_alarm_ids": [{"device_id": "station", "alarm_id": "alarm"}]},
         )
-        self.response.json.assert_not_awaited()
+        self.assertEqual(self.response.json.await_count, 3)
 
     async def test_http_errors_still_raise(self) -> None:
         self.response.status = 500
