@@ -166,9 +166,6 @@ class YandexEqualizer(SelectEntity):
         await self.async_update()
 
     async def async_update(self) -> None:
-        if not self.enabled:
-            return
-
         try:
             self.update_config(
                 await self.settings.get_station_config(self.device["id"])

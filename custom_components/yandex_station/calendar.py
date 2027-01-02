@@ -77,9 +77,6 @@ class YandexAlarmCalendar(CalendarEntity):
         await self.async_update()
 
     async def async_update(self) -> None:
-        if not self.enabled:
-            return
-
         try:
             alarms = await self.cloud.alarm.get(self.device_id)
             zone = self.zone

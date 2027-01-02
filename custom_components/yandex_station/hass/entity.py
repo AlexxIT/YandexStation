@@ -52,9 +52,6 @@ class YandexIoTEntity(CoordinatorEntity):
         )
 
     async def async_update(self) -> None:
-        if not self.enabled:
-            return
-
         if (
             self.coordinator.last_update_success
             and self.device_id in self.coordinator.devices

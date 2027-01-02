@@ -69,9 +69,6 @@ class YandexShoppingList(TodoListEntity):
         await self.async_update()
 
     async def async_update(self) -> None:
-        if not self.enabled:
-            return
-
         try:
             await self._refresh()
         except Exception:

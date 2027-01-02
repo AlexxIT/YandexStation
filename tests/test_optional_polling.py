@@ -71,12 +71,7 @@ class TestOptionalPolling(IsolatedAsyncioTestCase):
                 entity.hass = hass
                 entity.entity_id = f"{domain}.test"
                 entity._async_write_ha_state = Mock()
-                entity.registry_entry = SimpleNamespace(disabled=True)
-                await entity.async_update()
-                request.assert_not_awaited()
-
                 # HA invokes async_added_to_hass only after registry enablement.
-                entity.registry_entry.disabled = False
                 await entity.async_added_to_hass()
                 self.assertEqual(request.await_count, 1)
                 self.assertTrue(entity.available)
@@ -88,8 +83,4 @@ class TestOptionalPolling(IsolatedAsyncioTestCase):
                 )
                 await async_update_entity(hass, entity.entity_id)
                 await async_update_entity(hass, entity.entity_id)
-                self.assertEqual(request.await_count, 3)
-
-                entity.registry_entry.disabled = True
-                await entity.async_update()
                 self.assertEqual(request.await_count, 3)

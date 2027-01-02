@@ -143,9 +143,3 @@ class TestCoordinator(IsolatedAsyncioTestCase):
         await entity.async_update()
         coordinator.async_request_refresh.assert_awaited_once_with()
         coordinator.async_refresh_device.assert_not_awaited()
-
-        coordinator.async_request_refresh.reset_mock()
-        entity.registry_entry = SimpleNamespace(disabled=True)
-        await entity.async_update()
-        coordinator.async_request_refresh.assert_not_awaited()
-        coordinator.async_refresh_device.assert_not_awaited()
