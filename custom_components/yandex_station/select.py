@@ -24,7 +24,7 @@ from .api.device import (
     is_media_device,
     make_action,
 )
-from .api.quasar_info import is_station
+from .api.quasar_info import EQUALIZER_PLATFORMS, is_station
 from .hass.account import AccountData
 from .hass.coordinator import YandexCoordinator
 from .hass.entity import YandexIoTEntity, get_device_info
@@ -64,7 +64,11 @@ async def async_setup_entry(
     entities = []
 
     for device in account.get_devices(entry.options):
-        if account.coordinator.quasar and is_station(device):
+        if (
+            account.coordinator.quasar
+            and is_station(device)
+            and device["quasar_info"]["platform"] in EQUALIZER_PLATFORMS
+        ):
             entities.append(YandexEqualizer(account.coordinator, device))
 
         native_modes = get_native_modes(device)

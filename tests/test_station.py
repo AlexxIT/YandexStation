@@ -2597,45 +2597,37 @@ EXPECTED_RELEASE = {
     "station/yandexmodule": [
         "assist_satellite:station_assist_satellite",
         "media_player:station",
-        "select:station_equalizer",
     ],
     "station/yandexmodule_2": [
         "assist_satellite:station_assist_satellite",
         "media_player:station",
-        "select:station_equalizer",
     ],
     "station/yandex_tv_mt9256_cvte": [
         "assist_satellite:station_assist_satellite",
         "media_player:station",
-        "select:station_equalizer",
     ],
     "station/monet": [
         "assist_satellite:station_assist_satellite",
         "media_player:station",
-        "select:station_equalizer",
     ],
     "station/lightcomm": [
         "assist_satellite:station_assist_satellite",
         "calendar:station_calendar",
         "media_player:station",
-        "select:station_equalizer",
     ],
     "station/elari_a98": [
         "assist_satellite:station_assist_satellite",
         "calendar:station_calendar",
         "media_player:station",
-        "select:station_equalizer",
     ],
     "station/linkplay_a98": [
         "assist_satellite:station_assist_satellite",
         "calendar:station_calendar",
         "media_player:station",
-        "select:station_equalizer",
     ],
     "station/linkplay_a98_without_alarm": [
         "assist_satellite:station_assist_satellite",
         "media_player:station",
-        "select:station_equalizer",
     ],
     "station/yandexstation": [
         "assist_satellite:station_assist_satellite",
@@ -2884,7 +2876,9 @@ class TestStation(DeviceTestCase):
                     [
                         "assist_satellite:station_assist_satellite",
                         "media_player:station",
-                        "select:station_equalizer",
+                        *(
+                            ["select:station_equalizer"] if platform == "pickle" else []
+                        ),
                     ],
                     quasar=True,
                 )

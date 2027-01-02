@@ -28,7 +28,6 @@ CONFIG = {
     "quasar_config_version": "0",
 }
 
-# Not included in the old hardcoded equalizer model list.
 STATION = device(
     "smart_speaker.yandex.station",
     quasar_info={"device_id": "station", "platform": "orion"},
@@ -122,6 +121,29 @@ class TestEqualizer(IsolatedAsyncioTestCase):
         self.assertFalse(entity.available)
         self.assertEqual(entity.options, [])
         self.assertIsNone(entity.current_option)
+
+    async def test_support_detection(self):
+        for platform, capabilities, supported in (
+            ("yandexmini", [], True),
+            ("yandexmini_2", [], True),
+            ("yandexmicro", [], True),
+            ("blackthorn", [], True),
+            ("future_station", [{"type": "devices.capabilities.equalizer"}], False),
+            ("future_station", [], False),
+            ("yandexmodule", [], False),
+        ):
+            with self.subTest(platform=platform, capabilities=capabilities):
+                data = device(
+                    "smart_speaker",
+                    capabilities,
+                    quasar_info={"device_id": "station", "platform": platform},
+                )
+                entities = await create_entities(data, True, CONFIG)
+                self.assertEqual("select" in entities, supported)
+                if supported:
+                    entity = entities["select"][0]
+                    self.assertFalse(entity.entity_registry_enabled_default)
+                    entity.settings.request.assert_not_awaited()
 
     async def test_api_failure(self):
         self.request.side_effect = RuntimeError("API error")

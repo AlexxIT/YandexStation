@@ -59,6 +59,24 @@ TV_PLATFORMS = {
     "malevich",
 }
 NON_STATION_PLATFORMS = {"saturn", "mike", "cherry"}
+EQUALIZER_PLATFORMS = {
+    "yandexstation",
+    "yandexstation_2",
+    "yandexmini",
+    "yandexmini_2",
+    "yandexmicro",
+    "yandexmidi",
+    "cucumber",
+    "chiron",
+    "plum",
+    "bergamot",
+    "mango",
+    "prune",
+    "pickle",
+    "orion",
+    "nebula",
+    "blackthorn",
+}
 HDMI_PLATFORMS = {"yandexstation", "yandexstation_2"}
 CLOCK_PLATFORMS = {
     "yandexstation_2",
