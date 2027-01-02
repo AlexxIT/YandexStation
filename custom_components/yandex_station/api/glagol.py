@@ -6,6 +6,7 @@ import logging
 import time
 import uuid
 from collections.abc import Callable, Coroutine
+from functools import cache
 from typing import Any
 
 from aiohttp import ClientError, ClientResponseError, WSMsgType
@@ -14,9 +15,47 @@ from .session import InvalidAuth, YandexSession
 
 _LOGGER = logging.getLogger(__name__)
 
-# A global variable to preserve tokens when the integration is restarted
-TOKENS = {}
 TOKEN_TTL = 23 * 60 * 60
+RETRY_TTL = 60
+
+
+class GlagolTokenCache:
+    def __init__(self) -> None:
+        self.tokens: dict[str, str] = {}
+        self.updated = float("-inf")
+        self.lock = asyncio.Lock()
+
+    async def get(self, session: YandexSession, device_id: str) -> str:
+        async with self.lock:
+            age = time.monotonic() - self.updated
+            if age >= TOKEN_TTL or (device_id not in self.tokens and age >= RETRY_TTL):
+                raw = await session.request(
+                    "GET",
+                    "https://quasar.yandex.net/glagol/family_device_list",
+                    auth=f"OAuth {session.iot_token}",
+                    raw=True,
+                )
+                data = json.loads(raw)
+                if data.get("status") != "ok":
+                    raise RuntimeError("Glagol token request rejected")
+
+                self.tokens = {
+                    device["id"]: device["token"]
+                    for device in data["devices"]
+                    if device.get("token")
+                }
+                self.updated = time.monotonic()
+
+            if token := self.tokens.get(device_id):
+                return token
+
+            raise RuntimeError("Station not found in Glagol family device list")
+
+
+@cache
+def get_token_cache(iot_token: str | None) -> GlagolTokenCache:
+    """Preserve tokens across integration reloads, isolated by account OAuth token."""
+    return GlagolTokenCache()
 
 
 class YandexGlagol:
@@ -24,12 +63,11 @@ class YandexGlagol:
         self,
         session: YandexSession,
         device_id: str,
-        platform: str,
         update: Callable[[dict[str, Any] | None], None],
     ) -> None:
         self.session = session
         self.device_id = device_id
-        self.platform = platform
+        self.token_cache = get_token_cache(session.iot_token)
         self.update = update
         self.ws = None
         self.waiters = {}
@@ -86,21 +124,6 @@ class YandexGlagol:
         async with self.connection_lock:
             pass
 
-    async def device_token(self) -> str:
-        raw = await self.session.request(
-            "GET",
-            "https://quasar.yandex.net/glagol/token",
-            params={"device_id": self.device_id, "platform": self.platform},
-            auth=f"OAuth {self.session.iot_token}",
-            raw=True,
-        )
-
-        data = json.loads(raw)
-        if data.get("status") == "ok" and data.get("token"):
-            return data["token"]
-
-        raise RuntimeError("Glagol token rejected")
-
     async def run(self, host: str, port: int) -> None:
         delay = 5
         while True:
@@ -126,7 +149,7 @@ class YandexGlagol:
                             )
 
                             if msg.type == WSMsgType.CLOSE and msg.data == 4000:
-                                TOKENS.pop(self.device_id, None)
+                                self.token_cache.updated = float("-inf")
 
                             break
 
@@ -175,11 +198,7 @@ class YandexGlagol:
             raise RuntimeError("Station disconnected")
 
         async with self.write_lock:
-            token, expires = TOKENS.get(self.device_id, (None, 0))
-
-            if token is None or time.monotonic() >= expires:
-                token = await self.device_token()
-                TOKENS[self.device_id] = (token, time.monotonic() + TOKEN_TTL)
+            token = await self.token_cache.get(self.session, self.device_id)
 
             if self.ws is not ws or ws.closed:
                 raise RuntimeError("Station disconnected")

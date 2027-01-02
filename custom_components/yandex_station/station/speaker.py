@@ -49,7 +49,7 @@ class YandexStation(YandexMediaPlayer):
         self.tts_lock = asyncio.Lock()
         self.tts_done = None
         self.tts_speaking = False
-        self.glagol = YandexGlagol(session, device_id, platform, self.update_state)
+        self.glagol = YandexGlagol(session, device_id, self.update_state)
 
         self._attr_unique_id = device_id
 
